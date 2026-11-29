@@ -25,7 +25,7 @@ const PUBLIC_ROOT_FILES = Object.freeze([
 const PUBLIC_DIRECTORIES = Object.freeze([
   'aspect-ratio-calc', 'chiritsumo-calc', 'moyamoya-sorter', 'motion-atlas', 'discount-calc', 'doujin-calc', 'emphasis-lines', 'en', 'font-lab', 'guides',
   'international', 'ogp-simulator', 'password-generator', 'privacy', 'px-rem-converter', 'screenshot-crop',
-  'lab-tools/gravity-todo', 'lab-tools/kids-smile-land', 'qrcode', 'seireki', 'text-diff',
+  'lab-tools/gravity-todo', 'lab-tools/kids-smile-land', 'qrcode', 'seireki', 'text-diff', 'tool-wc-v1',
 ]);
 
 const RETIRED_PUBLIC_DIRECTORIES = Object.freeze([
@@ -42,7 +42,7 @@ const FORBIDDEN_PUBLIC_ENTRIES = Object.freeze([
   '.git', '.github', '_archive', 'docs', 'tests', 'scripts', 'scratch', 'temp-artifacts',
   'IT_Book_Vol1_Basics', 'CLI_AUTO', 'dist_lite', 'liverepo', 'liverepo-pages',
   'site-hub', 'himitsukichi', 'kakata-game-playground', 'kirarin-play-park',
-  'okatanoEdit', 'tool-wc-v1', 'usagi-app', 'zukai',
+  'okatanoEdit', 'usagi-app', 'zukai',
 ]);
 
 const FORBIDDEN_NESTED_DIRECTORIES = new Set(['.git', '.github', 'node_modules', 'tests', 'test-results', 'production', 'coverage']);
@@ -186,7 +186,7 @@ function ensureAnalyticsCoverage(publicRoot = outputRoot) {
     }
 
     // Analytics must never hold up the offline tool's deferred application scripts.
-    if (/^(?:index\.html|(?:discount-calc|screenshot-crop|qrcode|emphasis-lines|password-generator|lab-tools\/gravity-todo)\/.*\.html)$/.test(path.relative(publicRoot, filePath).replaceAll('\\', '/'))) {
+    if (/^(?:index\.html|(?:discount-calc|screenshot-crop|qrcode|emphasis-lines|password-generator|tool-wc-v1|lab-tools\/gravity-todo)\/.*\.html)$/.test(path.relative(publicRoot, filePath).replaceAll('\\', '/'))) {
       // フォント配信の停滞もアプリのdefer/module実行を止めない。
       html = html.replace(/<link\b[^>]*>/gi, tag => {
         if (!/href=["']https:\/\/fonts\.googleapis\.com\//i.test(tag) || !/rel=["']stylesheet["']/i.test(tag)) return tag;
@@ -313,7 +313,7 @@ function stampScreenshotCropWorker(publicRoot = outputRoot) {
 
 
 // 必須資産と共通ランタイムの最終配信バイトから各PWAの更新版を作る。
-const RUNTIME_WORKERS = [["sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["qrcode/sw.js","STATIC_CACHE","CACHE_PREFIX","STATIC_ASSETS"],["emphasis-lines/sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS_TO_CACHE"],["password-generator/sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["lab-tools/gravity-todo/sw.js","APP_SHELL_CACHE","APP_SHELL_CACHE_PREFIX","APP_SHELL_URLS"],["lab-tools/kids-smile-land/service-worker.js","CACHE_NAME","CACHE_PREFIX","ASSETS"]];
+const RUNTIME_WORKERS = [["sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["qrcode/sw.js","STATIC_CACHE","CACHE_PREFIX","STATIC_ASSETS"],["emphasis-lines/sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS_TO_CACHE"],["password-generator/sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["lab-tools/gravity-todo/sw.js","APP_SHELL_CACHE","APP_SHELL_CACHE_PREFIX","APP_SHELL_URLS"],["lab-tools/kids-smile-land/service-worker.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["tool-wc-v1/service-worker.js","CACHE_NAME","CACHE_PREFIX","ASSETS"]];
 function stampRuntimeWorkers(publicRoot = outputRoot) {
   const runtime = fs.readFileSync(path.join(publicRoot, 'pwa-runtime.js'));
   const educationPrivacy = fs.readFileSync(path.join(publicRoot, 'education-sw-privacy.js'));

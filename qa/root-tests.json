@@ -70,5 +70,8 @@
   "tests/text-diff-maintenance-batch3.test.cjs",
   "tests/theme-os-sync.test.cjs",
   "tests/tool-chrome-contract.test.cjs",
-  "tests/top-usability.test.cjs"
+  "tests/top-usability.test.cjs",
+  "tests/word-changer-app-contract.test.cjs",
+  "tests/word-changer-publication.test.cjs",
+  "tests/word-changer-regression.test.cjs"
 ]
