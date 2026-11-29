@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>実用ネタ文字変換｜全角・半角、かな、逆さ文字 | KatakataLab</title>
+  <meta name="description" content="全角・半角、ひらがな・カタカナ、大小文字、逆さ文字や突然の死など19種類の文字変換。登録不要、入力はブラウザ内で処理。オフラインでも使えます。">
+  <link rel="canonical" href="https://katakatalab.com/tool-wc-v1/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="KatakataLab">
+  <meta property="og:title" content="実用ネタ文字変換 | KatakataLab">
+  <meta property="og:description" content="かな・全角半角の実用変換から、逆さ文字や突然の死まで。19種類の文字変換。">
+  <meta property="og:url" content="https://katakatalab.com/tool-wc-v1/">
+  <meta property="og:image" content="https://katakatalab.com/ogp.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#173e58">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="文字変換">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="icon" type="image/png" href="/icon-192.png">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"実用ネタ文字変換","url":"https://katakatalab.com/tool-wc-v1/","description":"19種類の実用・ネタ文字変換","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
+  <link rel="stylesheet" href="./style.css?v=20261129-wc2">
+  <script src="./conversions.js?v=20261129-wc2" defer></script>
+  <script src="./methods.js?v=20261129-wc2" defer></script>
+  <script src="./app.js?v=20261129-wc2" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">KatakataLab <span>／ ツール</span></a>
+    <div class="theme-control"><label for="theme">表示</label><select id="theme" aria-label="表示テーマ"><option value="auto">自動</option><option value="light">ライト</option><option value="dark">ダーク</option></select></div>
+  </header>
+  <main class="workspace">
+    <header class="intro">
+      <h1>実用ネタ文字変換</h1>
+      <p>全角・半角、かな、SNSのネタ文字。19種類の文字変換。</p>
+    </header>
+    <noscript><p class="notice">文字変換にはJavaScriptが必要です。ブラウザの設定を確認してください。</p></noscript>
+    <p id="startupError" class="notice" role="alert">ツールを読み込んでいます。表示が変わらない場合は再読み込みしてください。</p>
+    <div class="tool-layout" id="toolLayout" hidden>
+      <section class="method-section" aria-labelledby="methodHeading">
+        <h2 id="methodHeading">変換方法</h2>
+        <div class="category-tabs" role="tablist" aria-label="変換カテゴリ">
+          <button id="tab-practical" type="button" role="tab" aria-selected="true" aria-controls="practicalPanel">実用 <span>10</span></button>
+          <button id="tab-fun" type="button" role="tab" aria-selected="false" aria-controls="funPanel" tabindex="-1">ネタ <span>9</span></button>
+        </div>
+        <div id="practicalPanel" class="method-panel" role="tabpanel" aria-labelledby="tab-practical">
+          <div id="practicalTabsContainer" class="method-grid" role="group" aria-label="実用変換"></div>
+        </div>
+        <div id="funPanel" class="method-panel" role="tabpanel" aria-labelledby="tab-fun" hidden>
+          <div id="funTabsContainer" class="method-grid" role="group" aria-label="ネタ変換"></div>
+        </div>
+        <div class="method-example">
+          <div class="example-label">変換イメージ</div>
+          <p id="exampleText" dir="auto"></p>
+          <p id="methodNote" class="method-note" hidden></p>
+        </div>
+      </section>
+      <section class="editor-section" aria-labelledby="inputHeading">
+        <div class="section-heading"><h2 id="inputHeading"><label for="inputText">入力</label></h2><span id="charCounter" class="counter" title="文字数と入力上限（UTF-16換算）">0 / 2000</span></div>
+        <div class="input-wrap">
+          <textarea id="inputText" rows="5" dir="auto" placeholder="変換したい文章を入力" aria-describedby="inputHelp inputError charCounter" aria-invalid="false" spellcheck="false" autocapitalize="off"></textarea>
+          <div class="input-actions">
+            <button id="pasteBtn" type="button" class="quiet">貼り付け</button>
+            <button id="clearInputBtn" type="button" class="quiet" disabled>クリア</button>
+            <button id="undoClearBtn" type="button" class="quiet" hidden>元に戻す</button>
+          </div>
+        </div>
+        <p id="inputError" class="notice" role="alert" hidden></p>
+        <div class="convert-row">
+          <button id="convertBtn" class="primary" type="button">変換する</button>
+          <span id="inputHelp" class="shortcut">Ctrl / ⌘ + Enter で変換</span>
+        </div>
+        <section id="resultArea" class="result-section" aria-labelledby="resultHeading" hidden>
+          <div class="section-heading"><h2 id="resultHeading">変換結果</h2><span id="resultCounter" class="counter"></span></div>
+          <div class="result-box" tabindex="0" role="region" aria-label="変換結果（スクロール可能）"><pre id="resultText" dir="auto"></pre></div>
+          <p id="emptyResult" class="muted" hidden>変換結果は空です。</p>
+          <div class="result-actions">
+            <button id="copyBtn" class="copy" type="button">コピー</button>
+            <button id="reuseBtn" class="secondary" type="button">入力に戻す</button>
+            <button id="reverseBtn" class="quiet" type="button" hidden>逆方向を選択</button>
+          </div>
+        </section>
+        <p id="operationStatus" role="status" class="status"></p>
+        <details class="history"><summary>端末内の入力履歴</summary>
+          <p>初期設定では入力を保存しません。保存を有効にした場合のみ、直近3件をこの端末に残します。</p>
+          <label class="history-check"><input id="rememberInput" type="checkbox"> 次回のために入力を保存する</label>
+          <div class="history-actions">
+            <button id="restoreInput" class="secondary" type="button" hidden>前回の入力を復元</button>
+            <button id="forgetInput" class="quiet danger" type="button">保存した入力を削除</button>
+          </div>
+          <p id="historyStatus" role="status"></p>
+        </details>
+        <p class="privacy-note">入力と結果は変換のために外部送信されません。<a href="/privacy.html">プライバシーポリシー</a></p>
+      </section>
+    </div>
+    <section class="guide" aria-labelledby="guideHeading">
+      <h2 id="guideHeading">使い方と注意点</h2>
+      <p>変換方法を選び、文章を入力して「変換する」を押すと結果が表示されます。「入力に戻す」で別の変換を続けて試せます。結果はコピーして自由にご利用ください。</p>
+      <p>全角・半角の英数字変換は記号を変更しません。ランダムなネタ文字は翻訳ではなく、意味のない文字列です。「突然の死」の囲みは等幅フォントを想定しており、投稿先のフォントによって見え方が異なります。</p>
+      <p>文字数は見た目の文字のまとまりで数え、入力上限は2000 UTF-16コード単位（絵文字などは複数と数えます）。オフライン起動は、オンラインで必要なファイルの保存が完了した後に利用できます。</p>
+      <p id="pwaStatus" class="muted" role="status"></p>
+    </section>
+  </main>
+  <footer><a href="/">KatakataLab</a><a href="/terms.html">利用規約</a><span>© かたかた</span></footer>
+</body>
+</html>

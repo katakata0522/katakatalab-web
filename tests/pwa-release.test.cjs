@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { stampRuntimeWorkers } = require('../.github/scripts/build-public-root.cjs');
-const definitions = [["sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["qrcode/sw.js","STATIC_CACHE","CACHE_PREFIX","STATIC_ASSETS"],["emphasis-lines/sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS_TO_CACHE"],["password-generator/sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["lab-tools/gravity-todo/sw.js","APP_SHELL_CACHE","APP_SHELL_CACHE_PREFIX","APP_SHELL_URLS"],["lab-tools/kids-smile-land/service-worker.js","CACHE_NAME","CACHE_PREFIX","ASSETS"]];
+const definitions = [["sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["qrcode/sw.js","STATIC_CACHE","CACHE_PREFIX","STATIC_ASSETS"],["emphasis-lines/sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS_TO_CACHE"],["password-generator/sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["lab-tools/gravity-todo/sw.js","APP_SHELL_CACHE","APP_SHELL_CACHE_PREFIX","APP_SHELL_URLS"],["lab-tools/kids-smile-land/service-worker.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["tool-wc-v1/service-worker.js","CACHE_NAME","CACHE_PREFIX","ASSETS"]];
 test('各PWAの配信資産変更とランタイム変更を更新版へ反映する', t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(),'katakata-pwa-release-'));
   t.after(() => fs.rmSync(root,{recursive:true,force:true}));
@@ -26,6 +26,14 @@ test('各PWAの配信資産変更とランタイム変更を更新版へ反映�
   }
   const initial = stampRuntimeWorkers(root);
   assert.deepEqual(stampRuntimeWorkers(root),initial,'同一配信内容は同じ版');
+  fs.appendFileSync(path.join(root,'tool-wc-v1/app.js'),'/* fix */');
+  const wordChanged = stampRuntimeWorkers(root);
+  for (let i=0;i<wordChanged.length;i++) {
+    if (wordChanged[i].file === 'tool-wc-v1/service-worker.js') assert.notEqual(wordChanged[i].cacheName,initial[i].cacheName);
+    else assert.equal(wordChanged[i].cacheName,initial[i].cacheName);
+  }
+  fs.writeFileSync(path.join(root,'tool-wc-v1/app.js'),'/* asset */');
+  assert.deepEqual(stampRuntimeWorkers(root),initial);
   fs.appendFileSync(path.join(root,'password-generator/vault.js'),'/* fix */');
   const changed = stampRuntimeWorkers(root);
   for (let i=0;i<changed.length;i++) {

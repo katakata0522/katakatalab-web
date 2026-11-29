@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const root=path.join(__dirname,'..');const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+const manifest=()=>JSON.parse(read('tool-wc-v1/manifest.json'));
+test('PWA id、起動URL、scopeを変えず旧インストールと互換',()=>{const m=manifest();assert.equal(m.id,'/tool-wc-v1/');assert.equal(new URL(m.start_url,'https://katakatalab.com/tool-wc-v1/manifest.json').href,'https://katakatalab.com/tool-wc-v1/index.html');assert.equal(m.scope,'./');assert.equal(m.display,'standalone');assert.match(read('tool-wc-v1/app.js'),/register\('\.\/service-worker\.js'/);});
+test('公開許可・回帰テスト・PWA更新版の契約に登録',()=>{const build=read('.github/scripts/build-public-root.cjs');const allowed=build.match(/const PUBLIC_DIRECTORIES = Object\.freeze\(\[([\s\S]*?)\]\)/)[1];const forbidden=build.match(/const FORBIDDEN_PUBLIC_ENTRIES = Object\.freeze\(\[([\s\S]*?)\]\)/)[1];assert.match(allowed,/'tool-wc-v1'/);assert.doesNotMatch(forbidden,/'tool-wc-v1'/);assert.match(build,/\["tool-wc-v1\/service-worker\.js","CACHE_NAME","CACHE_PREFIX","ASSETS"\]/);assert.match(read('sw.js'),/"\/tool-wc-v1"/);assert.ok(JSON.parse(read('qa/root-tests.json')).includes('tests/word-changer-publication.test.cjs'));});
+test('アプリは広告タグを持たず19種類の変換と独立した資産を維持',()=>{const html=read('tool-wc-v1/index.html');assert.doesNotMatch(html,/adsbygoogle|pagead2\.googlesyndication\.com/);for(const file of ['conversions.js','methods.js','app.js','style.css'])assert.ok(html.includes('./'+file+'?v='));const ids=Object.values(require('../tool-wc-v1/methods.js')).flat().map(m=>m.id).sort();assert.deepEqual(ids,Object.keys(require('../tool-wc-v1/conversions.js').strategies).sort());});
+
+test('本番スモークが旧URL、アプリ資産の404を合格としない',async()=>{const {createDefaultChecks,verifyPublicSite}=require('../scripts/verify-public-site.cjs');const base='https://katakatalab.com';const checks=createDefaultChecks(base).filter(c=>c.path.startsWith('/tool-wc-v1/'));assert.ok(checks.some(c=>c.path==='/tool-wc-v1/'));assert.ok(checks.some(c=>c.path==='/tool-wc-v1/index.html'));assert.ok(checks.some(c=>c.path==='/tool-wc-v1/service-worker.js'));assert.ok(checks.some(c=>c.path==='/tool-wc-v1/app.js'));const report=await verifyPublicSite({baseUrl:base,checks,fetchImpl:async()=>({status:404,text:async()=>''})});assert.equal(report.ok,false);assert.equal(report.checks.length,checks.length);});

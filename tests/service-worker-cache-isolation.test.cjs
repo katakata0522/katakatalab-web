@@ -20,6 +20,7 @@ const CACHE_PREFIX_BY_FILE = new Map([
   ['qrcode/sw.js', 'qrcode-'],
   ['screenshot-crop/sw.js', 'screenshot-crop-'],
   ['sw.js', 'katakatalab-'],
+  ['tool-wc-v1/service-worker.js', 'tool-wc-v1-cache-'],
 ]);
 
 const SKIPPED_DIRECTORIES = new Set([

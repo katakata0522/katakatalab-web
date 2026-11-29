@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
-const workers = [["sw.js","CACHE_NAME","ASSETS"],["qrcode/sw.js","STATIC_CACHE","STATIC_ASSETS"],["emphasis-lines/sw.js","CACHE_NAME","ASSETS_TO_CACHE"],["password-generator/sw.js","CACHE_NAME","ASSETS"],["lab-tools/gravity-todo/sw.js","APP_SHELL_CACHE","APP_SHELL_URLS"],["lab-tools/kids-smile-land/service-worker.js","CACHE_NAME","ASSETS"],["pikalab/focus_studio/sw.js","CACHE_NAME","ASSETS_TO_CACHE"],["pikalab/public/focus_studio/sw-hardened.js","CACHE_NAME","ESSENTIAL_ASSETS"],["pikalab/typing_dojo/sw.js","CACHE_NAME","ASSETS"]];
+const workers = [["sw.js","CACHE_NAME","ASSETS"],["tool-wc-v1/service-worker.js","CACHE_NAME","ASSETS"],["qrcode/sw.js","STATIC_CACHE","STATIC_ASSETS"],["emphasis-lines/sw.js","CACHE_NAME","ASSETS_TO_CACHE"],["password-generator/sw.js","CACHE_NAME","ASSETS"],["lab-tools/gravity-todo/sw.js","APP_SHELL_CACHE","APP_SHELL_URLS"],["lab-tools/kids-smile-land/service-worker.js","CACHE_NAME","ASSETS"],["pikalab/focus_studio/sw.js","CACHE_NAME","ASSETS_TO_CACHE"],["pikalab/public/focus_studio/sw-hardened.js","CACHE_NAME","ESSENTIAL_ASSETS"],["pikalab/typing_dojo/sw.js","CACHE_NAME","ASSETS"]];
 const pending = () => new Promise(() => {});
 function response(label) { return { label, ok: true, status: 200, type: 'basic', clone() { return this; }, arrayBuffer: async () => new ArrayBuffer(0) }; }
 function runtime(file, { entries = new Map(), network = async () => response('fresh'), openFailure = false, installFailure = false, put = async () => {}, fastTimeout = false } = {}) {
@@ -107,7 +107,7 @@ test('index.htmlの起動先と正規ディレクトリURLは同じ先読みを�
 });
 test('ルートPWAは個別アプリの画面とAPI通信に介入しない', async () => {
   const app = runtime('sw.js');
-  for (const url of ['pikalab/', 'qrcode/', 'password-generator/', 'screenshot-crop/', 'lab-tools/gravity-todo/', 'higedanfan', 'higedanfan/']) assert.equal(await app.fetch(url), undefined);
+  for (const url of ['pikalab/', 'qrcode/', 'password-generator/', 'screenshot-crop/', 'lab-tools/gravity-todo/', 'higedanfan', 'higedanfan/', 'tool-wc-v1', 'tool-wc-v1/']) assert.equal(await app.fetch(url), undefined);
   app.entries.set(new URL('/higedanfan/', app.scope).href, response('outdated fan page'));
   assert.equal(await app.fetch('/higedanfan/?fresh=1'), undefined);
   assert.equal(await app.fetch('/higedanfan/assets/app.js', { mode: 'cors', destination: 'script' }), undefined);

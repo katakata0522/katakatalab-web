@@ -1,0 +1,14 @@
+/* 旧PWAの登録URLとキャッシュ所有境界を維持。公開ビルドで配信内容から版を生成。 */
+const CACHE_PREFIX = 'tool-wc-v1-cache-';
+const CACHE_NAME = 'tool-wc-v1-cache-restore-v2';
+const ASSETS = [
+  './', './index.html', './manifest.json',
+  './style.css?v=20261129-wc2', './conversions.js?v=20261129-wc2',
+  './methods.js?v=20261129-wc2', './app.js?v=20261129-wc2',
+  '/icon-192.png', '/icon-512.png',
+];
+importScripts('/pwa-runtime.js?v=20261121-recommendations');
+self.PwaRuntime.configure({
+  cacheName: CACHE_NAME, cachePrefix: CACHE_PREFIX, assets: ASSETS,
+  fallbackAsset: './index.html', autoUpdate: false, versionedPrecache: true,
+});
