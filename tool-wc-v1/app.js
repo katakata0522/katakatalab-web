@@ -169,12 +169,49 @@
   window.addEventListener('storage',event=>{if(event.key===null||event.key===keys.remember||event.key===keys.history)updateHistory();if(event.key===keys.theme||event.key===null)setTheme(read(keys.theme,'auto'));});
   chooseCategory(category);updateInput();updateHistory();$('startupError').hidden=true;$('toolLayout').hidden=false;
   // オフライン対応は他のKatakataLabツールと同じ配信runtimeを利用。更新時は作業中の入力を失わない。
-  if(navigator.serviceWorker){
-    let registration;
-    function updatePwaStatus(){const text=registration?.waiting?'更新があります。開いている文字変換の画面を閉じてから再度起動すると適用されます。':navigator.serviceWorker.controller?(navigator.onLine?'オフライン利用の準備ができています。':'オフラインで利用中です。'):'オフライン利用の準備中です。';$('pwaStatus').textContent=text;}
-    navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(reg=>{
-      registration=reg;updatePwaStatus();reg.addEventListener('updatefound',()=>{reg.installing?.addEventListener('statechange',updatePwaStatus);});
-      navigator.serviceWorker.addEventListener('controllerchange',updatePwaStatus);window.addEventListener('online',updatePwaStatus);window.addEventListener('offline',updatePwaStatus);
-    }).catch(()=>{if(navigator.serviceWorker.controller)updatePwaStatus();else $('pwaStatus').textContent='オフライン利用を準備できませんでした。オンラインでの変換は引き続き使えます。';});
+  const workers = navigator.serviceWorker;
+  if (workers) {
+    const workerUrl = new URL('./service-worker.js', document.baseURI).href;
+    let registration, preparationFailed = false;
+
+    function updatePwaStatus() {
+      const notice = $('pwaStatus');
+      // トップのWorkerも初訪問の画面を制御する。文字変換専用のWorkerが引き継いだ時点で準備完了とする。
+      if (workers.controller?.scriptURL !== workerUrl) {
+        notice.textContent = preparationFailed
+          ? 'オフライン利用を準備できませんでした。オンラインでの変換は引き続き使えます。'
+          : 'オフライン利用の準備中です。';
+      } else if (registration?.waiting) {
+        notice.textContent = '更新があります。開いている文字変換の画面を閉じてから再度起動すると適用されます。';
+      } else {
+        notice.textContent = navigator.onLine ? 'オフライン利用の準備ができています。' : 'オフラインで利用中です。';
+      }
+    }
+
+    function onInstallationChange(event) {
+      if (event.target.state === 'redundant' && !registration.installing) preparationFailed = true;
+      updatePwaStatus();
+    }
+
+    function watchInstallation() {
+      if (registration.installing) {
+        preparationFailed = false;
+        registration.installing.addEventListener('statechange', onInstallationChange);
+      }
+      updatePwaStatus();
+    }
+
+    workers.addEventListener('controllerchange', updatePwaStatus);
+    window.addEventListener('online', updatePwaStatus);
+    window.addEventListener('offline', updatePwaStatus);
+    updatePwaStatus();
+    workers.register('./service-worker.js', {updateViaCache:'none'}).then(reg => {
+      registration = reg;
+      reg.addEventListener('updatefound', watchInstallation);
+      watchInstallation();
+    }).catch(() => {
+      preparationFailed = true;
+      updatePwaStatus();
+    });
   }
 })();
