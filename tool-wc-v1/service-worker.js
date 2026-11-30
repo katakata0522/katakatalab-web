@@ -4,7 +4,7 @@ const CACHE_NAME = 'tool-wc-v1-cache-restore-v2';
 const ASSETS = [
   './', './index.html', './manifest.json',
   './style.css?v=20261129-wc2', './conversions.js?v=20261129-wc2',
-  './methods.js?v=20261129-wc2', './app.js?v=20261129-wc2',
+  './methods.js?v=20261129-wc2', './app.js?v=20261130-wc1',
   '/icon-192.png', '/icon-512.png',
 ];
 importScripts('/pwa-runtime.js?v=20261121-recommendations');

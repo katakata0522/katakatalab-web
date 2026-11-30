@@ -105,6 +105,7 @@ const PROJECT_ICONS = {
   'ogp-simulator': '🖼️',
   'px-rem': '⚖️',
   'svg-viewer': '🎨',
+  'word-changer': '🔤',
   'text-diff': '📝',
   'font-lab': '🔤',
   'base64': '📦',

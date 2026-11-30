@@ -261,6 +261,26 @@
     }
   },
   {
+    "id": "word-changer",
+    "group": "primary",
+    "category": "tool",
+    "shelf": "tool",
+    "featured": false,
+    "url": "tool-wc-v1/",
+    "detail": "全角・半角、ひらがな・カタカナを変換できます。絵文字を崩さず文字の順番を逆にしたり、一文字ずつ間隔を空けたりすることもできます。",
+    "tagText": "ツール",
+    "tagClass": "tag-tool",
+    "title": "実用ネタ文字変換",
+    "shortText": "全角・半角やかなをそろえる。逆さ文字も作れる。",
+    "mobileAction": "文字を変換する",
+    "text": "英数字やかなの表記をそろえたり、文章を逆さ文字にしたり。19種類の変換をブラウザ内で使えます。",
+    "aliases": ["文字変換", "全角", "半角", "ひらがな", "カタカナ", "半角カナ", "逆さ文字", "濁点", "Word-changer"],
+    "actions": {
+      "mainText": "文字を変換する →",
+      "detail": true
+    }
+  },
+  {
     "id": "text-diff",
     "group": "primary",
     "category": "tool",

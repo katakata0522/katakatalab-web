@@ -1,7 +1,46 @@
 import assert from 'node:assert/strict';
 
+// トップのWorkerが制御中に専用キャッシュの作成に失敗しても、準備完了と誤表示しない。
+async function verifyCatalogEntry(browser, base) {
+  const context = await browser.newContext({serviceWorkers:'allow', viewport:{width:390,height:844}});
+  const origin = new URL(base).origin;
+  const workerUrl = origin + '/tool-wc-v1/service-worker.js';
+  const isPrecache = request => request.url().startsWith(origin + '/tool-wc-v1/app.js?') &&
+    request.serviceWorker()?.url() === workerUrl;
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  try {
+    await context.route('**/*', async route => {
+      const request = route.request();
+      if (isPrecache(request)) {
+        await held;
+        return route.abort();
+      }
+      return new URL(request.url()).origin === origin ? route.continue() : route.abort();
+    });
+    const page = await context.newPage();
+    await page.goto(base + '/', {waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL.endsWith('/sw.js'));
+    await page.locator('#project-search').fill('半角カナ');
+    const link = page.locator('a.project-row[href="tool-wc-v1/"]');
+    await Promise.all([context.waitForEvent('request', {predicate:isPrecache, timeout:15000}), link.click()]);
+    const notice = page.locator('#pwaStatus');
+    assert.match(await notice.textContent(), /準備中/);
+    release();
+    await notice.filter({hasText:'準備できませんでした'}).waitFor();
+    await page.locator('[data-tab-id="upper"]').click();
+    await page.locator('#inputText').fill('abc');
+    await page.locator('#convertBtn').click();
+    assert.equal(await page.locator('#resultText').textContent(), 'ABC');
+  } finally {
+    release();
+    await context.close();
+  }
+}
+
 // Rootの実HTTPサーバーで検証する。ブラウザ・PWA本体の確認はCIで行う。
 export async function verifyWordChanger(browser, base) {
+  await verifyCatalogEntry(browser, base);
   for (const width of [320,390,1366]) {
     const context=await browser.newContext({viewport:{width,height:850}, colorScheme:width===390?'dark':'light', serviceWorkers:'allow'});
     try {
