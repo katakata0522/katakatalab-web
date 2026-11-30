@@ -36,7 +36,7 @@ test('トップのカードは projects.json の生成結果と一致する', ()
   assert.match(read('pikalab/index.html'), /href="\/lab-tools\/kids-smile-land\/"/);
 });
 
-test('構造化データは同じ主体を二重定義せず、画面のnoteと一致する', () => {
+test('構造化データは同じ主体を二重定義せず、公式プロフィールと主要ツールの掲載内容に一致する', () => {
   const html = read('index.html');
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">\s*([\s\S]*?)<\/script>/g)];
 
@@ -53,7 +53,14 @@ test('構造化データは同じ主体を二重定義せず、画面のnoteと�
   assert.equal(organization.logo.url, 'https://katakatalab.com/icon.svg');
   assert.match(html, /href="https:\/\/note\.com\/cozy_snipe6552"/);
   const tools = graph.find((node) => node['@type'] === 'ItemList').itemListElement;
-  assert.equal(tools.length, 10);
+  const primaryTools = JSON.parse(read('projects.json')).filter(project =>
+    project.group === 'primary' && project.shelf === 'tool');
+  assert.deepEqual(tools, primaryTools.map((project, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name: project.title,
+    url: new URL(project.url, 'https://katakatalab.com/').href,
+  })));
   assert.ok(tools.some((item) => item.url === 'https://katakatalab.com/screenshot-crop/'));
 });
 
