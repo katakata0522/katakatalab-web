@@ -295,11 +295,13 @@ async function inputSuite() {
             if (step) await goStep(page, step); else { await makeResult(page); await openDraft(page); }
             const exact = '𠮷'.repeat(limit); await page.locator(`#${id}`).fill(exact); await settle(page);
             assert.equal(await page.locator(`#${id}`).inputValue(), exact, `${field}: native input accepts ${limit} supplementary code points`);
-            assert.equal((await saved(page)).formData[field], exact);
+            await eventually(async () => (await saved(page)).formData[field], exact, `${field}: exact input is saved`);
             const excessive = '  😀𠮷か\u3099' + '読'.repeat(limit) + '  ', expected = points(excessive).slice(0, limit).join('');
-            await inputEvent(page, `#${id}`, excessive); await settle(page); assert.equal(await page.locator(`#${id}`).inputValue(), expected); assert.equal((await saved(page)).formData[field], expected);
+            await inputEvent(page, `#${id}`, excessive); await settle(page); assert.equal(await page.locator(`#${id}`).inputValue(), expected);
+            await eventually(async () => (await saved(page)).formData[field], expected, `${field}: normalized input is saved`);
             const value = field === 'draftText' ? '  文𠮷😀\n\n　か\u3099\n  ' : '  文𠮷😀か\u3099  ';
-            await page.locator(`#${id}`).fill(value); await settle(page); assert.equal((await saved(page)).formData[field], value);
+            await page.locator(`#${id}`).fill(value);
+            await eventually(async () => (await saved(page)).formData[field], value, `${field}: next input is saved`);
             const counter = field === 'draftText' ? '#draft-char-count' : `#${id}-char-count`; assert.equal(await page.locator(counter).textContent(), String(points(value).length));
             record.limits.push({ field, limit, exactSupplementaryCodePoints: points(exact).length, excessCodePoints: points(excessive).length, normalizedCodePoints: points(expected).length });
         }
@@ -355,13 +357,14 @@ async function storageSuite() {
         await page.locator('#draft-textarea').fill(pending); current.dialogPlan.push({ accept: true }); await page.locator('#reset-btn').click();
         assert.equal(await page.locator('#draft-textarea').inputValue(), pending, 'Failed reset retains the entire pending draft');
         assert.equal(await savedRaw(page), original, 'Failed remove never destroys the existing stored draft');
-        record.failureToast = await page.locator('#toast-container').textContent(); assert.match(record.failureToast, /保存.*(?:でき|失敗)|(?:でき|失敗).*保存/);
+        record.failureToast = await page.evaluate(() => window.__bookE2EBoundary.toasts.map(toast => toast.text).join('\n'));
+        assert.match(record.failureToast, /保存.*(?:でき|失敗)|(?:でき|失敗).*保存/);
         await settle(page, 750); assert.equal(await page.locator('#draft-textarea').inputValue(), pending); assert.equal(await savedRaw(page), original); assert.equal(navigations, 0, 'Failed reset does not reload away unsaved text');
         record.removalAttempts = await page.evaluate(() => window.__bookE2EBoundary.removals); assert.deepEqual(record.removalAttempts.map(({ key, failed }) => ({ key, failed })), [{ key: PREFIX + 1, failed: true }]);
         await page.evaluate(() => { window.__bookE2EBoundary.storageFaults.writeKey = null; window.__bookE2EBoundary.storageFaults.removeKey = null; window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); });
         assert.equal((await saved(page)).formData.draftText, pending, 'After storage recovers, lifecycle flush saves the original pending text without another input'); assert.equal(await savedRaw(page, 2), otherSlot);
         record.recovered = await saved(page); await ready(current, candidateUrl, { reload: true }); assert.equal(await page.locator('#draft-textarea').inputValue(), pending);
-    }, { storage: { ...seeds(), [PREFIX + 2]: stored(form({ title: '別の本棚', draftText: '触らない下書き' })) }, observeStorage: true });
+    }, { storage: { ...seeds(), [PREFIX + 2]: stored(form({ title: '別の本棚', draftText: '触らない下書き' })) }, observeStorage: true, observeToasts: true });
     for (const [name, raw] of [['corrupt-json', '{broken'], ['wrong-array', '[]'], ['wrong-form', JSON.stringify({ formData: 42, currentStep: 999 })]]) await runCase(`invalid-storage-${name}-read-only-on-load`, async (page, record) => {
         assert.equal(await savedRaw(page), raw, 'Unusable stored input is not overwritten on load'); assert.equal(await page.locator('#step-1').isVisible(), true);
         await page.locator('#book-title').fill('回復した本'); await settle(page); assert.equal((await saved(page)).formData.title, '回復した本'); record.initialRaw = raw;
