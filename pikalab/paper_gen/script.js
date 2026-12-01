@@ -263,7 +263,7 @@ function truncateCharacters(value, maxLength) {
     return characters.join('');
 }
 
-// 通常URLとLINEへの入れ子URLがサーバーの要求行上限を超えないようにする。
+// LINEを選んだときもリンクの長さが共有先の上限に収まるようにする。
 // 短い旧形式は維持し、日本語1000文字の長文はUTF-8のURL-safe Base64へ切り替える。
 function encodeSharedDraft(text) {
     const encoder = SHARED_TEXT_ENCODER || new TextEncoder();
@@ -272,13 +272,17 @@ function encodeSharedDraft(text) {
 }
 
 function readSharedDraft(params) {
-    if (params.has('draft')) return params.get('draft');
+    let text = params.get('draft');
     const encoded = params.get('draft64');
-    if (encoded === null) return null;
-    if (!BASE64URL_REGEX.test(encoded)) throw new TypeError('共有下書きの形式が不正です');
-    const bytes = Uint8Array.from(atob(encoded.replaceAll('-', '+').replaceAll('_', '/')), char => char.charCodeAt(0));
-    const decoder = SHARED_UTF8_DECODER || new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-    return decoder.decode(bytes);
+    if (text === null) {
+        if (encoded === null) return null;
+        if (encoded.length > 5600 || !BASE64URL_REGEX.test(encoded)) throw new TypeError('共有下書きの形式が不正です');
+        const bytes = Uint8Array.from(atob(encoded.replaceAll('-', '+').replaceAll('_', '/')), char => char.charCodeAt(0));
+        const decoder = SHARED_UTF8_DECODER || new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+        text = decoder.decode(bytes);
+    }
+    if (text.length > 6500 || countCharacters(text) > 1000) throw new RangeError('共有下書きが長すぎます');
+    return text;
 }
 
 function buildShareQuery(type, draftText, kanjiStyle, maxDraftLength = 1000) {
@@ -787,6 +791,13 @@ const app = {
         this.dom.zoomOutBtn = document.getElementById('zoom-out-btn');
         this.dom.printPaperBtn = document.getElementById('print-paper-btn');
         this.dom.sharePaperBtn = document.getElementById('share-paper-btn');
+        this.dom.shareDialog = document.getElementById('paper-share-dialog');
+        this.dom.shareLink = document.getElementById('paper-share-link');
+        this.dom.shareDetails = document.getElementById('paper-share-details');
+        this.dom.shareStatus = document.getElementById('paper-share-status');
+        this.dom.copyLinkBtn = document.getElementById('copy-paper-link');
+        this.dom.lineShareBtn = document.getElementById('share-paper-line');
+        this.dom.shareCloseBtn = document.getElementById('close-paper-share');
 
         // 漢字設定用
         this.dom.kanjiSettingsPanel = document.getElementById('kanji-settings-panel');
@@ -827,6 +838,28 @@ const app = {
         this.dom.zoomOutBtn?.addEventListener('click', () => this.zoomPreview(-CONFIG.ZOOM.STEP));
         this.dom.printPaperBtn?.addEventListener('click', () => this.printPaper());
         this.dom.sharePaperBtn?.addEventListener('click', () => this.sharePaper());
+        this.dom.shareCloseBtn?.addEventListener('click', () => this.dom.shareDialog.close());
+        this.dom.copyLinkBtn?.addEventListener('click', async () => {
+            const input = this.dom.shareLink;
+            try {
+                await navigator.clipboard.writeText(input.value);
+                this.dom.shareStatus.textContent = 'リンクをコピーしました。';
+            } catch {
+                input.focus();
+                input.select();
+                this.dom.shareStatus.textContent = '選択したリンクをコピーしてください。';
+            }
+        });
+        this.dom.lineShareBtn?.addEventListener('click', () => {
+            const link = this.dom.shareLink.value;
+            window.open(`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(link)}`, '_blank', 'noopener,noreferrer');
+        });
+        window.addEventListener('hashchange', () => {
+            if (!window.location.hash?.startsWith('#type=')) return;
+            this.flushDraftUpdates?.();
+            if (this.saveErrorNotified && !window.confirm('保存できていない下書きを、共有された用紙に切り替えますか？')) return;
+            this.initializePaper(true);
+        });
 
         // 漢字設定ラジオボタン連携
         this.dom.kanjiStyleRadios?.forEach(radio => {
@@ -1148,7 +1181,7 @@ const app = {
             alert('※下書きの文字数または共有リンクの長さが上限を超えるため、最大1000文字の範囲で一部を省略して共有リンクを作成しました。');
         }
 
-        const shareUrl = `${baseUrl}?${shareQuery.query}`;
+        const shareUrl = `${baseUrl}#${shareQuery.query}`;
         const shareData = {
             title: "PikaLab なんでも用紙ジェネレーター",
             text: "つくった用紙を共有するよ！印刷して使ってね！",
@@ -1159,29 +1192,41 @@ const app = {
             navigator.share(shareData).catch(err => {
                 console.warn('Share failed:', err);
             });
+        } else if (this.dom.shareDialog?.showModal) {
+            this.dom.shareLink.value = shareUrl;
+            this.dom.shareDetails.textContent = isGenkoPaperType(type) && text
+                ? '受け取った人は原稿用紙の下書きを読めます。「LINEに渡す」を選ぶと、下書きを含むリンクがLINEに送られます。'
+                : '受け取った人は同じ用紙を開けます。「LINEに渡す」を選ぶと、リンクがLINEに送られます。';
+            this.dom.shareStatus.textContent = '';
+            this.dom.shareDialog.showModal();
         } else {
-            const lineUrl = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}`;
-            window.open(lineUrl, '_blank', 'noopener');
+            window.prompt('家族に送りたい場合は、このリンクをコピーしてください。', shareUrl);
         }
     },
 
-    initializePaper() {
+    initializePaper(keepCurrentOnError = false) {
         const firstBtn = this.dom.paperBtns[0] || null;
         let initialType = sanitizePaperType(firstBtn?.dataset.paperType || 'kanji');
 
-        // クエリパラメータのチェック
-        const params = new URLSearchParams(window.location.search);
-        const hasLoadDraft = params.get('load_draft') === 'true';
+        // 印刷済みのQRや感想文からの端末内連携には、従来のクエリ形式も使われる。
+        const fragment = window.location.hash || '';
+        const fromFragment = fragment.startsWith('#type=');
+        const params = new URLSearchParams(fromFragment ? fragment.slice(1, 8193) : window.location.search);
+        const hasLoadDraft = !fromFragment && params.get('load_draft') === 'true';
         let urlDraft = null;
         try {
+            if (fromFragment && fragment.length > 8193) throw new RangeError('共有リンクが長すぎます');
             urlDraft = readSharedDraft(params);
         } catch (error) {
             console.warn('Failed to read shared draft:', error);
             alert('共有リンクの下書きを読み込めませんでした。');
+            if (keepCurrentOnError) return;
         }
 
         const requestedType = params.get('type');
         const hasValidRequestedType = requestedType && PAPER_TYPE_SET.has(requestedType);
+        if (this.dom.shareDialog?.open) this.dom.shareDialog.close();
+        if (fromFragment && !urlDraft && this.dom.draftTextarea) this.dom.draftTextarea.value = '';
 
         if (urlDraft) {
             if (this.dom.draftTextarea) {

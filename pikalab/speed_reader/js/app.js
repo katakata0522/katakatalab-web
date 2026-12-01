@@ -1831,13 +1831,24 @@ class SpeedReaderApp {
             btn.appendChild(badge);
             btn.appendChild(title);
             btn.appendChild(preview);
-            container.appendChild(btn);
+            if (data.form) {
+                const form = document.createElement('span');
+                form.className = 'book-form block text-xs font-bold text-slate-600 mt-2';
+                form.textContent = data.form;
+                btn.appendChild(form);
+            }
             if (data.source) {
+                const book = document.createElement('div');
+                book.className = 'book-with-source min-w-0 flex flex-col';
+                book.appendChild(btn);
                 const sourceLink = document.createElement('a');
                 sourceLink.href = data.source.url;
-                sourceLink.className = 'mt-3 inline-block text-sm text-teal-700 underline';
+                sourceLink.className = 'ml-4 my-1 inline-block text-xs text-teal-700 underline';
                 sourceLink.textContent = data.source.label;
-                parentContainer.appendChild(sourceLink);
+                book.appendChild(sourceLink);
+                container.appendChild(book);
+            } else {
+                container.appendChild(btn);
             }
         }
     }

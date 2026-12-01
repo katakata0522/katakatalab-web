@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { buildShareQuery, readSharedDraft, countCharacters } = require('../script.js');
 
 const baseUrl = 'https://katakatalab.com/pikalab/paper_gen/';
-const lineUrl = query => `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(`${baseUrl}?${query}`)}`;
+const lineUrl = params => `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(`${baseUrl}#${params}`)}`;
 
 for (const character of ['あ', '𠮷', '😊', 'A']) {
     test(`1000文字の${character}は全文を復元でき、共有先へ渡すURLも上限内に収まる`, () => {

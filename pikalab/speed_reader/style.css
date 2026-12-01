@@ -36,6 +36,8 @@ body.theme-night .bg-white\/90 {
 }
 
 body.theme-night .text-teal-900,
+body.theme-night .book-form,
+body.theme-night .lib-card h3,
 body.theme-night .text-stone-700,
 body.theme-night .text-stone-600,
 body.theme-night .text-stone-500 {
@@ -43,6 +45,7 @@ body.theme-night .text-stone-500 {
 }
 
 body.theme-night .text-teal-600,
+body.theme-night .book-with-source > a,
 body.theme-night .text-stone-400 {
     color: #5eead4 !important;
 }
@@ -211,6 +214,12 @@ input[type=range]::-moz-range-track {
     transform: translateY(-2px);
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
     border-color: #2dd4bf;
+}
+
+.book-with-source > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
 }
 
 /* ==========================================================================

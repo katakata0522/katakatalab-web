@@ -208,8 +208,14 @@ test('共有計画書: 承認前とキャンセル時は既存画面・保存値
         );
         assert.equal(new URL(page.url()).searchParams.has('q'), false);
 
-        await page.goto(`${baseUrl}/science_maker/?q=${encoded}`);
+        const documentRequests = [];
+        page.on('request', request => {
+            if (request.resourceType() === 'document') documentRequests.push(request.url());
+        });
+        await page.goto(`${baseUrl}/science_maker/?view=plan#q=${encoded}`);
         await page.locator('#share-import-modal[open]').waitFor();
+        assert.ok(documentRequests.length > 0);
+        assert.ok(documentRequests.every(url => !url.includes(encoded)));
         await page.locator('#share-import-confirm-btn').click();
 
         assert.equal(await page.locator('#plan-title').inputValue(), shared.title);
@@ -220,6 +226,28 @@ test('共有計画書: 承認前とキャンセル時は既存画面・保存値
             shared
         );
         assert.equal(new URL(page.url()).searchParams.has('q'), false);
+        assert.equal(new URL(page.url()).search, '?view=plan');
+        assert.equal(new URL(page.url()).hash, '');
+
+        await page.locator('#share-btn').click();
+        const sharedPlan = async () => {
+            const url = new URL(await page.locator('#share-link-input').inputValue());
+            assert.equal(url.search, '');
+            assert.ok(url.hash.startsWith('#q='));
+            return JSON.parse(Buffer.from(url.hash.slice(3), 'base64url').toString('utf8'));
+        };
+        assert.equal((await sharedPlan()).studentName, '');
+        assert.equal((await sharedPlan()).title, shared.title);
+        await page.locator('#share-include-name').check();
+        assert.equal((await sharedPlan()).studentName, shared.studentName);
+        await page.locator('#share-modal-close').click();
+        await page.locator('#share-btn').click();
+        assert.equal((await sharedPlan()).studentName, '');
+        await page.locator('#share-modal-close').click();
+        await page.evaluate(value => { location.hash = 'q=' + value; }, encoded);
+        await page.locator('#share-import-modal[open]').waitFor();
+        await page.locator('#share-import-cancel-btn').click();
+        assert.equal(new URL(page.url()).hash, '');
     });
 });
 

@@ -13,10 +13,11 @@ const CONTENT_TYPES = Object.freeze({
     '.svg': 'image/svg+xml; charset=utf-8'
 });
 
-function startStaticServer(rootDirectory) {
+function startStaticServer(rootDirectory, onRequest) {
     const absoluteRoot = path.resolve(rootDirectory);
     const server = http.createServer((request, response) => {
         try {
+            onRequest?.(request.url);
             const requestUrl = new URL(request.url, 'http://127.0.0.1');
             const decodedPath = decodeURIComponent(requestUrl.pathname);
             let filePath = path.resolve(absoluteRoot, `.${decodedPath}`);
@@ -58,8 +59,8 @@ function startStaticServer(rootDirectory) {
     });
 }
 
-async function withBrowserPage(rootDirectory, callback) {
-    const server = await startStaticServer(rootDirectory);
+async function withBrowserPage(rootDirectory, callback, onRequest) {
+    const server = await startStaticServer(rootDirectory, onRequest);
     let browser;
     let context;
 

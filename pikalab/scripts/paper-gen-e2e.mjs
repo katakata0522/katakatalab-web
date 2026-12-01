@@ -13,6 +13,7 @@ const baselineDist = process.env.PAPER_GEN_BASELINE_ROOT ? path.resolve(process.
 const productionUrl = process.env.PAPER_GEN_PRODUCTION_URL || null;
 const artifactDir = path.resolve(process.env.PAPER_GEN_ARTIFACT_DIR || path.join(root, 'visual-guard-artifacts', 'paper'));
 const fontMode = process.env.PAPER_GEN_FONT_MODE || 'browser';
+const shareControlsOnly = process.argv.includes('--share-controls');
 const VIEWPORTS = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1366, height: 900 }];
 const TYPES = ['kanji', 'grid5', 'grid10', 'english', 'music', 'genko400', 'genko200'];
 const PROFILE = 'wonder_school_profile_v2', ACTIVE_SLOT = 'bookReportQuestActiveSlot';
@@ -25,7 +26,11 @@ const writeJSON = (name, value) => writeFile(path.join(artifactDir, name), `${JS
 const text = async (page, selector) => (await page.locator(selector).textContent()).trim();
 const screenshot = (page, name) => page.screenshot({ path: path.join(artifactDir, `${name}.png`), fullPage: true, animations: 'disabled' });
 const graphemes = value => [...new Intl.Segmenter('ja', { granularity: 'grapheme' }).segment(value)].map(part => part.segment);
-const sharedDraft = url => url.searchParams.has('draft') ? url.searchParams.get('draft') : url.searchParams.has('draft64') ? Buffer.from(url.searchParams.get('draft64'), 'base64url').toString('utf8') : null;
+const sharedParams = url => new URLSearchParams(url.hash.slice(1));
+const sharedDraft = url => {
+    const params = sharedParams(url);
+    return params.has('draft64') ? Buffer.from(params.get('draft64'), 'base64url').toString('utf8') : params.get('draft');
+};
 const nonblank = value => graphemes(value).filter(char => char.trim()).join('');
 const seedDraft = (draft = '端末に保存済みの下書き') => ({ step: 4, unrelated: '保持する値', formData: { title: '保存済みの本', author: '作者', draftText: draft }, draftText: draft });
 
@@ -136,8 +141,15 @@ async function createCase(viewport = VIEWPORTS[1], options = {}) {
     return current;
 }
 async function ready(current, url = candidateUrl, { reload = false, page = current.page } = {}) {
+    const previous = new URL(page.url());
+    const next = new URL(url);
     const response = reload ? await page.reload({ waitUntil: 'load' }) : await page.goto(url, { waitUntil: 'load' });
-    assert.equal(response.status(), 200);
+    if (response) assert.equal(response.status(), 200);
+    else {
+        assert.equal(reload, false);
+        assert.equal(previous.origin + previous.pathname + previous.search, next.origin + next.pathname + next.search);
+        assert.equal(page.url(), next.href, 'Fragment-only navigation reuses the current document');
+    }
     await page.locator('.paper-sheet svg').first().waitFor({ state: 'attached' });
     if (current.options.clock) await page.clock.runFor(400);
     await page.waitForFunction(() => Boolean(document.querySelector('#print-target')?.style.transform));
@@ -209,7 +221,8 @@ async function layoutMetrics(page) {
                 style: Object.fromEntries(['display', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'padding', 'gap', 'color', 'backgroundColor', 'backgroundImage', 'borderRadius'].map(key => [key, style[key]])) };
         }));
         return { title: document.title, viewport: { width: innerWidth, height: innerHeight }, anchors,
-            controls: [...document.querySelectorAll('button,input,textarea')].map(node => ({ id: node.id, tag: node.tagName, type: node.type, name: node.name || '', value: node.matches('input,textarea') ? node.value : '', label: node.getAttribute('aria-label'), text: (node.innerText || '').trim().replace(/\s+/g, ' '), disabled: node.disabled })),
+            controls: [...document.querySelectorAll('button,input,textarea')].map(node => ({ id: node.id, tag: node.tagName, type: node.type, name: node.name || '', value: node.matches('input,textarea') ? node.value : '', label: node.getAttribute('aria-label'), text: (node.innerText || '').trim().replace(/\s+/g, ' '), disabled: node.disabled, dialog: node.closest('dialog')?.id || '' })),
+            shareDialogsClosed: [...document.querySelectorAll('dialog#paper-share-dialog')].map(node => !node.open && node.getClientRects().length === 0),
             svg: document.querySelector('.paper-sheet svg')?.outerHTML,
             overflow: { document: document.documentElement.scrollWidth - innerWidth, body: document.body.scrollWidth - innerWidth },
             fontUsage: [...new Set([...document.querySelectorAll('body,header h1,.material-symbols-rounded,.genko-text')].filter(node => node.getBoundingClientRect().width > 0 && node.getBoundingClientRect().height > 0 && node.textContent.trim()).map(node => getComputedStyle(node).fontFamily.split(',')[0].trim().replace(/^[\"']|[\"']$/g, '')))],
@@ -233,12 +246,29 @@ function checkMobileHeader(metrics) {
     assert.ok(title.y >= 0 && title.y + title.height <= header.height && header.height <= 84, 'Full title fits the header');
     assert.ok(button.width >= 44 && button.height >= 44 && button.y >= 0 && button.y + button.height <= header.height);
 }
-function compareInitial(after, before) {
-    assert.equal(after.title, before.title, 'Initial document title preserved');
+const shareControls = [
+    { id: 'paper-share-link', tag: 'INPUT', type: 'text', text: '' },
+    { id: 'copy-paper-link', tag: 'BUTTON', type: 'button', text: 'リンクをコピー' },
+    { id: 'share-paper-line', tag: 'BUTTON', type: 'button', text: 'LINEに渡す' },
+    { id: 'close-paper-share', tag: 'BUTTON', type: 'button', text: '閉じる' }
+];
+
+function compareInitialControls(after, before) {
+    assert.deepEqual(after.shareDialogsClosed, [true], 'Exactly one hidden, closed native sharing dialog on entry');
+    const inShareDialog = control => control.dialog === 'paper-share-dialog';
+    assert.deepEqual(after.controls.filter(inShareDialog), shareControls.map(control => ({
+        ...control, name: '', value: '', label: null, disabled: false, dialog: 'paper-share-dialog'
+    })), 'Only the four specified controls may be added inside the closed dialog');
     const previousControls = structuredClone(before.controls);
     const draftControl = previousControls.find(control => control.id === 'paper-draft-textarea');
     if (draftControl?.label === null) draftControl.label = '原稿用紙に流し込む文字';
-    assert.deepEqual(after.controls, previousControls, 'Initial controls and copy preserved; the previously unlabeled draft receives its specific accessible label');
+    const comparable = before.shareDialogsClosed.length ? after.controls : after.controls.filter(control => !inShareDialog(control));
+    assert.deepEqual(comparable, previousControls, 'Every baseline control, label, container and order is preserved');
+}
+
+function compareInitial(after, before) {
+    assert.equal(after.title, before.title, 'Initial document title preserved');
+    compareInitialControls(after, before);
     assert.equal(after.svg, before.svg, 'Initial 35-cell A4 SVG preserved exactly');
     const exceptions = [];
     const repaired = /^(?:aside|#main-content|#preview-container|#print-target|\.paper-sheet):/;
@@ -715,21 +745,27 @@ async function shareSuite() {
         await selectPaper(page, 'genko400'); const long = 'あ'.repeat(998) + 'か\u3099' + '👨‍👩‍👧‍👦' + '終';
         await page.locator('#paper-draft-textarea').fill(long); await page.locator('#share-paper-btn').click();
         await consumeAlert(current, /1000文字|リンクの長さ/, record);
+        if (method === 'fallback') {
+            assert.deepEqual(await page.evaluate(() => window.__paperE2EBoundary.opens), []);
+            await page.locator('#share-paper-line').click();
+            await page.keyboard.press('Escape');
+        }
         const observed = await page.evaluate(() => window.__paperE2EBoundary); let url;
         if (method === 'native') { assert.equal(observed.shares.length, 1); url = new URL(observed.shares[0].url); }
         else {
             assert.equal(observed.opens.length, 1); const [address, target, features] = observed.opens[0];
             assert.ok(address.length < 7500, 'Nested LINE URL stays below the request-line budget'); const line = new URL(address); assert.equal(line.origin, 'https://social-plugins.line.me'); assert.equal(line.pathname, '/lineit/share'); assert.equal(target, '_blank'); assert.match(features, /noopener/); url = new URL(line.searchParams.get('url'));
         }
-        assert.equal(url.origin, new URL(candidateUrl).origin); assert.equal(url.pathname, new URL(candidateUrl).pathname); assert.equal(url.searchParams.get('type'), 'genko400');
+        assert.equal(url.origin, new URL(candidateUrl).origin); assert.equal(url.pathname, new URL(candidateUrl).pathname); assert.equal(url.search, ''); assert.equal(sharedParams(url).get('type'), 'genko400');
         assert.equal(sharedDraft(url), graphemes(long).slice(0, 1000).join('')); assert.equal(graphemes(sharedDraft(url)).length, 1000); assert.ok(sharedDraft(url).endsWith('か\u3099👨‍👩‍👧‍👦'));
         record.share = { method, url: url.href, graphemeCount: 1000 };
         const recipient = await createCase(VIEWPORTS[0], { url: url.href, storage: { [slotKey('1')]: saved }, observePrint: true });
         try { await ready(recipient, url.href); assert.equal(await recipient.page.locator('#paper-draft-textarea').inputValue(), sharedDraft(url)); assert.equal(await recipient.page.evaluate(key => localStorage.getItem(key), slotKey('1')), saved); assert.deepEqual(recipient.errors, []); assert.deepEqual(recipient.requestFailures, []); }
         finally { await recipient.context.close(); }
         await selectPaper(page, 'kanji'); await page.locator('.kanji-style-btn:has(input[value="84"])').click(); await page.locator('#share-paper-btn').click();
+        if (method === 'fallback') await page.locator('#share-paper-line').click();
         const last = await page.evaluate(() => window.__paperE2EBoundary); const kanjiUrl = new URL(method === 'native' ? last.shares.at(-1).url : new URL(last.opens.at(-1)[0]).searchParams.get('url'));
-        assert.equal(kanjiUrl.searchParams.get('type'), 'kanji'); assert.equal(kanjiUrl.searchParams.get('kanji'), '84'); assert.equal(sharedDraft(kanjiUrl), null, 'Non-manuscript share never leaks text left in the disabled draft input');
+        assert.equal(kanjiUrl.search, ''); assert.equal(sharedParams(kanjiUrl).get('type'), 'kanji'); assert.equal(sharedParams(kanjiUrl).get('kanji'), '84'); assert.equal(sharedDraft(kanjiUrl), null, 'Non-manuscript share never leaks text left in the disabled draft input');
         await ready(current, kanjiUrl.href); assert.equal(await page.locator('input[name="kanji-style"][value="84"]').isChecked(), true); await geometry(page, 'kanji', '84');
     }, { clock: true, share: method }, VIEWPORTS[3]);
 
@@ -737,10 +773,11 @@ async function shareSuite() {
         await selectPaper(page, 'genko400'); await page.locator('#paper-draft-textarea').fill(value); await page.locator('#share-paper-btn').click();
         if (truncated) await consumeAlert(current, /1000文字|リンクの長さ|省略|一部/, record);
         else assert.deepEqual(current.dialogs, [], '1000 Japanese or supplementary characters are shared completely');
+        await page.locator('#share-paper-line').click();
         const [lineUrl] = await page.evaluate(() => window.__paperE2EBoundary.opens.at(-1));
         assert.ok(lineUrl.length < 7500, 'Actual nested LINE request stays below 7500 characters');
         const url = new URL(new URL(lineUrl).searchParams.get('url')), decoded = sharedDraft(url);
-        assert.equal(url.searchParams.has('draft64'), true, 'Long Unicode draft uses compact compatible encoding');
+        assert.equal(url.search, ''); assert.equal(sharedParams(url).has('draft64'), true, 'Long Unicode draft uses compact compatible encoding');
         assert.equal(await page.locator('#paper-draft-textarea').inputValue(), value, 'Sharing never truncates the editor');
         if (truncated) { assert.ok(graphemes(decoded).length > 0 && graphemes(decoded).length < 1000); assert.equal(decoded, graphemes(value).slice(0, graphemes(decoded).length).join('')); }
         else assert.equal(decoded, value);
@@ -759,6 +796,49 @@ async function shareSuite() {
         assert.equal(await page.locator(`[data-paper-type="${expected}"]`).getAttribute('aria-pressed'), 'true');
         if (expected === 'kanji') assert.equal(await page.locator('input[name="kanji-style"][value="35"]').isChecked(), true);
     }, { url: candidateUrl + query });
+}
+
+async function shareControlSuite() {
+    for (const viewport of VIEWPORTS) await runCase(`share-controls-${viewport.width}`, async (page, record, current) => {
+        if (baselineUrl) {
+            const baseline = await createCase(viewport, { url: baselineUrl });
+            try {
+                await ready(baseline, baselineUrl);
+                const before = await layoutMetrics(baseline.page), after = await layoutMetrics(page);
+                compareInitialControls(after, before);
+                record.initialControls = { before: before.controls, after: after.controls };
+                assert.deepEqual(baseline.errors, []); assert.deepEqual(baseline.requestFailures, []);
+            } finally { await baseline.context.close(); }
+        }
+
+        const dialog = page.getByRole('dialog', { name: '家族に共有する', exact: true });
+        assert.equal(await dialog.count(), 0, 'The closed dialog is absent from the accessibility tree');
+        await page.locator('#share-paper-btn').press('Enter');
+        await dialog.waitFor();
+        const link = dialog.getByRole('textbox', { name: '共有リンク', exact: true });
+        assert.equal(await link.getAttribute('id'), 'paper-share-link');
+        assert.equal(await link.evaluate(node => node.readOnly), true);
+        assert.equal(new URL(await link.inputValue()).search, '');
+        await focusIs(page, '#paper-share-link');
+        await reachable(page, '#paper-share-link', record);
+        for (const control of shareControls.slice(1)) {
+            assert.equal(await dialog.getByRole('button', { name: control.text, exact: true }).getAttribute('id'), control.id);
+            await page.keyboard.press('Tab');
+            await focusIs(page, '#' + control.id);
+            await reachable(page, '#' + control.id, record);
+        }
+        assert.deepEqual(await page.evaluate(() => window.__paperE2EBoundary.opens), []);
+        await page.keyboard.press('Enter');
+        await dialog.waitFor({ state: 'hidden' });
+        await focusIs(page, '#share-paper-btn');
+        await current.context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(candidateUrl).origin });
+        await page.locator('#share-paper-btn').press('Enter');
+        await dialog.getByRole('button', { name: 'リンクをコピー', exact: true }).click();
+        await eventually(() => page.evaluate(() => navigator.clipboard.readText()), await link.inputValue(), 'Copy sends exactly the displayed link to the clipboard');
+        assert.deepEqual(await page.evaluate(() => window.__paperE2EBoundary.opens), []);
+        await page.keyboard.press('Escape');
+        await focusIs(page, '#share-paper-btn');
+    }, { share: 'fallback' }, viewport);
 }
 
 async function dialogSuite() {
@@ -893,7 +973,7 @@ async function productionSuite() {
         record.method = 'Fresh context per viewport; normal HTTPS URL initial/reload; real fonts and service workers; read-only local DOM/style/response hashing; ordinary non-saving paper selection and dialog; no route, init script, clock or storage fixture';
     }, { native: true, beforeReady: true, url: url.href }, viewport);
     const synthetic = 'あ'.repeat(1000), shareUrl = new URL(url.href);
-    shareUrl.searchParams.set('type', 'genko400'); shareUrl.searchParams.set('draft64', Buffer.from(synthetic).toString('base64url'));
+    shareUrl.hash = new URLSearchParams({ type: 'genko400', draft64: Buffer.from(synthetic).toString('base64url') }).toString();
     await runCase('production-compact-japanese1000-actual-navigation', async (page, record, current) => {
         const before = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map(key => [key, localStorage.getItem(key)])));
         await ready(current, shareUrl.href);
@@ -916,6 +996,7 @@ async function imageReview() {
 
 try {
     assert.ok(['browser', 'api'].includes(fontMode), 'PAPER_GEN_FONT_MODE must be browser or api');
+    if (shareControlsOnly) assert.ok(baselineDist && !productionUrl, 'Use --share-controls with a local candidate and PAPER_GEN_BASELINE_ROOT');
     await mkdir(artifactDir, { recursive: true }); candidateUrl = await serveDist(dist); await manifestAssets(dist, 'candidate');
     if (baselineDist) { assert.notEqual(dist, baselineDist); baselineUrl = await serveDist(baselineDist); await manifestAssets(baselineDist, 'baseline'); }
     else console.log('[INFO] PAPER_GEN_BASELINE_ROOT unset: baseline comparison explicitly skipped.');
@@ -923,8 +1004,9 @@ try {
     browser = await chromium.launch({ headless: true });
     await writeJSON('run-metadata.json', { browser: 'Chromium', version: browser.version(), dist, baselineDist, productionUrl, fontMode, viewports: VIEWPORTS,
         method: 'Actual immutable Vite build; no imported app runtime, app-state mutation or patched app responses. Storage, OS-print and outbound-share fixtures are explicitly labeled. Browser clock only controls lifecycle/debounce tests. Native and production passes use no fixtures. Real PDF bytes are inspected for every page MediaBox and count.' });
-    if (productionUrl) await productionSuite();
-    else { await initialSuite(); await paperTypesSuite(); await keyboardAndZoomSuite(); await renderingSuite(); await verticalFormsSuite(); await printSuite(); await storageSuite(); await shareSuite(); await dialogSuite(); await nativeSuite(); }
+    if (shareControlsOnly) await shareControlSuite();
+    else if (productionUrl) await productionSuite();
+    else { await initialSuite(); await paperTypesSuite(); await keyboardAndZoomSuite(); await renderingSuite(); await verticalFormsSuite(); await printSuite(); await storageSuite(); await shareSuite(); await shareControlSuite(); await dialogSuite(); await nativeSuite(); }
     if (failures.length) throw new AggregateError(failures, `Paper Gen E2E: ${failures.length}/${results.length} cases failed; see ${artifactDir}/results.json`);
     console.log(`[OK] Paper Gen E2E: ${results.length} cases passed. Artifacts: ${artifactDir}`);
 } catch (error) {
@@ -933,6 +1015,6 @@ try {
     try {
         await writeJSON('asset-verification-after.json', await Promise.all([...manifests.keys()].map(verifyAssets))); await imageReview(); await writeJSON('results.json', results);
         await writeJSON('summary.json', { total: results.length, passed: results.filter(result => result.status === 'passed').length, failed: failures.length,
-            baselineComparison: baselineDist ? 'requested' : 'explicitly skipped', mode: productionUrl ? 'production-native-verification' : 'local-built-e2e', artifactDir });
+            baselineComparison: baselineDist ? 'requested' : 'explicitly skipped', mode: shareControlsOnly ? 'share-controls-only' : productionUrl ? 'production-native-verification' : 'local-built-e2e', artifactDir });
     } finally { await browser?.close(); for (const server of servers.reverse()) await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve())); }
 }

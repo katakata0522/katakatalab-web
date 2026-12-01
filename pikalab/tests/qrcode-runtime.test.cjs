@@ -53,8 +53,8 @@ const consumerPayload = Buffer.from(JSON.stringify({
     items: ['準備', '記録', '振り返り']
 }));
 const otherConsumerFixtures = [
-    ['QuestBoard', 'https://katakatalab.com/pikalab/quest_board/?q=' + consumerPayload.toString('base64url')],
-    ['ScienceMaker', 'https://katakatalab.com/pikalab/science_maker/?q=' + consumerPayload.toString('base64url')],
+    ['QuestBoard', 'https://katakatalab.com/pikalab/quest_board/#q=' + consumerPayload.toString('base64url')],
+    ['ScienceMaker', 'https://katakatalab.com/pikalab/science_maker/#q=' + consumerPayload.toString('base64url')],
     ['BookReport', 'https://katakatalab.com/pikalab/book_report/?'
         + new URLSearchParams({ data: consumerPayload.toString('base64') }).toString()]
 ];

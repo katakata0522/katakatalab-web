@@ -920,22 +920,40 @@ function parseQuestShareData(base64Str) {
     return validateQuestShareData(deserializeQuestData(base64Str));
 }
 
-function getQuestShareDataFromSearch(search) {
-    if (typeof search !== 'string') return null;
-    const urlParams = new URLSearchParams(search);
-    const qValues = urlParams.getAll('q');
+function readQuestShareFragment(hash = '') {
+    const values = [], remaining = [];
+    const fragment = typeof hash === 'string' && hash.startsWith('#') ? hash.slice(1) : '';
+    for (const part of fragment.split('&')) {
+        // 通常のアンカー（例: #q）はパラメータとして消去しない。
+        const value = part.includes('=') ? new URLSearchParams('&' + part).get('q') : null;
+        if (value === null) remaining.push(part);
+        else values.push(value);
+    }
+    return { values, remaining: remaining.join('&') };
+}
+
+function getQuestShareValues(search, hash) {
+    return [
+        ...new URLSearchParams(typeof search === 'string' ? search : '').getAll('q'),
+        ...readQuestShareFragment(hash).values
+    ];
+}
+
+function getQuestShareDataFromSearch(search, hash = '') {
+    const qValues = getQuestShareValues(search, hash);
     return qValues.length === 1 ? parseQuestShareData(qValues[0]) : null;
 }
 
-function shouldPersistInitialQuestState(search) {
-    if (typeof search !== 'string') return true;
-    return !new URLSearchParams(search).has('q');
+function shouldPersistInitialQuestState(search, hash = '') {
+    return getQuestShareValues(search, hash).length === 0;
 }
 
 function clearShareUrlParam() {
     if (typeof window === 'undefined' || typeof window.history?.replaceState !== 'function') return;
     const cleanUrl = new URL(window.location.href);
-    cleanUrl.searchParams.delete('q');
+    if (cleanUrl.searchParams.has('q')) cleanUrl.searchParams.delete('q');
+    const fragment = readQuestShareFragment(cleanUrl.hash);
+    if (fragment.values.length) cleanUrl.hash = fragment.remaining ? '#' + fragment.remaining : '';
     window.history.replaceState(window.history.state, '', `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
 }
 
@@ -1027,13 +1045,12 @@ function initShareImportModal() {
     });
 }
 
-function loadFromUrlParams(search = null) {
+function loadFromUrlParams(search = null, hash = null) {
     if (typeof window === 'undefined') return false;
     const effectiveSearch = typeof search === 'string' ? search : window.location.search;
-    const urlParams = new URLSearchParams(effectiveSearch);
-    if (!urlParams.has('q')) return false;
-
-    const data = getQuestShareDataFromSearch(effectiveSearch);
+    const effectiveHash = typeof hash === 'string' ? hash : window.location.hash;
+    if (shouldPersistInitialQuestState(effectiveSearch, effectiveHash)) return false;
+    const data = getQuestShareDataFromSearch(effectiveSearch, effectiveHash);
     if (!data) {
         clearShareUrlParam();
         showToast('共有データを読み込めませんでした', 'info');
@@ -1092,7 +1109,7 @@ function initShareModal() {
                 return;
             }
 
-            const shareUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + "?q=" + base64Data;
+            const shareUrl = window.location.protocol + '//' + window.location.host + window.location.pathname + '#q=' + base64Data;
             shareLinkInput.value = shareUrl;
 
             // 既存のQRコード表示をクリアして再生成
@@ -1223,6 +1240,13 @@ function initApp() {
     initShareModal();
     initShareImportModal();
     loadFromUrlParams();
+    window.addEventListener('hashchange', () => {
+        if (modalState.pendingSharedQuest) {
+            modalState.pendingSharedQuest = null;
+            closeShareImportModal();
+        }
+        loadFromUrlParams();
+    });
 }
 
 if (typeof document !== 'undefined') {

@@ -3,9 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { urlToHttpOptions } = require('node:url');
 const source = fs.readFileSync(path.join(__dirname, '..', 'script.js'), 'utf8');
 
-function harness(search = '') {
+function harness(search = '', hash = '') {
     let now = 0;
     let nextId = 1;
     const jobs = new Map();
@@ -25,11 +26,11 @@ function harness(search = '') {
     }
     const window = element();
     const document = element();
-    window.location = { search };
+    window.location = { search, hash, origin: 'https://example.test', pathname: '/pikalab/paper_gen/' };
     const alerts = [];
     let printed;
     const context = vm.createContext({
-        document, window, console, URLSearchParams, TextEncoder, TextDecoder, btoa, atob,
+        document, window, console, navigator: {}, URLSearchParams, TextEncoder, TextDecoder, btoa, atob,
         Event: class { constructor(type) { this.type = type; } },
         localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
         alert: message => alerts.push(message),
@@ -64,7 +65,7 @@ function harness(search = '') {
         app.dom.draftTextarea.value = text;
         app.dom.draftTextarea.dispatchEvent({ type: 'input' });
     }
-    return { app, window, document, storage, advance, input, alerts, printed: () => printed };
+    return { app, window, document, navigator: context.navigator, storage, advance, input, alerts, printed: () => printed };
 }
 
 test('共有下書きの閲覧・印刷だけでは、保存済みの感想文を上書きしない', () => {
@@ -85,6 +86,29 @@ test('共有下書きの閲覧・印刷だけでは、保存済みの感想文�
     assert.equal(saved.draftText, '自分で編集した文');
     assert.equal(saved.formData.title, '自分の本');
     assert.equal(saved.step, 4);
+});
+
+test('新しい共有リンクは端末内で読み込み、下書きはHTTPリクエストに含めない', () => {
+    const sender = harness();
+    const text = '星や月を見ました。';
+    sender.input(text);
+    let link;
+    sender.navigator.share = async data => { link = new URL(data.url); };
+    sender.app.sharePaper();
+    assert.equal(urlToHttpOptions(link).path, '/pikalab/paper_gen/');
+    assert.match(link.hash, /^#type=/);
+
+    const recipient = harness('', link.hash);
+    assert.equal(recipient.app.dom.draftTextarea.value, text);
+    assert.equal(JSON.parse(recipient.storage.get('bookReportQuestData_slot_1')).draftText, '自分の下書き');
+    recipient.input('自分で書いた続き。');
+    recipient.window.location.hash = '#type=genko400&draft=' + encodeURIComponent('別の共有原稿。');
+    recipient.window.dispatchEvent({ type: 'hashchange' });
+    assert.equal(recipient.app.dom.draftTextarea.value, '別の共有原稿。');
+    assert.equal(JSON.parse(recipient.storage.get('bookReportQuestData_slot_1')).draftText, '自分で書いた続き。');
+    recipient.window.location.hash = '#type=genko400';
+    recipient.window.dispatchEvent({ type: 'hashchange' });
+    assert.equal(recipient.app.dom.draftTextarea.value, '');
 });
 
 for (const event of ['button', 'beforeprint', 'pagehide']) {

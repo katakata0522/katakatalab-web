@@ -65,6 +65,8 @@ test('rgbToHsl converts RGB to correct HSL format', () => {
 
 test('getColorName matches major colors and falls back to custom', () => {
     assert.equal(getColorName(255, 0, 0), 'あか');
+    assert.equal(getColorName(255, 0, 255), 'マゼンタ（あかむらさき）');
+    assert.equal(getColorName(255, 192, 203), 'ピンク');
     assert.equal(getColorName(183, 128, 128), 'ココアいろ');
     assert.equal(getColorName(255, 221, 225), 'さくらいろ');
     assert.equal(getColorName(128, 128, 0), 'オリーブいろ');

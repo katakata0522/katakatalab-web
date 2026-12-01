@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { urlToHttpOptions } = require('node:url');
 const { Utils, normalizeFormData, mergeFormData } = require('./script-core.js');
 
 // ブラウザが担うイベント・入力・保存だけをモデル化し、アプリの保存処理は実物を使う。
@@ -152,6 +153,34 @@ test('共有データの置換を取り消した場合、現在のしおり・�
     const original = state('大事な本', { draftText: '元の作文' }); const h = createHarness({ entries: { bookReportQuestActiveSlot: '3', bookReportQuestData_slot_3: original } }); h.app.loadSavedData(); h.controls.confirm = false;
     h.window.location.href = `https://example.test/?data=${h.app.serializePlanData({ title: '別の本' })}`;
     assert.equal(h.app.loadFromUrlParams(), false); assert.equal(h.app.activeSlot, 3); assert.equal(h.app.formData.title, '大事な本'); assert.equal(h.elements.get('draft-textarea').value, '元の作文'); assert.equal(h.data.get('bookReportQuestData_slot_3'), original); assert.equal(h.writes.length, 0); assert.equal(h.historyCalls.length, 0);
+});
+
+test('新しい共有リンクはHTTPリクエストに本文を含めず、保存成功後だけフラグメントを消す', () => {
+    const sender = createHarness();
+    for (const [id, tag] of [['share-modal', 'dialog'], ['share-btn', 'button'], ['share-link-input', 'input']]) {
+        sender.elements.set(id, sender.document.createElement(tag));
+    }
+    sender.elements.get('draft-textarea').value = '星を数えるお話。';
+    sender.app.initShareModal();
+    sender.elements.get('share-btn').click();
+    const url = new URL(sender.elements.get('share-link-input').value);
+    assert.equal(urlToHttpOptions(url).path, '/pikalab/book_report/');
+    assert.match(url.hash, /^#data=/);
+
+    const receiver = createHarness({ entries: { bookReportQuestData_slot_1: state('自分の本') } });
+    receiver.app.loadSavedData();
+    receiver.window.location.href = url.href;
+    receiver.controls.confirm = false;
+    assert.equal(receiver.app.loadFromUrlParams(), false);
+    assert.equal(receiver.app.formData.title, '自分の本');
+    receiver.controls.confirm = true;
+    receiver.controls.writeFailure = true;
+    assert.equal(receiver.app.loadFromUrlParams(), true);
+    assert.equal(receiver.app.formData.draftText, '星を数えるお話。');
+    assert.equal(receiver.window.location.href, url.href);
+    receiver.controls.writeFailure = false;
+    receiver.app.saveData();
+    assert.equal(new URL(receiver.window.location.href).hash, '');
 });
 
 test('共有データの保存失敗時は復元用URLを残し、保存に成功した後だけ取り除く', () => {

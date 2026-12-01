@@ -582,7 +582,7 @@ test('読了時は別タブで更新された最新の履歴へ今回の記録�
 test('内容チェックの中断・再表示・全問回答を繰り返しても結果と読書履歴を重複保存しない', () => {
     const runtime = createRuntime({ comprehension: true });
     const title = 'ももたろう';
-    const questions = require(path.join(projectRoot, 'js', 'comprehension.js')).QUIZZES[title];
+    const answers = ['川', '大きなもも', '家に持ち帰る'];
     const comprehensionKey = 'pikalab_speed_reader_comprehension_v1';
     let resets = 0;
     const resetReader = runtime.app.resetReader.bind(runtime.app);
@@ -593,7 +593,7 @@ test('内容チェックの中断・再表示・全問回答を繰り返して�
     runtime.app.state.totalElapsedTime = 1000;
     runtime.app.showCompletionFeedback();
     const dialog = runtime.document.getElementById('speed-reader-comprehension-modal');
-    dialog.querySelectorAll('button')[questions[0].a].click();
+    dialog.querySelectorAll('button').find(button => button.textContent === answers[0]).click();
     dialog.escape();
     runtime.flushDialogCloses();
     assert.equal(runtime.storage.has(comprehensionKey), false);
@@ -604,8 +604,8 @@ test('内容チェックの中断・再表示・全問回答を繰り返して�
     assert.equal(runtime.document.getElementById('speed-reader-comprehension-modal'), dialog);
     dialog.dispatchEvent({ type: 'click', clientX: 200, clientY: 200, bubbles: true });
     assert.equal(dialog.open, true, 'ダイアログ内の余白クリックでは閉じない');
-    for (const question of questions.slice(0, 3)) {
-        const answer = dialog.querySelectorAll('button')[question.a];
+    for (const text of answers) {
+        const answer = dialog.querySelectorAll('button').find(button => button.textContent === text);
         answer.click();
         answer.click();
         dialog.querySelectorAll('button').at(-1).click();
@@ -651,9 +651,8 @@ test('1000WPMの1語60ms読了は履歴と内容チェックで同じWPMにな�
     assert.equal(history.maxWpm, 1000);
     const dialog = runtime.document.getElementById('speed-reader-comprehension-modal');
     assert.match(dialog.textContent, /1000 WPM/);
-    const questions = require(path.join(projectRoot, 'js', 'comprehension.js')).QUIZZES['ももたろう'];
-    for (const question of questions.slice(0, 3)) {
-        dialog.querySelectorAll('button')[question.a].click();
+    for (const text of ['川', '大きなもも', '家に持ち帰る']) {
+        dialog.querySelectorAll('button').find(button => button.textContent === text).click();
         dialog.querySelectorAll('button').at(-1).click();
     }
     const attempts = JSON.parse(runtime.storage.get('pikalab_speed_reader_comprehension_v1'));

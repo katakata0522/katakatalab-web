@@ -32,8 +32,8 @@ async function verifyBuiltQrConsumers(browser, artifactDir) {
     const payload = Buffer.from(JSON.stringify({ title: '共有QRの検証', items: ['あいうえお', '1234567890'] })).toString('base64url');
     const fixtures = [
         { name: 'rhythm', text: productionRhythmUrl, size: 180, dark: '#ec4899', light: '#fafaf9' },
-        { name: 'quest', text: `https://katakatalab.com/pikalab/quest_board/?q=${payload}`, size: 180, dark: '#292524', light: '#fafaf9' },
-        { name: 'science', text: `https://katakatalab.com/pikalab/science_maker/?q=${payload}`, size: 180, dark: '#1f2937', light: '#f9fafb' },
+        { name: 'quest', text: `https://katakatalab.com/pikalab/quest_board/#q=${payload}`, size: 180, dark: '#292524', light: '#fafaf9' },
+        { name: 'science', text: `https://katakatalab.com/pikalab/science_maker/#q=${payload}`, size: 180, dark: '#1f2937', light: '#f9fafb' },
         { name: 'book', text: `https://katakatalab.com/pikalab/book_report/?data=${payload}`, size: 176, dark: '#0288D1', light: '#ffffff' }
     ];
     const context = await browser.newContext({ viewport: { width: 300, height: 300 } });

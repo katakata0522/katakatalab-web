@@ -192,10 +192,43 @@ test('getQuestShareDataFromSearch: URLを解析しても保存処理を行わな
 
     assert.deepEqual(getQuestShareDataFromSearch(`?q=${encoded}`), source);
     assert.equal(getQuestShareDataFromSearch(`?q=${encoded}&q=${encoded}`), null);
+    assert.deepEqual(getQuestShareDataFromSearch('?keep=yes', `#q=${encoded}`), source);
+    assert.deepEqual(getQuestShareDataFromSearch(`?q=${encoded}`, '#q'), source);
+    assert.equal(getQuestShareDataFromSearch(`?q=${encoded}`, `#q=${encoded}`), null);
+    assert.equal(getQuestShareDataFromSearch('', `#q=${encoded}&%71=${encoded}`), null);
     assert.equal(typeof loadFromUrlParams, 'function');
     assert.ok(!loadFromUrlParams.toString().includes('saveState('));
     assert.ok(!loadFromUrlParams.toString().includes('Storage.save('));
     assert.doesNotThrow(() => loadFromUrlParams());
+});
+
+test('新しい共有リンクの本文はHTTPリクエストに含まれず、同じタブでも確認してから取り込める', async () => {
+    const requestTargets = [];
+    await withBrowserPage(pikalabRoot, async ({ page, baseUrl }) => {
+        await page.goto(`${baseUrl}/quest_board/?keep=yes#main-content`);
+        await page.locator('#quest-title').fill('本を読む');
+        await page.locator('#quest-reward').fill('星のシール');
+        await page.locator('#share-btn').click();
+        const link = new URL(await page.locator('#share-link-input').inputValue());
+        assert.equal(link.search, '');
+        assert.match(link.hash, /^#q=[A-Za-z0-9_-]+$/);
+        const receiver = await page.context().newPage();
+        requestTargets.length = 0;
+        await receiver.goto(link.href);
+        await receiver.locator('#share-import-modal[aria-hidden="false"]').waitFor();
+        assert.ok(requestTargets.includes('/quest_board/'));
+        assert.ok(requestTargets.every(target => !target.includes(link.hash.slice(3))));
+        await receiver.locator('#share-import-cancel-btn').click();
+        assert.equal(new URL(receiver.url()).hash, '');
+        const previousRequests = requestTargets.filter(path => path === '/quest_board/').length;
+        await receiver.goto(link.href + '&main-content');
+        await receiver.locator('#share-import-modal[aria-hidden="false"]').waitFor();
+        assert.equal(requestTargets.filter(path => path === '/quest_board/').length, previousRequests);
+        await receiver.locator('#share-import-confirm-btn').click();
+        assert.equal(await receiver.locator('#quest-title').inputValue(), '本を読む');
+        assert.equal(await receiver.locator('#quest-reward').inputValue(), '星のシール');
+        assert.equal(new URL(receiver.url()).hash, '#main-content');
+    }, target => requestTargets.push(target));
 });
 
 test('共有クエスト: 承認前とキャンセル時は既存画面・保存値を維持し、承認後だけ置き換える', async () => {

@@ -29,6 +29,8 @@ test('Speed Reader: ライブラリ全作品に設定数の内容チェックが
     assert.deepEqual(quizTitles, libraryTitles, '全ライブラリ作品にクイズを用意し、孤立したクイズを残さないでください');
 
     for (const [title, questions] of Object.entries(speed.QUIZZES)) {
+        assert.deepEqual(questions.map(question => question.a).sort(), [0, 1, 2],
+            `${title}: 3問の正解を別の選択肢位置に置く`);
         assert.equal(
             questions.length,
             speed.SPEED_READER_EVOLUTION_CONFIG.QUIZ_COUNT,
