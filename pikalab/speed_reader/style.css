@@ -216,6 +216,12 @@ input[type=range]::-moz-range-track {
     border-color: #2dd4bf;
 }
 
+.book-with-source > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+}
+
 /* ==========================================================================
    Focus States for Accessibility
    ========================================================================== */

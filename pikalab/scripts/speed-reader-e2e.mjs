@@ -610,6 +610,7 @@ async function reachabilitySuite() {
                         assert.equal(await link.getAttribute('href'), edition.source.url);
                         const cardBox = await card.boundingBox(), linkBox = await link.boundingBox();
                         assert.ok(linkBox && linkBox.y >= cardBox.y + cardBox.height - 1, '原典リンクは対応するカードのすぐ下にある');
+                        assert.ok(linkBox.height >= 44 && linkBox.width >= 44, '原典リンクは指で押せる44px以上の領域を持つ');
                         assert.ok(linkBox.x >= cardBox.x && linkBox.x + linkBox.width <= cardBox.x + cardBox.width + 1, '原典リンクが他の列に重ならない');
                     }
                     await click(card, `library-${key}`);
