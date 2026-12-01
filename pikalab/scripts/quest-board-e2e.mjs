@@ -335,6 +335,11 @@ async function noHorizontalOverflow(page, record) {
 }
 async function reachable(page, selector, record, minimum = 0) {
     const locator = page.locator(selector); await locator.scrollIntoViewIfNeeded(); await locator.click({ trial: true });
+    if (selector.startsWith('.stamp-spot[')) {
+        // 試し押しで残る1.05倍のホバーを解除し、指で押す前の実寸と表示範囲を測る。
+        await page.mouse.move(0, 0);
+        await locator.evaluate(node => Promise.allSettled(node.getAnimations().map(animation => animation.finished)));
+    }
     const sample = await locator.evaluate(node => {
         const box = node.getBoundingClientRect(), clip = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
         for (let parent = node.parentElement; parent; parent = parent.parentElement) {

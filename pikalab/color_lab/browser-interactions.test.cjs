@@ -63,6 +63,7 @@ test('いろのじっけんしつの保存・混色・コース・ダイアロ�
         }
 
         assert.equal(await page.getByRole('heading', { name: /ひかりを かさねよう/ }).isVisible(), true);
+        assert.equal(await page.getByText('2色を えらんで、まんなかの いろを つくろう。', { exact: true }).isVisible(), true);
         await page.locator('#slider-r').press('End');
         await page.locator('#slider-g').press('End');
         await page.locator('#slider-b').press('Home');
