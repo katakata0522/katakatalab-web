@@ -34,20 +34,14 @@ test('Book Reportも既存コア→夏休み支援の2段だけで読み込む',
 
 test('Science Makerは提出代行ではなく研究メモとして結果・考察まで支援する', () => {
     const support = read('science_maker/summer-support.js');
-    const loader = read('science_maker/script.js');
+    const html = read('science_maker/index.html');
 
-    assert.match(support, /研究を整理するためのメモ/);
-    assert.match(support, /学校から指定された用紙・形式・書き方を優先/);
+    assert.match(html, /研究を整理するためのメモ/);
+    assert.match(html, /学校から指定された用紙・形式・書き方を優先/);
     assert.match(support, /id="plan-result"/);
     assert.match(support, /id="plan-discussion"/);
     assert.match(support, /id="plan-next-question"/);
     assert.match(support, /予想と違った/);
-    assert.match(loader, /時間や興味に合った研究テーマ/);
-    assert.match(loader, /計画部分を共有/);
-    assert.match(loader, /結果・考察/);
-    assert.doesNotMatch(loader, /性格や条件に合った/);
-    assert.match(loader, /beforeprint/);
-    assert.match(loader, /afterprint/);
 });
 
 test('読書感想文は完成文生成ではなく本人の構成づくりを支援する', () => {

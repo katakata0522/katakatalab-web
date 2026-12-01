@@ -357,6 +357,7 @@ const App = {
                 const percent = Math.max(0, Math.min(1, (clientX - rect.left - 8) / width));
                 State.scrollX = percent * Math.max(0, State.totalWidth - State.viewportW);
                 State.scrollVelocity = 0;
+                CanvasMap.requestFrame();
             };
             const endDrag = event => {
                 if (event?.type === 'pointerup' && dragging) suppressClickUntil = performance.now() + 400;
@@ -903,6 +904,7 @@ const App = {
             const dest = Math.max(0, Math.min(current.cx - State.viewportW / 2, State.totalWidth - State.viewportW));
             const progress = Math.min((performance.now() - t0) / CONFIG.UI.WARP_DURATION_MS, 1);
             State.scrollX = start + (dest - start) * ease(progress);
+            CanvasMap.requestFrame();
             if (progress < 1) this.navigation.frame(animate);
             else this.navigation.later(() => this._beginPlanetWarp(current), 400);
         };

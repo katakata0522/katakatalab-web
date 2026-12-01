@@ -1969,7 +1969,8 @@ details>div {
 /* Skip link for keyboard navigation */
 .skip-link {
   position: absolute;
-  top: -40px;
+  top: 0;
+  transform: translateY(-100%);
   left: 0;
   background: var(--color-adventure-ocean);
   color: white;
@@ -1980,7 +1981,21 @@ details>div {
 }
 
 .skip-link:focus {
-  top: 0;
+  transform: none;
+}
+
+@media screen and (max-width: 19.99em) {
+  main, .wizard-card, .input-wrapper, .result-body, .result-footer {
+    padding-inline: min(0.75rem, 3vw);
+  }
+
+  .option-card, .result-footer button, .btn-adventure {
+    padding-inline: min(0.75rem, 3vw);
+    overflow-wrap: anywhere;
+  }
+
+  .input-wrapper .flex:has(> .gacha-trigger-btn) { flex-wrap: wrap; }
+  #toast-container .toast { pointer-events: none; }
 }
 
 /* Noscript Warning */

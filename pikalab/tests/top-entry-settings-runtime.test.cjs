@@ -39,7 +39,7 @@ function setupEntry(startAudio) {
         userProfile: { loginCount: 0 }, addBadge() {}, batchProfileUpdates: callback => callback(),
         saveProfile() { saves.push({ ...context.userProfile }); }, updateProfileUI() {},
         setTimeout: callback => timers.push(callback), TIMING: { TRANSITION: 300 },
-        setCategory() {}
+        renderAppCards() {}, setCategory() {}
     });
     return { context, timers, saves, sounds, warnings, modal, main };
 }

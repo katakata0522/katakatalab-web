@@ -29,6 +29,42 @@ beforeEach(() => {
 });
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+describe('発見図鑑と長さの比較', () => {
+    it('発見した展示だけ名前と画像のあるボタンにする', () => {
+        const album = new AlbumManager() as any;
+        album.capturedIds.add('barreleye');
+        album.renderAlbumGrid();
+        const cards = dom.ids.get('album-grid')!.children.filter(card => card.tagName !== 'H3');
+        const discovered = cards.filter(card => card.tagName === 'BUTTON');
+        expect(discovered).toHaveLength(1);
+        expect(discovered[0].innerHTML).toMatch(/<img[^>]+loading="lazy"/);
+        expect(discovered[0].innerHTML).toContain('デメニギス');
+        const unknown = cards.filter(card => card.tagName !== 'BUTTON');
+        expect(unknown.length).toBeGreaterThan(0);
+        for (const card of unknown) {
+            expect(card.innerHTML).toContain('未発見');
+            expect(card.innerHTML).not.toMatch(/<img|クリオネ/);
+        }
+    });
+    it('小さな生き物も同じものさしで比べ、寸法が不明な場合は表示しない', () => {
+        const album = new AlbumManager() as any;
+        const scale = dom.make('sea-scale-container');
+        const widths = (id: string) => {
+            album.showFact(id, false);
+            return Array.from(scale.innerHTML.matchAll(/width:([\d.]+)%/g), match => Number(match[1]));
+        };
+        const clione = widths('clione');
+        expect(clione[0]).toBe(100);
+        expect(clione[1]).toBeCloseTo(100 * 0.03 / 1.7);
+        expect(scale.innerHTML).toContain('大きいほう');
+        const barreleye = widths('barreleye');
+        expect(barreleye[1] / clione[1]).toBeCloseTo(5);
+        album.dataMap.barreleye = { ...album.dataMap.barreleye, sizeRange: '不明' };
+        album.showFact('barreleye', false);
+        expect(scale.style.display).toBe('none');
+    });
+});
+
 describe('モーダルの中断・繰り返し操作', () => {
     it('実際のナビと探索を inert にし、モバイルの両軸 !important ロックを元通りにする', () => {
         const album = new AlbumManager() as any;

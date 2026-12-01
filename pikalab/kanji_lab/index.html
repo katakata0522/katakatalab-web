@@ -692,6 +692,28 @@
         #game-header [data-action="parents-modal-open"] .material-symbols-rounded {
             color: #ffffff !important;
         }
+        .kanji-stage-panel { container: kanji-stage / inline-size; }
+        @container kanji-stage (max-width: 14rem) {
+            #stage-container, #stage-container > div:last-child { width: 100%; min-width: 0; }
+            #parts-container:not(.flex-col) {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+                width: 100%;
+                gap: .25rem;
+            }
+            #parts-container:not(.flex-col) :is(#display-left, #display-right) {
+                width: 100%;
+                max-width: 6rem;
+                height: auto;
+                aspect-ratio: 1;
+                font-size: min(3.75rem, 24cqi);
+            }
+            #parts-container:not(.flex-col) > .material-symbols-rounded { font-size: min(3rem, 12cqi); }
+            #result-box { max-width: 100cqi; height: auto; aspect-ratio: 1; }
+            #result-char { font-size: min(4.5rem, 58cqi); }
+            #result-info { max-width: 100%; }
+        }
+
         #stage-container .text-slate-400 {
             color: #475569 !important;
         }
@@ -791,7 +813,7 @@
             </div>
             <!-- Result Area -->
             <div
-                class="glass-panel w-full p-6 pb-8 rounded-3xl flex flex-col items-center justify-center min-h-[260px] relative overflow-hidden bg-white">
+                class="kanji-stage-panel glass-panel w-full p-6 pb-8 rounded-3xl flex flex-col items-center justify-center min-h-[260px] relative overflow-hidden bg-white">
                 <div class="absolute top-0 left-0 w-full h-4 bg-orange-100 border-b border-orange-200"></div>
                 <div class="absolute bottom-0 left-0 w-full h-4 bg-orange-100 border-t border-orange-200"></div>
                 

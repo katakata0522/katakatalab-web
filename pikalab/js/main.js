@@ -272,6 +272,7 @@ function enterLab() {
     });
 
     updateProfileUI();
+    renderAppCards();
     // 画面遷移
     const modal = document.getElementById('login-modal');
     const main = document.getElementById('main-interface');
@@ -308,9 +309,13 @@ function showLogin() {
  * @param {string} avatarId - ハイライトするアバターのID
  */
 function highlightAvatar(avatarBtns, avatarId) {
-    avatarBtns.forEach(b => b.classList.remove('bg-indigo-100', 'border-indigo-400'));
     const target = Array.from(avatarBtns).find(b => b.dataset.avatar === avatarId) || avatarBtns[0];
-    if (target) target.classList.add('bg-indigo-100', 'border-indigo-400');
+    avatarBtns.forEach(button => {
+        const selected = button === target;
+        button.classList.toggle('bg-indigo-100', selected);
+        button.classList.toggle('border-indigo-400', selected);
+        button.setAttribute('aria-pressed', String(selected));
+    });
 }
 
 /**
@@ -375,9 +380,6 @@ function init() {
     initAudioEventListeners();
     initUIEventListeners();
 
-    // アプリカードをレンダリング
-    renderAppCards();
-
     // イベントバインディング
     bindUiEvents();
 
@@ -389,6 +391,7 @@ function init() {
 
     if (hasProfile) {
         // 既存ユーザー
+        renderAppCards();
         updateProfileUI();
         updateRecentUI();
         filterApps();
@@ -410,7 +413,6 @@ function init() {
         showLogin();
         checkTimeGreeting(true);
         updateRecentUI();
-        filterApps();
         applyTheme();
     }
 

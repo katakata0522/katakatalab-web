@@ -357,6 +357,7 @@ body.text-size-xl #reader-display {
     color: #0d9488 !important;
 }
 
+.reader-header { flex-wrap: wrap; }
 .reader-status { align-items: flex-start; }
 .reader-status > span { flex: none; }
 #source-badge {

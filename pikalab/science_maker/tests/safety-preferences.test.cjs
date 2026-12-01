@@ -8,13 +8,8 @@ const root = path.resolve(__dirname, '..');
 const context = {};
 vm.runInNewContext(`${fs.readFileSync(path.join(root, 'topics.js'), 'utf8')}\nthis.topics = topics;`, context);
 
-// 本番と同じ純粋な判定関数を読み込み、DOMやタイマーには触れない。
-const support = fs.readFileSync(path.join(root, 'summer-support.js'), 'utf8');
-const start = support.indexOf('    function topicText(');
-const end = support.indexOf('    function updateStaticCopy(', start);
-assert.ok(start >= 0 && end > start, '追加条件の判定関数が存在する');
-vm.runInNewContext(`${support.slice(start, end)}\nthis.matches = topicMatchesPreference;`, context);
-const { topics, matches } = context;
+const { topicMatchesPreference: matches } = require('../summer-support.js');
+const { topics } = context;
 const correctedIds = ['1d_craft_1', '1d_craft_2', '1d_craft_4', '3d_exp_1', '3d_craft_1', '1w_craft_1'];
 
 for (const id of correctedIds) {

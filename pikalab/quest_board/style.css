@@ -366,7 +366,8 @@ body:not(.theme-night) .goal .stamp-number {
 /* --- スキップリンク --- */
 .skip-link {
     position: absolute;
-    top: -40px;
+    top: 0;
+    transform: translateY(-100%);
     left: 0;
     background: #000;
     color: #fff;
@@ -375,11 +376,33 @@ body:not(.theme-night) .goal .stamp-number {
     text-decoration: none;
     font-weight: bold;
     border-radius: 0 0 4px 0;
-    transition: top var(--transition-fast);
+    transition: transform var(--transition-fast);
 }
 
 .skip-link:focus {
-    top: 0;
+    transform: none;
+}
+
+/* 文字に対して画面が狭い・低いときは、設定、印刷、ボードを一続きにスクロールする。 */
+@media screen and (max-width: 767px) and (max-width: 19.99em),
+       screen and (max-width: 767px) and (max-height: 13em) {
+    body { height: auto; min-height: 100dvh; overflow: visible; }
+    header .quest-heading {
+        height: auto;
+        min-height: 4rem;
+        padding: 0.25rem min(1rem, 4vw);
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.25rem;
+    }
+    .quest-heading > div { display: contents; }
+    .quest-heading > div > div { justify-self: start; }
+    .quest-heading h1 { grid-row: 2; grid-column: 1 / -1; overflow-wrap: anywhere; }
+    .quest-heading #help-btn { grid-area: 1 / 2; }
+    #main-content { display: block; overflow: visible; }
+    #main-content > aside { max-height: none; }
+    #main-content > aside > .overflow-y-auto { overflow: visible; }
+    #main-content input { font-size: max(16px, 1rem) !important; }
 }
 
 /* --- Toast通知 --- */

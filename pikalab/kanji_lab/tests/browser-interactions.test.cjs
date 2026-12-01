@@ -438,6 +438,33 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
         });
     }
 
+    await t.test('文字を200%にしても「木＋木」と「林」が枠内に収まる', async () => {
+        const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+        try {
+            const page = await context.newPage();
+            await ready(page);
+            await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+            await combine(page, '林', 'lr');
+            await page.locator('#stage-container').evaluate(async stage => {
+                await Promise.all(stage.getAnimations({ subtree: true })
+                    .filter(animation => animation.effect.getComputedTiming().iterations !== Infinity)
+                    .map(animation => animation.finished.catch(() => {})));
+            });
+            const bounds = await page.locator('#stage-container').evaluate(stage => {
+                const panel = stage.parentElement.getBoundingClientRect();
+                return ['#display-left', '#display-right', '#result-char'].map(selector => {
+                    const target = stage.querySelector(selector);
+                    const range = document.createRange();
+                    range.selectNodeContents(target);
+                    const glyph = range.getBoundingClientRect();
+                    return { selector, visible: glyph.width > 0 && glyph.left >= panel.left && glyph.right <= panel.right };
+                });
+            });
+            for (const { selector, visible } of bounds) assert.ok(visible, selector + 'の漢字全体を読める');
+            await noOverflow(page);
+        } finally { await context.close(); }
+    });
+
     await t.test('337字の図鑑と25字の深い発見を検索・絞り込みできる', async () => {
         const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'UTC' });
         const page = await context.newPage();

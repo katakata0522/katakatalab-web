@@ -371,6 +371,22 @@ async function drawer(page, open) {
 async function focusIs(page, selector) { assert.equal(await page.locator(selector).evaluate(node => node === document.activeElement), true, `${selector}: focus restored`); }
 
 async function layoutSuite() {
+    await runCase('large-text-phone-timer-and-settings', async (page) => {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+        const title = page.locator('header h1');
+        const headingFits = await title.evaluate(node => {
+            const box = node.getBoundingClientRect();
+            return box.width > 0 && box.height <= 2 * parseFloat(getComputedStyle(node).lineHeight) + 1;
+        });
+        assert.ok(headingFits, 'The title stays readable in at most two lines');
+        const ring = await page.getByRole('progressbar', { name: '集中タイマーの進捗' }).boundingBox();
+        assert.ok(ring && ring.x >= 0 && ring.x + ring.width <= 320, 'The complete ring fits without horizontal scrolling');
+        await page.locator('#open-sound-drawer-btn').click();
+        await page.locator('#sound-drawer[aria-hidden="false"]').waitFor();
+        await page.locator('#sound-drawer-close-btn').click();
+    }, {}, { width: 320, height: 568 });
+
     for (const viewport of VIEWPORTS) for (const theme of ['light', 'dark']) {
         const name = `initial-${viewport.width}-${theme}`;
         await runCase(name, async (page, record) => {

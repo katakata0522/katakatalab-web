@@ -123,11 +123,17 @@ test('ビルド済みTOPの入室・全カテゴリ・検索・設定復元・�
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-    await ready(page);
+    await page.locator('#login-modal').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#apps-grid img').count(), 0, '初回の入室前にカード画像を取得しない');
+    const robot = page.getByRole('button', { name: 'ロボット', exact: true });
+    await robot.click();
+    assert.equal(await robot.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#avatar-selector [aria-pressed="true"]').count(), 1);
     await page.locator('#user-name-input').fill('TOPテスト');
     // 遷移アニメーション前の同一ターン連打を確実に再現する。
     await page.locator('#enter-lab-btn').evaluate(button => { button.click(); button.click(); });
     await entered(page);
+    await ready(page);
     assert.equal((await readProfile(page)).loginCount, 1);
     assert.equal((await readProfile(page)).name, 'TOPテスト');
     assert.equal(await page.evaluate(() => window.__profileWrites), 1);
@@ -228,9 +234,20 @@ test('ビルド済みTOPの入室・全カテゴリ・検索・設定復元・�
     const blockedErrors = [];
     blockedPage.on('pageerror', error => blockedErrors.push(error.message));
     await blockedPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-    await ready(blockedPage);
+    await blockedPage.setViewportSize({ width: 667, height: 375 });
+    await blockedPage.locator('#login-modal').waitFor({ state: 'visible' });
+    const panel = await blockedPage.locator('#login-modal .modal-content').boundingBox();
+    await blockedPage.mouse.move(panel.x + panel.width / 2, panel.y + panel.height / 2);
+    await blockedPage.mouse.wheel(0, 900);
+    // locator.clickは画面外のボタンを自動スクロールするため、指が届く座標を先に検証する。
+    await blockedPage.waitForFunction(() => {
+        const btn = document.getElementById('guest-enter-btn');
+        const rect = btn.getBoundingClientRect();
+        return btn.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+    });
     await blockedPage.locator('#guest-enter-btn').click();
     await entered(blockedPage);
+    await ready(blockedPage);
     await openMenu(blockedPage);
     await blockedPage.locator('#dropdown-menu [data-action="open-settings"]').click();
     await blockedPage.locator('#text-large').click();

@@ -136,7 +136,7 @@
                 自由研究<span class="text-science-600">「テーマ診断」＆「計画書」</span>メーカー
             </h1>
             <p class="text-lg text-gray-600 max-w-2xl mx-auto font-bold">
-                使える時間や興味、安全条件に合う研究テーマ候補を見つけて、<br class="hidden sm:inline">予想・方法・結果・考察まで<span class="text-science-700 bg-science-100 px-1 rounded">「研究メモ」</span>に整理しよう！
+                時間や興味に合った研究テーマを見つけて、<br class="hidden sm:inline">予想・方法・結果・考察を<span class="text-science-700 bg-science-100 px-1 rounded">自分の研究メモ</span>に整理しよう！
             </p>
             <a href="./fair_experiment/" id="fair-experiment-entry" class="inline-flex items-center justify-center gap-2 mt-5 px-4 py-3 rounded-xl border-2 border-science-200 bg-science-50 text-science-700 font-bold text-sm hover:bg-science-100 transition print:hidden" aria-label="実験探偵ラボで実験の条件をそろえる練習をする">実験のしかたをゲームで練習する <span aria-hidden="true">→</span></a>
         </div>
@@ -284,7 +284,7 @@
                                     <div class="card-difficulty difficulty-stars flex text-sm" title="難易度"></div>
                                     <span
                                         class="text-science-600 font-bold text-sm flex items-center group-hover:underline">
-                                        計画書を作る <span class="material-symbols-outlined text-lg ml-1"
+                                        研究メモを作る <span class="material-symbols-outlined text-lg ml-1"
                                             aria-hidden="true">arrow_forward</span>
                                     </span>
                                 </div>
@@ -296,7 +296,7 @@
                         aria-label="おすすめテーマ一覧">
                     </div>
                     <div class="mt-12 text-center text-gray-500 text-sm font-bold bg-white/50 p-4 rounded-xl">
-                        👆 気になるテーマをクリックすると、自動で「計画書」が作れるよ！
+                        👆 気になるテーマを選ぶと、予想や方法を書ける「研究メモ」が開くよ！
                     </div>
                 </div>
             </div>
@@ -315,13 +315,13 @@
                     <div class="flex items-center gap-2">
                         <button type="button"
                             class="bg-science-700 text-white border border-science-400 font-bold px-4 py-1.5 rounded-full shadow hover:bg-science-800 flex items-center transform active:scale-95 transition text-sm"
-                            id="share-btn" aria-label="計画書を共有">
-                            <span class="material-symbols-outlined mr-1 text-lg" aria-hidden="true">share</span> 共有する
+                            id="share-btn" aria-label="研究計画のメモを共有">
+                            <span class="material-symbols-outlined mr-1 text-lg" aria-hidden="true">share</span> 計画部分を共有
                         </button>
                         <button type="button"
                             class="bg-white text-science-700 font-bold px-4 py-1.5 rounded-full shadow hover:bg-gray-50 flex items-center transform active:scale-95 transition text-sm"
-                            id="print-btn" aria-label="計画書を印刷">
-                            <span class="material-symbols-outlined mr-1 text-lg" aria-hidden="true">print</span> 印刷する
+                            id="print-btn" aria-label="研究メモを印刷">
+                            <span class="material-symbols-outlined mr-1 text-lg" aria-hidden="true">print</span> 研究メモを印刷
                         </button>
                     </div>
                 </div>
@@ -338,7 +338,7 @@
                             class="border-b-4 border-black pb-4 mb-8 flex flex-col md:flex-row justify-between items-end gap-4">
                             <div>
                                 <h2 class="text-3xl font-black mb-2 font-serif tracking-widest text-black">自由研究 計画書</h2>
-                                <p class="text-xs font-bold text-gray-500">この計画書に沿って研究を進めよう！</p>
+                                <p class="text-xs font-bold text-gray-500">研究を進めるための下書き・記録用メモです。</p>
                             </div>
                             <div class="text-right w-full md:w-auto">
                                 <div class="flex flex-wrap items-baseline justify-end gap-2 mb-1 science-name-row">
@@ -351,6 +351,10 @@
                                 </div>
                                 <div class="text-xs text-gray-400 font-mono">作成日：<span id="current-date"></span></div>
                             </div>
+                        </div>
+
+                        <div id="science-school-rule-note" class="mb-7 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-bold leading-relaxed text-amber-800 print:border-gray-300 print:bg-white print:text-gray-700">
+                            📝 これは研究を整理するためのメモです。<strong>提出するときは、学校から指定された用紙・形式・書き方を優先</strong>してください。
                         </div>
 
                         <div class="space-y-8">
@@ -485,13 +489,13 @@
     
 
     <!-- Share Modal -->
-    <dialog id="share-modal"
+    <dialog id="share-modal" aria-labelledby="share-modal-title" aria-describedby="share-description"
         class="backdrop:bg-gray-900/60 backdrop:backdrop-blur-sm rounded-2xl shadow-2xl w-full max-w-sm m-auto p-0 open:animate-fadeIn animation-fill-forwards print:hidden">
         <div class="flex flex-col bg-white rounded-2xl">
             <div class="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
                 <h3 id="share-modal-title" class="text-lg font-bold text-gray-800 flex items-center gap-2">
                     <span class="material-symbols-outlined text-science-600" aria-hidden="true">share</span>
-                    計画書を共有する
+                    研究計画のメモを共有する
                 </h3>
                 <button id="share-modal-close" type="button" class="p-2 hover:bg-gray-100 rounded-full transition"
                     aria-label="閉じる">
@@ -502,8 +506,8 @@
                 <div class="bg-gray-50 p-2 rounded-xl border border-gray-200 flex items-center justify-center w-48 h-48">
                     <div id="share-qrcode" class="w-full h-full flex items-center justify-center"></div>
                 </div>
-                <p class="text-xs text-gray-500 text-center leading-relaxed font-bold">
-                    リンクを知っている人は、研究計画を開けます。共有する前に、相手に見せたい内容か確かめてください。
+                <p id="share-description" class="text-xs text-gray-500 text-center leading-relaxed font-bold">
+                    リンクを知っている人は、研究計画を開けます。名前は下の項目を選んだときだけ入ります。「結果・考察」はこの端末に保存されます。
                 </p>
                 <label class="flex items-center gap-2 text-sm font-bold text-gray-700"><input id="share-include-name" type="checkbox">名前もリンクに入れる</label>
                 <div class="w-full flex gap-2">

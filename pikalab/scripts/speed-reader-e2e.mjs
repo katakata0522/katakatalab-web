@@ -439,6 +439,18 @@ async function snapshotOriginalShelfLayout(page) {
 }
 
 async function layoutSuite() {
+    await runCase('large-text-header', async page => {
+        await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, '文字200%でもページ幅が画面に収まる');
+        for (const selector of ['#pikalab-home-link', '#parents-modal-open-btn']) {
+            const box = await page.locator(selector).boundingBox();
+            assert.ok(box && box.x >= 0 && box.x + box.width <= 390, selector + 'が画面内に収まる');
+        }
+        await page.locator('#parents-modal-open-btn').click();
+        assert.equal(await page.locator('#parents-modal').getAttribute('open'), '');
+        await page.locator('#parents-modal [data-action="close-modal"]').first().click();
+        assert.equal(await page.locator('#parents-modal').getAttribute('open'), null);
+    }, {}, { width: 390, height: 844 });
     for (const viewport of VIEWPORTS) {
         await runCase(`layout-${viewport.width}x${viewport.height}`, async (page, record) => {
             const baseline = baselineUrl ? await createCase(viewport) : null;

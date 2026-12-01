@@ -224,7 +224,7 @@ function createCardElement(app) {
         <div class="flex-1 flex flex-col">
             <div class="overflow-hidden relative ${app.headerBgClass || 'bg-slate-100'}">
                 ${app.thumbnail
-                    ? `<img src="${app.thumbnail}" alt="" width="960" height="540" loading="lazy" decoding="async" class="block w-full">`
+                    ? `<img src="${app.thumbnail}" ${app.thumbnailSrcset ? `srcset="${app.thumbnailSrcset}" sizes="auto, (min-width: 72rem) 22rem, (min-width: 64rem) 31vw, (min-width: 48rem) 46vw, calc(100vw - 2rem)"` : ''} alt="" width="960" height="540" loading="lazy" decoding="async" class="block w-full">`
                     : `<div class="w-full h-40 relative flex items-center justify-center">
                     ${headerPatternHtml}
                     <span class="material-symbols-rounded text-7xl text-slate-500/20 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 scale-110">${app.icon}</span>

@@ -571,11 +571,6 @@ nav [data-action="parents-modal-open"] {
         padding: 1rem !important;
     }
     
-    /* スケール比較の高さ縮小 */
-    #sea-scale-container {
-        height: 6rem !important;
-    }
-
     /* アルバムモーダル */
     .album-modal-container {
         max-width: 95vw !important;
@@ -867,3 +862,39 @@ nav [data-action="parents-modal-open"] {
 .ecology-encounter .creature-circle-container:hover .creature-img,
 [data-fact-id="barreleye"]:hover .creature-img,
 [data-fact-id="viperfish"]:hover .creature-img { border-color: #bae6fd; }
+
+
+.exhibit-control {
+    position: absolute; inset: 0; z-index: 2;
+    border: 0; border-radius: inherit; background: transparent; cursor: pointer;
+}
+.exhibit-control:focus-visible, #album-grid button:focus-visible {
+    outline: 3px solid #facc15; outline-offset: 3px;
+}
+.creature-circle-container:focus-within { animation-play-state: paused; }
+.album-undiscovered {
+    display: grid; place-items: center; height: 100%;
+    background: radial-gradient(circle at 50% 58%, #233c54, #0c1729 74%);
+    color: #cbd5e1; font-size: 1.5rem; font-weight: 800;
+}
+#sea-scale-container {
+    gap: 0.5rem; text-align: left;
+}
+#sea-scale-container h4 { color: #c7d2fe; font-weight: 700; }
+.scale-row { min-width: 0; overflow-wrap: anywhere; font-size: 0.875rem; }
+.scale-track { width: 100%; background: #1e293b; }
+.scale-track i { display: block; height: 0.4rem; background: #60a5fa; }
+.scale-row + .scale-row i { background: #2dd4bf; }
+#sea-scale-container p { color: #cbd5e1; font-size: 0.75rem; }
+@media (max-width: 16em) {
+    body > nav { min-height: 52px; height: auto; gap: 4px; }
+    body > nav > div { gap: 4px; min-width: 0; }
+    body > nav > div:last-child { flex-wrap: wrap; justify-content: flex-end; }
+    body > nav a, body > nav button { margin: 0; min-width: 40px; min-height: 44px; }
+    body > nav a { width: 44px; height: 44px; }
+    body > nav button { padding: 3px !important; }
+    #sea-modal { padding: 8px; }
+    #sea-modal-content > :first-child { gap: 8px; padding: 12px; }
+    #sea-modal-content > :first-child > div.field-layer { min-width: 0; overflow-wrap: anywhere; }
+    #btn-close-modal { align-self: flex-start; padding: 4px; }
+}

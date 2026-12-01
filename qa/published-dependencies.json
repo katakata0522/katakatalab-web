@@ -927,6 +927,26 @@
       "url": "https://katakatalab.com/pikalab/icon-512.png"
     },
     {
+      "path": "pikalab/public/portal-art/atom_craft_lab-384.826d31928e0e.webp",
+      "sha256": "826d31928e0e0352628f7ac96c6a94250b13649eaaf6bcd34e7ea8a328701884",
+      "bytes": 8238,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/atom_craft_lab-768.2ed7925ab720.webp",
+      "sha256": "2ed7925ab720a86d26bbf1bf573bb476fe827bfe70231376bf49172594be965b",
+      "bytes": 18140,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
+      }
+    },
+    {
       "path": "pikalab/public/portal-art/atom_craft_lab.4c0dd59be782.webp",
       "sha256": "4c0dd59be78278f92d4b36a410ba94942c9a3e9674f4dd80552cef75eb910a95",
       "bytes": 34956,
@@ -934,6 +954,26 @@
         "format": "png",
         "width": 960,
         "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/book_report-384.b55326cc9c4d.webp",
+      "sha256": "b55326cc9c4dcc18a11414f40fa772baa4a882c231b52a51b0cba2920154974b",
+      "bytes": 19862,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/book_report-768.25db02ca37aa.webp",
+      "sha256": "25db02ca37aa11fcc4925b7c307f9ab4ecefa5591621a9f748d0a041b4041a59",
+      "bytes": 68086,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
       }
     },
     {
@@ -947,6 +987,26 @@
       }
     },
     {
+      "path": "pikalab/public/portal-art/color_lab-384.29be5afd89c9.webp",
+      "sha256": "29be5afd89c9a5b0b68b9934213686d73f268786e7a8741932c359f11463a8af",
+      "bytes": 9334,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/color_lab-768.219b41c77db9.webp",
+      "sha256": "219b41c77db9f59e4e46d84f3509826076fd3f1c2bd127ad8a244600c3207df4",
+      "bytes": 21408,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
+      }
+    },
+    {
       "path": "pikalab/public/portal-art/color_lab.7e3f9df501fc.webp",
       "sha256": "7e3f9df501fc5d04cad102805e3cb73d6ff88ee023fcb043c1a51e7cbcb87ff6",
       "bytes": 39424,
@@ -954,6 +1014,26 @@
         "format": "png",
         "width": 960,
         "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/deepsea_lab-384.81bcf2e4776d.webp",
+      "sha256": "81bcf2e4776d5056024e7df7328fa4d4afe57fc2cf184b0bd470486b4a8de3fd",
+      "bytes": 3730,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/deepsea_lab-768.53c6c7e2bcb6.webp",
+      "sha256": "53c6c7e2bcb6265fc0ed8574a80333e3fe0bf28ce58fefc418e6fb9fd5e30125",
+      "bytes": 10746,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
       }
     },
     {
@@ -967,6 +1047,26 @@
       }
     },
     {
+      "path": "pikalab/public/portal-art/focus_studio-384.f79900099488.webp",
+      "sha256": "f799000994880dc10bb063703d608095c6dbfbcc969fbd1ff6328efe53a6cbe9",
+      "bytes": 19694,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/focus_studio-768.e2c30b8d8050.webp",
+      "sha256": "e2c30b8d80503f2cedf51a07c4f9c4d62bcacca4599cf484781145a4c6e1ff6b",
+      "bytes": 61968,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
+      }
+    },
+    {
       "path": "pikalab/public/portal-art/focus_studio.ea3d32c3fbcd.webp",
       "sha256": "ea3d32c3fbcdb6933e4427fd0b95cad26102fbd3b43c27ad24ee5de021f4c181",
       "bytes": 153130,
@@ -974,6 +1074,26 @@
         "format": "png",
         "width": 960,
         "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/fraction_lab-384.70815e2da9b4.webp",
+      "sha256": "70815e2da9b40e25e6cee64d5fcb1b9060d05bdaa69413a4fc2146024bb4f151",
+      "bytes": 24182,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/fraction_lab-768.3142b9cfdef0.webp",
+      "sha256": "3142b9cfdef00491293a8712525a19d12681082e73157e632b1bb453afb13aa0",
+      "bytes": 77226,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
       }
     },
     {
@@ -987,6 +1107,26 @@
       }
     },
     {
+      "path": "pikalab/public/portal-art/kanji_lab-384.113525b685ad.webp",
+      "sha256": "113525b685ad8d933048e04a7af85e8bd3d099e74f1387aa6d19ae20ec5aab0a",
+      "bytes": 14956,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/kanji_lab-768.30a90bcc350a.webp",
+      "sha256": "30a90bcc350a9a3772090a99ea7d8c555eea04bc0c555e6e5747e8ce4f20850c",
+      "bytes": 35046,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
+      }
+    },
+    {
       "path": "pikalab/public/portal-art/kanji_lab.b930af23b31d.webp",
       "sha256": "b930af23b31d1c6dad5cd7a827894090b05e7d4bd62d4bd45ac8428839a7f094",
       "bytes": 82222,
@@ -994,6 +1134,26 @@
         "format": "png",
         "width": 960,
         "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/kotowaza_quiz-384.0b5df19b618c.webp",
+      "sha256": "0b5df19b618c7bc029cc2aae5c0cd445643841cd59e884a7670be231303d1941",
+      "bytes": 22432,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/kotowaza_quiz-768.0ff0483fc5e0.webp",
+      "sha256": "0ff0483fc5e041510a86c130bdef3ee51e798394030adc61312ab89a90e225d6",
+      "bytes": 77342,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
       }
     },
     {
@@ -1007,6 +1167,26 @@
       }
     },
     {
+      "path": "pikalab/public/portal-art/manabi_land-384.974b6edc223f.webp",
+      "sha256": "974b6edc223fa75505e885a74d5b9341a4a9be795206d620d585679e023cff5f",
+      "bytes": 14472,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/manabi_land-768.9fd29fbf5efa.webp",
+      "sha256": "9fd29fbf5efa8856a8a61cffc0da929f501a53229c71fb6c3be650fe5b29ffb4",
+      "bytes": 48356,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
+      }
+    },
+    {
       "path": "pikalab/public/portal-art/manabi_land.794c1725d532.webp",
       "sha256": "794c1725d53253f3a0c488b4a53f67d07176e5cb41f9ad4d2bf173e4f743a11c",
       "bytes": 129862,
@@ -1014,6 +1194,26 @@
         "format": "png",
         "width": 960,
         "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/paper_gen-384.4b34b23381f7.webp",
+      "sha256": "4b34b23381f7dedc469bb98c67b5bc2600a6b1a4fedc189b3e034b8295c4c8df",
+      "bytes": 14704,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/paper_gen-768.e9761e37bfdb.webp",
+      "sha256": "e9761e37bfdb2cc0dc4e7cc5d313d709712e4dc2083f91af8bfa15a1a864c544",
+      "bytes": 41960,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
       }
     },
     {
@@ -1027,6 +1227,26 @@
       }
     },
     {
+      "path": "pikalab/public/portal-art/quest_board-384.f487986824b2.webp",
+      "sha256": "f487986824b2fc2102729a32c848d32c7b7348ce790267a3b2f91cf75d810e51",
+      "bytes": 18496,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/quest_board-768.ca4b8d0e3dc3.webp",
+      "sha256": "ca4b8d0e3dc302623a8425037e61798a255814949a4f52a21e49bfdc652ceae9",
+      "bytes": 49438,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
+      }
+    },
+    {
       "path": "pikalab/public/portal-art/quest_board.ba683fd6961e.webp",
       "sha256": "ba683fd6961e8f0375a2b485e7def3051d89ad10fe8233030765c13fc8a7595a",
       "bytes": 111656,
@@ -1034,6 +1254,26 @@
         "format": "png",
         "width": 960,
         "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/rhythm_lab-384.34ae43c48783.webp",
+      "sha256": "34ae43c4878390915cb32570ac4f41a12284391b18e7a90e45dea2171ba8637e",
+      "bytes": 16238,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/rhythm_lab-768.fa9c217581ab.webp",
+      "sha256": "fa9c217581ab089b2788fe12cbef382a5b0e847a7fbadfd9de0fcab8e6fd33e0",
+      "bytes": 39764,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
       }
     },
     {
@@ -1047,6 +1287,26 @@
       }
     },
     {
+      "path": "pikalab/public/portal-art/science_maker-384.d826e2df24d8.webp",
+      "sha256": "d826e2df24d8cfffeb1a98559c496ec9937efb0f8c803a19151a278fbf34c60e",
+      "bytes": 22564,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/science_maker-768.6fa63793b61d.webp",
+      "sha256": "6fa63793b61d59a1c546b55854b79e1fd19817aed666f64460d5b19e5ac82620",
+      "bytes": 79880,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
+      }
+    },
+    {
       "path": "pikalab/public/portal-art/science_maker.c1c134a56331.webp",
       "sha256": "c1c134a563319a59badbd795820005f6eb078e8209c8e43bc423d9c95e386dbb",
       "bytes": 182640,
@@ -1054,6 +1314,26 @@
         "format": "png",
         "width": 960,
         "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/space_lab-384.b13ed425ccf2.webp",
+      "sha256": "b13ed425ccf2693bad89b1aebbd700f689f0dfa2ddd0b907ccf7925d2ccf7315",
+      "bytes": 8526,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/space_lab-768.219cc736a3f1.webp",
+      "sha256": "219cc736a3f19f0c5d0259f35b27b7a4ec9c39f88945195ea42b317e668d47f7",
+      "bytes": 22438,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
       }
     },
     {
@@ -1067,6 +1347,26 @@
       }
     },
     {
+      "path": "pikalab/public/portal-art/speed_reader-384.bc0317a758fc.webp",
+      "sha256": "bc0317a758fc9eafada166c108013e7b93923b14f920636e3eed8d1bee412b74",
+      "bytes": 10762,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/speed_reader-768.1f2c0fd9bcfd.webp",
+      "sha256": "1f2c0fd9bcfd5fa7ba61b0268ad733d02bee91cfc10652af5a6fecd1c46586ee",
+      "bytes": 38058,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
+      }
+    },
+    {
       "path": "pikalab/public/portal-art/speed_reader.4e51d4720850.webp",
       "sha256": "4e51d4720850092df6c845f8e383fc8ed337bdbe19b6a93bec805fa66ae8ca93",
       "bytes": 110012,
@@ -1077,6 +1377,26 @@
       }
     },
     {
+      "path": "pikalab/public/portal-art/typing_dojo-384.7e91805861f9.webp",
+      "sha256": "7e91805861f9400247d5fa4894f52a6bc930c664bbf26fb145998c083309b447",
+      "bytes": 13942,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/typing_dojo-768.34f1d14ab84d.webp",
+      "sha256": "34f1d14ab84df98d2f5a14bf27e12eb4c57c2c3efca72cdc9ce97c574ef03d09",
+      "bytes": 31758,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
+      }
+    },
+    {
       "path": "pikalab/public/portal-art/typing_dojo.e60cb3975f53.webp",
       "sha256": "e60cb3975f533592924683dfbde053352b8d7b67f5ce59d37f92a4a3cc500ffa",
       "bytes": 61440,
@@ -1084,6 +1404,26 @@
         "format": "png",
         "width": 960,
         "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/welcome-384.c475e1b18453.webp",
+      "sha256": "c475e1b18453a8eec4f478e5d81a9cbb360a3060543f07220f3a8ceb048057fe",
+      "bytes": 19882,
+      "ci_fixture": {
+        "format": "png",
+        "width": 384,
+        "height": 216
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/welcome-768.8671368d3bb3.webp",
+      "sha256": "8671368d3bb349904e2650ea39f8031409e0d81a217df1733897fbd63d12f5fe",
+      "bytes": 49242,
+      "ci_fixture": {
+        "format": "png",
+        "width": 768,
+        "height": 432
       }
     },
     {

@@ -102,6 +102,8 @@ export const CanvasMap = {
 
     init() {
         this.ctx = UI.DOM.canvas.getContext('2d');
+        this.motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+        this.motionPreference?.addEventListener?.('change', () => this.requestFrame());
         this.resize();
         let resizeTimeout;
         window.addEventListener('resize', () => {
@@ -110,7 +112,10 @@ export const CanvasMap = {
         });
         this.bindEvents();
         // フォント読込前の代替フォントで測った幅を残さない。
-        const clearLabelWidths = () => this._labelWidths.clear();
+        const clearLabelWidths = () => {
+            this._labelWidths.clear();
+            this.requestFrame();
+        };
         if (document.fonts) {
             document.fonts.ready.then(clearLabelWidths);
             document.fonts.addEventListener?.('loadingdone', clearLabelWidths);
@@ -135,6 +140,7 @@ export const CanvasMap = {
         this._buildPlanetLayout();
         // モーダル表示中もリサイズで消えた背景だけを復元し、アニメーションは再開しない。
         if (!this.loopActive) this.drawFrame(performance.now(), true);
+        else this.requestFrame();
     },
 
     _buildPlanetLayout() {
@@ -169,10 +175,12 @@ export const CanvasMap = {
                         this._hoverPoint = null;
                         State.hoveredPlanet = btn._planetEntry;
                         this.focusPlanetInViewport(btn._planetEntry);
+                        this.requestFrame();
                     };
                     btn.onblur = () => {
                         if (this._keyboardPlanet?.id === p.id) this._keyboardPlanet = null;
                         if (State.hoveredPlanet?.id === p.id) State.hoveredPlanet = null;
+                        this.requestFrame();
                     };
                     this._a11yButtons.set(p.id, btn);
                     if (newButtonsFragment) newButtonsFragment.appendChild(btn);
@@ -251,17 +259,23 @@ export const CanvasMap = {
     loopActive: false,
     animationFrameId: null,
 
+    requestFrame() {
+        if (this.loopActive && this.animationFrameId === null && this._tick) {
+            this.animationFrameId = requestAnimationFrame(this._tick);
+        }
+    },
+
     startLoop() {
         if (this.loopActive || (typeof document !== 'undefined' && document.visibilityState === 'hidden')) return;
         this.loopActive = true;
         this._lastFrameTime = null;
-        const loop = (timestamp) => {
+        this._tick = (timestamp) => {
             this.animationFrameId = null;
             if (!this.loopActive) return;
             this.drawFrame(timestamp);
-            if (this.loopActive) this.animationFrameId = requestAnimationFrame(loop);
+            if (!this.motionPreference?.matches) this.requestFrame();
         };
-        loop();
+        this._tick();
     },
 
     pause() {
@@ -296,7 +310,7 @@ export const CanvasMap = {
         const ctx = this.ctx;
         const W = State.viewportW;
         const H = State.viewportH;
-        const t = Date.now() / 1000;
+        const t = this.motionPreference?.matches ? 0 : Date.now() / 1000;
 
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
@@ -434,8 +448,13 @@ export const CanvasMap = {
     },
 
     _advanceScroll(frameScale) {
-        if (State.isDragging) return;
         const maxScroll = Math.max(0, State.totalWidth - State.viewportW);
+        if (this.motionPreference?.matches) {
+            State.scrollX = Math.max(0, Math.min(maxScroll, State.scrollX));
+            State.scrollVelocity = 0;
+            return;
+        }
+        if (State.isDragging) return;
         if (State.scrollX < 0 || State.scrollX > maxScroll) {
             const target = State.scrollX < 0 ? 0 : maxScroll;
             State.scrollX += (target - State.scrollX) * (1 - Math.pow(0.84, frameScale));
@@ -456,6 +475,7 @@ export const CanvasMap = {
         const position = `${State.scrollX}:${State.viewportW}:${State.totalWidth}`;
         if (position === this._lastDomPosition) return;
         this._lastDomPosition = position;
+        this.requestFrame();
         this._updateMinimap();
         this._updateA11y();
         this._updateParallax();
@@ -635,6 +655,7 @@ export const CanvasMap = {
             State.hoveredPlanet = this._hoverPoint ? this._planetAtPos(this._hoverPoint.x, this._hoverPoint.y) : null;
             this._drag = null;
             State.isDragging = false;
+            this.requestFrame();
             c.style.cursor = State.hoveredPlanet ? 'pointer' : 'grab';
             if (distance < threshold) {
                 State.scrollVelocity = 0;
@@ -652,15 +673,18 @@ export const CanvasMap = {
                 if (e.buttons === 0) this.cancelDrag();
                 else move(e, e.timeStamp);
             } else if (!State.isDragging) {
+                const previous = State.hoveredPlanet;
                 this._hoverPoint = e.target === c ? this._canvasPos(e) : null;
                 State.hoveredPlanet = this._hoverPoint
                     ? this._planetAtPos(this._hoverPoint.x, this._hoverPoint.y) : this._keyboardPlanet;
                 c.style.cursor = State.hoveredPlanet ? 'pointer' : 'grab';
+                if (State.hoveredPlanet !== previous) this.requestFrame();
             }
         });
         c.addEventListener('mouseleave', () => {
             this._hoverPoint = null;
             if (!State.isDragging) State.hoveredPlanet = this._keyboardPlanet;
+            this.requestFrame();
         });
         window.addEventListener('mouseup', e => {
             if (e.button === 0 && this._drag?.kind === 'mouse') end(e, 6);
@@ -684,6 +708,7 @@ export const CanvasMap = {
             this.cancelDrag();
             this._hoverPoint = null;
             State.hoveredPlanet = this._keyboardPlanet;
+            this.requestFrame();
         });
         c.addEventListener('wheel', e => {
             e.preventDefault();

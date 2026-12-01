@@ -5,6 +5,10 @@ import { createElement, createDiv, escapeHTML } from '../utils/dom';
 import { deepSeaData, DeepSeaItem, DepthMarker, markersData } from '../data';
 import { StorageManager } from '../core/StorageManager';
 
+function exhibitButton(title: string): string {
+    return `<button type="button" class="exhibit-control" aria-label="${escapeHTML(title)}を調べる"></button>`;
+}
+
 export class FieldRenderer {
     private container: HTMLElement | null;
     private creatureNodes: Map<string, HTMLImageElement>;
@@ -197,6 +201,7 @@ export class FieldRenderer {
 
         div.innerHTML = `
             <div class="creature-circle-inner" style="width: ${sizePx}px; height: ${sizePx}px;">
+                ${exhibitButton(item.title)}
                 ${extraHtml}
                 <img class="creature-img ${stateClass} ${borderClass} ${bgClass}" 
                      style="width: ${sizePx}px; height: ${sizePx}px; ${filterStyle}"
@@ -231,6 +236,7 @@ export class FieldRenderer {
                 <div class="encounter-caption">${(item.depth_m || 0).toLocaleString()}m · 採食中の遭遇イメージ</div>
                 <div class="battle-whale creature-circle-container" data-fact-id="${whale.id}">
                     <div class="creature-circle-inner" style="width: 256px; height: 256px;">
+                        ${exhibitButton(whale.title)}
                         <img class="creature-img ${whaleStateClass} border-slate-600/50 bg-transparent" 
                              style="width: 256px; height: 256px;"
                              data-src="${escapeHTML(whale.image)}" alt="${escapeHTML(whale.title)}">
@@ -240,6 +246,7 @@ export class FieldRenderer {
                 </div>
                 <div class="battle-squid creature-circle-container" data-fact-id="${squid.id}">
                     <div class="creature-circle-inner" style="width: 256px; height: 256px;">
+                        ${exhibitButton(squid.title)}
                         <img class="creature-img ${squidStateClass} border-red-900/50 bg-transparent" 
                              style="width: 256px; height: 256px;"
                              data-src="${escapeHTML(squid.image)}" alt="${escapeHTML(squid.title)}">
@@ -258,6 +265,7 @@ export class FieldRenderer {
         div.innerHTML = `
             <div class="vent-inner" data-fact-id="${item.id}">
                 <div class="relative" style="display: inline-block;">
+                    ${exhibitButton(item.title)}
                     <div class="vent-glow-red"></div>
                     <div class="vent-glow-yellow"></div>
                     <img class="vent-image" style="width: 384px; height: 384px;" data-src="${escapeHTML(item.image)}" alt="${escapeHTML(item.title)}">

@@ -59,3 +59,28 @@ test('開始の重複呼び出しと停止後のフレームを安全に扱う',
     assert.equal(runtime.pending.size, 0);
 });
 
+test('低モーションでは変更を1回だけ描画し、設定の切り替えに追従する', () => {
+    const { renderer, pending, frames, flush } = createRenderer();
+    renderer.motionPreference = { matches: true };
+    renderer.startLoop();
+    assert.equal(frames(), 1);
+    assert.equal(pending.size, 0);
+    renderer.requestFrame();
+    renderer.requestFrame();
+    assert.equal(pending.size, 1);
+    flush();
+    assert.equal(frames(), 2);
+    assert.equal(pending.size, 0);
+
+    renderer.motionPreference.matches = false;
+    renderer.requestFrame();
+    flush();
+    assert.equal(pending.size, 1);
+    renderer.motionPreference.matches = true;
+    flush();
+    assert.equal(pending.size, 0);
+    renderer.pause();
+    renderer.requestFrame();
+    assert.equal(pending.size, 0);
+});
+

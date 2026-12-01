@@ -229,7 +229,10 @@ test('共有計画書: 承認前とキャンセル時は既存画面・保存値
         assert.equal(new URL(page.url()).search, '?view=plan');
         assert.equal(new URL(page.url()).hash, '');
 
-        await page.locator('#share-btn').click();
+        await page.locator('#plan-result').fill('端末に保存する結果');
+        await page.locator('#plan-discussion').fill('端末に保存する考察');
+        await page.getByRole('button', { name: '研究計画のメモを共有' }).click();
+        assert.match(await page.locator('#share-modal').innerText(), /名前は下の項目を選んだときだけ入ります/);
         const sharedPlan = async () => {
             const url = new URL(await page.locator('#share-link-input').inputValue());
             assert.equal(url.search, '');
@@ -238,6 +241,7 @@ test('共有計画書: 承認前とキャンセル時は既存画面・保存値
         };
         assert.equal((await sharedPlan()).studentName, '');
         assert.equal((await sharedPlan()).title, shared.title);
+        assert.doesNotMatch(JSON.stringify(await sharedPlan()), /端末に保存する/);
         await page.locator('#share-include-name').check();
         assert.equal((await sharedPlan()).studentName, shared.studentName);
         await page.locator('#share-modal-close').click();
@@ -251,12 +255,17 @@ test('共有計画書: 承認前とキャンセル時は既存画面・保存値
     });
 });
 
-test('script.js: 共有計画書のプレビュー・取り込み・キャンセルUIを生成する', () => {
-    const script = fs.readFileSync(path.join(projectRoot, 'script.js'), 'utf8');
-    assert.ok(script.includes('share-import-modal'));
-    assert.ok(script.includes('share-import-confirm-btn'));
-    assert.ok(script.includes('share-import-cancel-btn'));
-    assert.ok(script.includes('share-import-preview'));
+test('冒頭・計画の共有範囲・印刷と提出の説明を初期HTMLから読める', async () => {
+    await withBrowserPage(pikalabRoot, async ({ page, baseUrl }) => {
+        await page.route('**/*.js', route => route.abort());
+        await page.goto(`${baseUrl}/science_maker/`);
+        assert.match(await page.locator('header').innerText(), /時間や興味に合った研究テーマ/);
+        assert.match(await page.locator('#share-btn').textContent(), /計画部分を共有/);
+        assert.match(await page.locator('#share-modal-title').textContent(), /研究計画のメモを共有する/);
+        assert.match(await page.locator('#share-modal').textContent(), /結果・考察」はこの端末に保存/);
+        assert.match(await page.locator('#print-btn').textContent(), /研究メモを印刷/);
+        assert.match(await page.locator('#plan-paper').textContent(), /学校から指定された用紙・形式・書き方を優先/);
+    });
 });
 
 test('index.html: すべてのbuttonにtype=\"button\"が設定されている', () => {

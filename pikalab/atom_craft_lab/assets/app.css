@@ -7,11 +7,11 @@ body {
 }
 
 html.font-large {
-    font-size: 18px;
+    font-size: 112.5%;
 }
 @media (max-width: 640px) {
     html.font-large {
-        font-size: 17px;
+        font-size: 106.25%;
     }
 }
 
@@ -64,4 +64,20 @@ body.reduce-motion *::after {
 .seesaw-beam {
     transition: transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
     transform-origin: center center;
+}
+
+@media (max-width: 16em) {
+    body > header { position: static; }
+    body > header > div:first-child,
+    main .flex.justify-between { flex-wrap: wrap; }
+    header .truncate, #craftMissionButtons .truncate {
+        overflow: visible; white-space: normal; overflow-wrap: anywhere;
+    }
+    main > nav, #craftMissionButtons, #atomPaletteGrid { grid-template-columns: minmax(0, 1fr); }
+    main > section, main .grid > *, main button { min-width: 0; max-width: 100%; }
+    main button { overflow-wrap: anywhere; }
+    #sectionCraft, #sectionBalance, #sectionBook { overflow-wrap: anywhere; }
+    #sectionBalance :is(.p-4, .p-3\.5, .p-3) { padding: 10px; }
+    #sectionBalance [data-action="change-coeff"] { width: 44px; min-height: 44px; height: auto; }
+    #sectionBalance .inline-flex { max-width: 100%; flex-wrap: wrap; }
 }
