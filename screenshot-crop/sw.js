@@ -1,7 +1,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'screenshot-crop-';
-const STATIC_CACHE = 'screenshot-crop-static-20261121-versioned-shell';
+const STATIC_CACHE = 'screenshot-crop-static-20261201-auto';
 const NETWORK_TIMEOUT_MS = 4000;
 const APP_SCOPE_PATH = '/screenshot-crop/';
 
@@ -21,6 +21,7 @@ const CORE_ASSETS = [
   './sample.js',
   './script.js',
   './pwa.js',
+  '../pwa-update-client.js',
   './manifest.webmanifest',
   './pwa-icon.svg'
 ];
@@ -39,6 +40,7 @@ self.addEventListener('install', (event) => {
       .then((cache) => cache.addAll([...installedUrls.values()].map((url) => new Request(
         url, { cache: 'reload' }
       ))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -66,13 +68,13 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (!url.pathname.startsWith(APP_SCOPE_PATH)) return;
   const installedUrl = installedUrls.get(url.pathname);
+  if (!url.pathname.startsWith(APP_SCOPE_PATH) && !installedUrl) return;
   const cacheKey = installedUrl || request;
 
   event.respondWith((async () => {
     // A complete installed app must start without waiting for the network.
-    // Keep the installed shell together until the user accepts a new worker.
+    // Switch only after the next worker has cached its complete shell.
     let cache;
     try {
       cache = await caches.open(STATIC_CACHE);

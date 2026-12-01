@@ -119,7 +119,7 @@ export default defineConfig({
     pikalabLearningEvolution(),
     pwaPrecacheAssets(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       includeAssets: ['icon-192.png', 'icon-512.png'],
       // 自動の相対パス注入は使わず、各入口で登録先を明示する
       injectRegister: false,
@@ -131,8 +131,8 @@ export default defineConfig({
         // アプリ本体だけを先読みし、大型画像・音声は必要時に取得する
         globPatterns: ['**/*.{js,css,html,ico,svg,json,webmanifest}'],
         maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
-        // 利用中のラボのコードと保存版を混ぜず、閉じた後に切り替える。
-        skipWaiting: false,
+        // 全必須資産の取得が成功した版を有効化し、操作中の画面はそのまま使える。
+        skipWaiting: true,
         clientsClaim: true,
         // 複数ページ構成なので、各ラボへの遷移をトップHTMLへ置き換えない
         navigateFallback: null,

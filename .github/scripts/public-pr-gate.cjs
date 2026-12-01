@@ -6,7 +6,7 @@ const { isDeepStrictEqual } = require('node:util');
 const { readChanges } = require('./pikalab-ci-scope.cjs');
 
 const PIKA_SHARED = new Set(['.node-version', '.htaccess', 'sitemap.xml',
-    'education-sw-privacy.js', 'scripts/education-no-tracking.cjs']);
+    'education-sw-privacy.js', 'pwa-update-client.js', 'scripts/education-no-tracking.cjs']);
 const PIKA_PREFIXES = ['pikalab/', 'qa/', 'scripts/public-qa/', '.github/'];
 const ROOT_ONLY_GITHUB_FILES = new Set([
     '.github/scripts/local-tools-e2e.mjs',

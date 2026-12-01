@@ -173,13 +173,15 @@ test('通常ビルドは確認済みの見た目を勝手に再生成しない',
     assert.match(packageJson.scripts['build:css'], /tailwindcss/);
 });
 
-test('PWA登録スクリプトはルートページだけに配置する', () => {
+test('親PWAは手動の登録入口を持ち、作業中の画面を保護する', () => {
     const config = read('vite.config.js');
     const rootHtml = read('index.html');
 
     assert.match(config, /injectRegister:\s*false/);
     assert.match(rootHtml, /id="pikalab-register-sw"/);
-    assert.match(rootHtml, /navigator\.serviceWorker\.register\('\.\/sw\.js',\s*\{\s*scope:\s*'\.\/',\s*updateViaCache:\s*'none'\s*\}\)/);
+    assert.match(rootHtml, /registerToolUpdates\('\.\/sw\.js', '\.\/'\)/);
+    assert.match(config, /skipWaiting:\s*true/);
+    assert.doesNotMatch(rootHtml, /id="pwa-refresh"/);
 });
 
 test('PWAナビゲーションは各ラボのHTMLをトップページへ置換しない', () => {

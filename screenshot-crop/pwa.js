@@ -1,4 +1,4 @@
-'use strict';
+import { registerToolUpdates } from '../pwa-update-client.js?v=20261201-1';
 
 (() => {
   const installButton = document.getElementById('pwaInstallButton');
@@ -10,7 +10,6 @@
 
   let deferredInstallPrompt = null;
   let activeToast = null;
-  let updatePromptShown = false;
 
   function closeToast() {
     if (!activeToast) return;
@@ -29,15 +28,6 @@
     text.className = 'pwa-toast__message';
     text.textContent = message;
     toast.append(text);
-
-    if (options.primaryLabel && typeof options.onPrimary === 'function') {
-      const primary = document.createElement('button');
-      primary.type = 'button';
-      primary.className = 'pwa-toast__button pwa-toast__button--primary';
-      primary.textContent = options.primaryLabel;
-      primary.addEventListener('click', options.onPrimary);
-      toast.append(primary);
-    }
 
     if (options.secondaryLabel) {
       const secondary = document.createElement('button');
@@ -120,75 +110,7 @@
     if (isStandalone()) hideInstallButton();
   });
 
-  if (!('serviceWorker' in navigator)) return;
-
-  const secureContext = location.protocol === 'https:'
-    || location.hostname === 'localhost'
-    || location.hostname === '127.0.0.1';
-  if (!secureContext) return;
-
-  function showUpdatePrompt(registration) {
-    const active = registration.active;
-    if (updatePromptShown || !registration.waiting || !active ||
-        navigator.serviceWorker.controller?.scriptURL !== active.scriptURL) return;
-    const promptedWorker = registration.waiting;
-    updatePromptShown = true;
-
-    const toast = showToast('スクショ端カットの更新があります。', {
-      primaryLabel: '更新する',
-      secondaryLabel: '後で',
-      onPrimary: () => {
-        const waiting = registration.waiting;
-        if (!waiting) {
-          closeToast();
-          return;
-        }
-        if (!document.dispatchEvent(new Event('screenshot-crop-before-update', { cancelable: true }))) return;
-
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          location.reload();
-        }, { once: true });
-
-        waiting.postMessage({ type: 'SKIP_WAITING' });
-      },
-    });
-    promptedWorker.addEventListener('statechange', () => {
-      if (activeToast === toast) closeToast();
-    }, { once: true });
-  }
-
-  function watchForUpdates(registration) {
-    if (registration.waiting) showUpdatePrompt(registration);
-
-    registration.addEventListener('updatefound', () => {
-      const installing = registration.installing;
-      if (!installing) return;
-
-      installing.addEventListener('statechange', () => {
-        if (installing.state === 'installed' && registration.waiting) {
-          showUpdatePrompt(registration);
-        }
-      });
-    });
-  }
-
-  async function registerWorker() {
-    try {
-      const registration = await navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' });
-      watchForUpdates(registration);
-
-      window.setTimeout(() => {
-        registration.update().catch(() => {});
-      }, 3000);
-    } catch (error) {
-      console.warn('Screenshot crop service worker registration failed:', error);
-    }
-  }
-
-  // Do not wait for images or analytics to finish loading.
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', registerWorker, { once: true });
-  } else {
-    registerWorker();
-  }
+  registerToolUpdates('./sw.js', './', () =>
+    document.dispatchEvent(new Event('screenshot-crop-before-update', { cancelable: true }))
+  );
 })();

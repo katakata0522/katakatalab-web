@@ -362,11 +362,10 @@ test('PWA登録はインストール・iOS案内・更新フローを持つ', ()
 
   assert.match(pwa, /beforeinstallprompt/);
   assert.match(pwa, /appinstalled/);
-  assert.match(pwa, /navigator\.serviceWorker\.register\('\.\/sw\.js', \{ scope: '\.\/', updateViaCache: 'none' \}\)/);
+  assert.match(pwa, /registerToolUpdates\('\.\/sw\.js', '\.\/'/);
   assert.match(pwa, /ホーム画面に追加/);
-  assert.match(pwa, /registration\.waiting/);
-  assert.match(pwa, /SKIP_WAITING/);
-  assert.match(pwa, /controllerchange/);
+  assert.match(pwa, /screenshot-crop-before-update/);
+  assert.doesNotMatch(pwa, /SKIP_WAITING|更新する/);
   assert.doesNotMatch(pwa, /localStorage|sessionStorage|indexedDB/);
 });
 

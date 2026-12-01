@@ -1,12 +1,13 @@
 'use strict';
 
 const CACHE_PREFIX = 'qrcode-';
-const STATIC_CACHE = 'qrcode-static-v31';
+const STATIC_CACHE = 'qrcode-static-v32';
 const RUNTIME_CACHE = 'qrcode-runtime-v1';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
+  './en/', './en/index.html',
   './guides.html',
   './pro-plan.html',
   './guide-wifi.html',
@@ -27,7 +28,8 @@ const STATIC_ASSETS = [
   './vendor/jszip.min.js',
   './vendor/jspdf.umd.min.js',
   './js/pwa.js',
-  './js/pwa.js?v=20261119-review',
+  './js/pwa.js?v=20261201-auto',
+  '../pwa-update-client.js?v=20261201-1',
   './js/pro-config.js',
   './js/details-ui.js',
   './manifest.webmanifest',
@@ -44,6 +46,6 @@ const STATIC_ASSETS = [
 // 起動は保存済みの同じ版を優先し、通信・容量不足・他アプリ干渉を共通処理で防ぐ。
 importScripts('/pwa-runtime.js?v=20261121-tools');
 self.PwaRuntime.configure({
-  versionedPrecache: true,
+  autoUpdate: true, versionedPrecache: true,
   cacheName: STATIC_CACHE, cachePrefix: CACHE_PREFIX, assets: STATIC_ASSETS,
 });

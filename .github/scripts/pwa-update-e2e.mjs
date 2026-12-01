@@ -6,7 +6,7 @@ import path from 'node:path';
 async function createUpdateServer(publicRoot, scope, appDir, workerFile) {
   const appRoot = path.resolve(publicRoot, appDir);
   const source = fs.readFileSync(path.join(appRoot, workerFile), 'utf8');
-  const previous = source.replace(/(const CACHE_NAME = ['"])([^'"]+)(['"];)/, '$1$2-previous-e2e$3')
+  const previous = source.replace(/(const (?:CACHE_NAME|STATIC_CACHE) = ['"])([^'"]+)(['"];)/, '$1$2-previous-e2e$3')
     .replace('autoUpdate: false', 'autoUpdate: true');
   let candidate = false;
   const server = http.createServer((request, response) => {
@@ -24,7 +24,7 @@ async function createUpdateServer(publicRoot, scope, appDir, workerFile) {
         response.end('<!doctype html><title>PWA update session</title>');
         return;
       }
-      const shared = ['/pwa-runtime.js', '/icon-192.png', '/icon-512.png'].includes(pathname);
+      const shared = ['/pwa-runtime.js', '/pwa-update-client.js', '/icon-192.png', '/icon-512.png'].includes(pathname);
       if (!shared && !pathname.startsWith(scope)) throw new Error('outside scope');
       let relative = shared ? pathname.slice(1) : pathname.slice(scope.length) || 'index.html';
       if (relative.endsWith('/')) relative += 'index.html';
@@ -162,6 +162,50 @@ export async function verifyWordChangerUpdate(browser, publicRoot) {
     assert.equal(await offline.locator('html[data-previous-shell]').count(), 0);
     await offline.getByRole('button', { name: '変換する' }).waitFor();
     console.log(JSON.stringify({ wordChangerAutoUpdate: 'PASS', openTabs: 3, draftResultUndo: 'PASS', offline: 'PASS' }));
+  } finally {
+    await context.close();
+    await release.close();
+  }
+}
+
+export async function verifyQrUpdate(browser, publicRoot) {
+  const scope = '/qrcode/';
+  const release = await createUpdateServer(publicRoot, scope, 'qrcode', 'sw.js');
+  const context = await browser.newContext();
+  const url = release.origin + scope;
+  try {
+    const idle = await context.newPage();
+    await idle.clock.install();
+    await idle.goto(url);
+    await idle.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL.endsWith('/qrcode/sw.js'));
+    await idle.clock.fastForward(3000);
+    assert.equal(await idle.locator('html[data-previous-shell]').count(), 1);
+
+    const editing = await context.newPage();
+    await editing.goto(url + 'en/');
+    const field = editing.locator('#qrText');
+    await field.fill('QR draft to keep');
+    await editing.evaluate(() => { window.previousController = navigator.serviceWorker.controller; });
+    await idle.bringToFront();
+    release.publish();
+    await idle.clock.fastForward(5 * 60_000);
+    await idle.waitForFunction(() => !document.documentElement.hasAttribute('data-previous-shell'));
+    assert.ok(await editing.evaluate(() => window.previousController &&
+      navigator.serviceWorker.controller !== window.previousController));
+    assert.equal(await field.inputValue(), 'QR draft to keep');
+
+    await context.setOffline(true);
+    const offline = await context.newPage();
+    const response = await offline.goto(url + 'en/');
+    assert.ok(response.ok() && response.fromServiceWorker());
+    assert.equal(await offline.locator('html').getAttribute('lang'), 'en');
+    await offline.locator('#qrText').fill('offline');
+    const asset = await offline.evaluate(async () => {
+      const reply = await fetch('/pwa-update-client.js?v=20261201-1');
+      return reply.ok && (await reply.text()).includes('registerToolUpdates');
+    });
+    assert.ok(asset, 'オフラインでも更新クライアントを読み込める');
+    console.log(JSON.stringify({qrAutoUpdate: 'PASS', englishDraft: 'PASS', offlineEnglish: 'PASS'}));
   } finally {
     await context.close();
     await release.close();

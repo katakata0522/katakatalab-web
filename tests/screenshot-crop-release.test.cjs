@@ -19,14 +19,16 @@ test('installation fetches a release-specific URL and serves it for the HTML ass
    },
    async match(key) { return entries.get(typeof key==='string' ? key : key.url); },
  };
+ let activated=false;
  const worker=fs.readFileSync(path.join(__dirname,'../screenshot-crop/sw.js'),'utf8');
  vm.runInNewContext(worker,{
-   self:{location:new URL('sw.js',scope),registration:{scope},addEventListener:(name,fn)=>listeners.set(name,fn)},
+   self:{location:new URL('sw.js',scope),registration:{scope},skipWaiting(){assert.ok(entries.size);activated=true;},addEventListener:(name,fn)=>listeners.set(name,fn)},
    caches:{open:async()=>cache}, URL, Request,
  });
  let pending;
  listeners.get('install')({waitUntil(p){pending=p;}});
  await pending;
+ assert.equal(activated,true);
  for (const name of ['style.css','script.js','pwa.js']) {
    listeners.get('fetch')({request:new Request(scope+name+'?v=html-release'),respondWith(p){pending=p;}});
    assert.equal(await (await pending).text(),'installed /screenshot-crop/'+name);

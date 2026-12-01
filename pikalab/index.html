@@ -50,13 +50,9 @@
   <meta name="twitter:description" content="PikaLab（ピカラボ）は、遊びながら学べる子ども向けのデジタル研究室です。プログラミングや音楽、漢字、瞬読、算数などのWebアプリと、読書感想文や自由研究を支えるツールを掲載しています。">
   <meta name="twitter:image" content="https://katakatalab.com/pikalab/pikalab_ogp_compressed.jpg">
 
-    <!-- PWA登録はルートページだけで行い、各ラボへ誤った相対パスを挿入しない -->
-    <script id="pikalab-register-sw">
-        if ('serviceWorker' in navigator) {
-            const register = () => navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(error => console.warn('SW registration failed:', error));
-            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', register, { once: true });
-            else register();
-        }
+    <script type="module" id="pikalab-register-sw">
+        import { registerToolUpdates } from '../pwa-update-client.js';
+        registerToolUpdates('./sw.js', './');
     </script>
 </head>
 
@@ -636,17 +632,6 @@
     </div>
 
     <script type="module" src="js/main.js?v=20260609"></script>
-
-    <!-- PWA Reload Prompt UI -->
-    <div id="pwa-toast" class="hidden fixed bottom-4 right-4 bg-white border-2 border-indigo-200 rounded-xl shadow-xl p-4 z-[99999] transform transition-all translate-y-full opacity-0">
-        <div class="flex flex-col gap-2">
-            <p class="text-slate-700 font-bold text-sm">✨ 新しい機能が追加されました！</p>
-            <div class="flex gap-2 mt-1">
-                <button id="pwa-refresh" class="bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm hover:bg-indigo-600 transition-colors">更新する</button>
-                <button id="pwa-close" class="bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg text-sm font-bold hover:bg-slate-200 transition-colors">あとで</button>
-            </div>
-        </div>
-    </div>
 
     <!-- ミッションクリアお祝いモーダル -->
     <div id="mission-clear-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4 hidden" role="dialog" aria-modal="true" aria-labelledby="mission-clear-title">
