@@ -1,7 +1,7 @@
 // 作業内容を保存したり移したりせず、まだ使い始めていない画面だけを新しい版で開き直す。
 export function registerToolUpdates(workerPath, scope, canReload = () => true) {
-  const workers = navigator.serviceWorker;
-  if (!workers || !window.isSecureContext) return;
+  const workers = window.isSecureContext && navigator.serviceWorker;
+  if (!workers) return;
 
   const workerUrl = new URL(workerPath, document.baseURI).href;
   let previous = workers.controller;
@@ -28,6 +28,7 @@ export function registerToolUpdates(workerPath, scope, canReload = () => true) {
   });
 
   workers.register(workerPath, { scope, updateViaCache: 'none' }).then(registration => {
+    if (!registration) return;
     let lastCheck = 0;
     let checking = false;
     function check() {
