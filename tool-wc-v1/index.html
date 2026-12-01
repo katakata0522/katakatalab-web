@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -21,15 +21,23 @@
   <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="icon" type="image/png" href="/icon-192.png">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"実用ネタ文字変換","url":"https://katakatalab.com/tool-wc-v1/","description":"19種類の実用・ネタ文字変換","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
-  <link rel="stylesheet" href="./style.css?v=20261129-wc2">
+  <script src="./theme.js?v=20261201-wc1"></script>
+  <link rel="stylesheet" href="./style.css?v=20261201-wc1">
   <script src="./conversions.js?v=20261129-wc2" defer></script>
   <script src="./methods.js?v=20261129-wc2" defer></script>
-  <script src="./app.js?v=20261130-wc1" defer></script>
+  <script src="./app.js?v=20261201-wc1" defer></script>
 </head>
 <body>
   <header class="topbar">
     <a href="/" class="brand">KatakataLab <span>／ ツール</span></a>
-    <div class="theme-control"><label for="theme">表示</label><select id="theme" aria-label="表示テーマ"><option value="auto">自動</option><option value="light">ライト</option><option value="dark">ダーク</option></select></div>
+    <div class="theme-control">
+      <label for="theme">表示</label>
+      <select id="theme" aria-label="表示テーマ">
+        <option value="light" selected>ライト</option>
+        <option value="dark">ダーク</option>
+        <option value="auto">自動</option>
+      </select>
+    </div>
   </header>
   <main class="workspace">
     <header class="intro">
