@@ -1832,6 +1832,13 @@ class SpeedReaderApp {
             btn.appendChild(title);
             btn.appendChild(preview);
             container.appendChild(btn);
+            if (data.source) {
+                const sourceLink = document.createElement('a');
+                sourceLink.href = data.source.url;
+                sourceLink.className = 'mt-3 inline-block text-sm text-teal-700 underline';
+                sourceLink.textContent = data.source.label;
+                parentContainer.appendChild(sourceLink);
+            }
         }
     }
 

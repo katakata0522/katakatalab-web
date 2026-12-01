@@ -338,7 +338,7 @@
                     <div class="flex items-center gap-2">
                         <span class="material-symbols-rounded text-slate-400">apps</span>
                         <div>
-                            <h3 id="grid-title" class="text-xl font-black text-slate-700">おすすめのラボ</h3>
+                            <h3 id="grid-title" tabindex="-1" class="text-xl font-black text-slate-700">おすすめのラボ</h3>
                         </div>
                     </div>
                     <span id="filter-badge"
@@ -371,7 +371,9 @@
                         <span class="material-symbols-rounded text-6xl" id="search-empty-icon">psychology</span>
                     </div>
                     <h4 class="text-xl font-black text-slate-700 mb-2">みつからなかったよ！</h4>
-                    <p class="text-sm text-slate-400 font-bold mb-4">ほかの なまえで さがしてみてね。</p>
+                    <p id="search-empty-hint" class="text-sm text-slate-600 font-bold mb-4">ほかの なまえで さがしてみてね。</p>
+                    <button type="button" id="other-category-btn" hidden
+                        class="bg-white text-indigo-700 border border-indigo-200 font-black px-6 py-3 rounded-2xl mb-3"></button>
                     <button type="button" id="reset-search-btn" class="bg-indigo-500 hover:bg-indigo-600 text-white font-black px-6 py-3 rounded-2xl shadow-md transition-all active:scale-95 flex items-center gap-1.5 mx-auto">
                         <span class="material-symbols-rounded text-lg">restart_alt</span>
                         <span>検索をリセットする</span>

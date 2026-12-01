@@ -62,20 +62,24 @@ test('いろのじっけんしつの保存・混色・コース・ダイアロ�
             await baselinePage.close();
         }
 
+        assert.equal(await page.getByRole('heading', { name: /ひかりを かさねよう/ }).isVisible(), true);
         await page.locator('#slider-r').press('End');
-        await page.locator('#slider-g').press('Home');
+        await page.locator('#slider-g').press('End');
         await page.locator('#slider-b').press('Home');
+        assert.equal(await page.locator('#hex-code').textContent(), '#FFFF00');
+        await page.locator('#slider-g').press('Home');
         assert.equal(await page.locator('#hex-code').textContent(), '#FF0000');
         await page.locator('.palette-use-btn').nth(0).click();
         assert.equal(await page.locator('.palette-use-btn').nth(0).evaluate(el => document.activeElement === el), true);
         await page.locator('#slider-r').press('Home');
-        await page.locator('#slider-b').press('End');
+        await page.locator('#slider-g').press('End');
         await page.locator('.palette-use-btn').nth(1).click();
         await page.locator('.palette-use-btn').nth(0).click();
         await page.locator('.palette-use-btn').nth(1).click();
-        await page.locator('#blend-colors-btn').click();
+        await page.getByRole('button', { name: /2色の まんなかを つくる/ }).click();
         assert.equal(await page.locator('#blend-colors-btn').isDisabled(), true);
-        await page.waitForFunction(() => document.getElementById('hex-code').textContent === '#800080');
+        await page.waitForFunction(() => document.getElementById('hex-code').textContent === '#808000');
+        await page.locator('.toast').filter({ hasText: /2色の まんなか/ }).waitFor();
         await page.waitForFunction(() => document.getElementById('blob-character').classList.contains('animate-blob') && !document.getElementById('blob-character').classList.contains('character-pop-burst'));
         assert.equal(await page.evaluate(() => localStorage.getItem('color_lab_blend_count')), '1');
         await page.screenshot({ path: path.join(artifacts, `${viewport.width}-mixed.png`), fullPage: true });
@@ -133,6 +137,9 @@ test('いろのじっけんしつの保存・混色・コース・ダイアロ�
             assert.equal(await page.locator('#game-level-total').isVisible(), true);
             for (let round = 0; round < 10; round++) {
                 const target = (await page.locator('#game-target-rgb').textContent()).match(/\d+/g).map(Number);
+                if (course === 'normal' && target.includes(0) && target.filter(value => value === 255).length === 2) {
+                    assert.match(await page.locator('#game-hint').innerText(), /ひかりを かさねる/);
+                }
                 for (const [index, channel] of ['r', 'g', 'b'].entries()) {
                     await page.locator(`#game-${channel}`).evaluate((element, value) => { element.value = String(value); element.dispatchEvent(new Event('input', { bubbles: true })); }, target[index]);
                 }

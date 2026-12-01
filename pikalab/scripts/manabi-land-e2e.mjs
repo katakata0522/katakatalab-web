@@ -336,6 +336,8 @@ async function geometry(page) {
             ...(document.querySelector('#parents-modal').open ? [document.querySelector('#parents-modal')] : [])];
         const wording = roots.map(node => {
             const clone = node.cloneNode(true);
+            // 新しい初回案内の内容と表示条件は、初回購入の操作テストで個別に検証する。
+            clone.querySelector('#first-purchase-hint')?.remove();
             // 出題順とタイマー値は製品の固定文言ではない。選択肢生成の修正で順番が変わることを許容する。
             for (const dynamic of clone.querySelectorAll('#target-price, #item-icon, #item-name, #change-item-icon, #change-item-price, #change-paid, #clock-opts, #clock-question, #timer, #target-char, .moji-cell')) dynamic.textContent = `[${dynamic.id || 'cell'}]`;
             return clone.textContent.replace('あわせね', 'あわせてね').replace(/\s+/g, ' ').trim();
@@ -514,6 +516,40 @@ async function reachabilitySuite() {
 }
 
 async function interactionSuite() {
+    await runCase('first-purchase-maron-apple', async page => {
+        const hint = page.locator('#first-purchase-hint');
+        const item = page.locator('#item-name');
+        const hundred = page.locator('.coin-btn[data-value="100"]');
+        async function expectFirstApple() {
+            assert.equal(await item.textContent(), 'マロンの りんご');
+            assert.equal(await page.locator('#item-icon').textContent(), '🍎');
+            assert.equal(await page.locator('#target-price').textContent(), '100えん');
+            assert.equal(await hint.isVisible(), true);
+            assert.match(await hint.textContent(), /100えんだまを 1まい/);
+        }
+        await expectFirstApple();
+        await page.locator('#btn-money-check').click();
+        await page.locator('#nav-clock').click();
+        await page.locator('#nav-money').click();
+        await page.locator('#mode-change').click();
+        assert.equal(await hint.isVisible(), false);
+        await page.locator('#mode-pay').click();
+        await expectFirstApple();
+        await page.reload({ waitUntil: 'load' });
+        await expectFirstApple();
+        await hundred.click();
+        assert.equal(await hint.isVisible(), false);
+        await page.locator('#btn-money-check').click();
+        await page.clock.runFor(1500);
+        assert.equal(await hint.isVisible(), false);
+        assert.notEqual(await item.textContent(), 'マロンの りんご');
+        await page.reload({ waitUntil: 'load' });
+        assert.equal(await hint.isVisible(), false);
+        assert.notEqual(await item.textContent(), 'マロンの りんご');
+        const profile = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), PROFILE);
+        assert.deepEqual(profile, { isMuted: true, volumeDb: -17, unrelated: 'keep' });
+    }, { profile: '{"isMuted":true,"volumeDb":-17,"unrelated":"keep"}' });
+
     await runCase('money-undo-reset-wrong-correct-change', async page => {
         for (const value of [100, 50, 10, 5, 1]) await page.locator(`.coin-btn[data-value="${value}"]`).click();
         assert.equal(await page.locator('#current-money').textContent(), '166');
@@ -832,6 +868,10 @@ async function storageAndAudioSuite() {
         await page.locator('#sound-btn').click();
         await page.locator('.coin-btn[data-value="100"]').click();
         assert.equal(await page.locator('#current-money').textContent(), '100');
+        await page.locator('#btn-money-check').click();
+        await page.clock.runFor(1500);
+        assert.equal(await page.locator('#first-purchase-hint').isVisible(), false);
+        assert.notEqual(await page.locator('#item-name').textContent(), 'マロンの りんご');
         await page.locator('#nav-moji').click();
         await (await correctMoji(page)).click();
         await page.clock.runFor(1500);

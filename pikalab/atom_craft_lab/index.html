@@ -91,7 +91,7 @@
         <nav aria-label="モード切り替え" class="grid grid-cols-3 gap-1.5 sm:gap-2 bg-slate-200/80 dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800">
             <button id="tabModeCraft" type="button" data-action="switch-mode" data-mode="craft" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-extrabold text-xs sm:text-sm transition bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-sm cursor-pointer">
                 <span class="text-base sm:text-lg">🧪</span>
-                <span>1. 分子をつくる</span>
+                <span>1. 物質をつくる</span>
             </button>
             <button id="tabModeBalance" type="button" data-action="switch-mode" data-mode="balance" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl font-extrabold text-xs sm:text-sm transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
                 <span class="text-base sm:text-lg">⚖️</span>
@@ -105,7 +105,7 @@
         </nav>
 
         <!-- ==========================================
-             MODE 1: 分子をつくる（分子ガッタイ実験室）
+             MODE 1: 物質をつくる
              ========================================== -->
         <section id="sectionCraft" class="space-y-4">
 
@@ -168,7 +168,7 @@
                         <!-- 投入された原子の粒 -->
                         <div id="chamberAtomsContainer" class="flex flex-wrap items-center justify-center gap-3 z-10 max-w-md"></div>
 
-                        <!-- 合成完了時の分子モデルビュー -->
+                        <!-- 合成完了時の物質モデルビュー -->
                         <div id="synthesizedResultView" class="hidden flex-col items-center justify-center text-center z-20 w-full animate-pop">
                             <div id="moleculeSvgHolder" class="w-full max-w-[240px] h-[135px] flex items-center justify-center mx-auto"></div>
                             <span id="synthResultCategory" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 dark:bg-sky-900 dark:text-sky-300 mt-1"></span>
@@ -192,7 +192,7 @@
                     <div class="space-y-2.5">
                         <button id="synthesizeBtn" type="button" data-action="synthesize-molecule" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 active:scale-[0.99] text-white font-extrabold text-sm sm:text-base shadow-md shadow-sky-500/20 flex items-center justify-center gap-2 transition cursor-pointer">
                             <span>⚡</span>
-                            <span id="synthesizeBtnLabel">分子を合成する</span>
+                            <span id="synthesizeBtnLabel">原子を組み合わせる</span>
                         </button>
 
                         <div id="craftFeedbackBar" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold flex items-center gap-2">
@@ -324,7 +324,7 @@
                 <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
                     <div>
                         <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
-                            📖 発見した分子＆反応式ずかん
+                            📖 発見した物質＆反応式ずかん
                         </h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
                             カードをタップすると、その物質やステージへすぐにジャンプできるよ！
@@ -337,7 +337,7 @@
 
                 <div>
                     <h3 class="font-extrabold text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-2.5">
-                        🧪 分子コレクション（全8種）
+                        🧪 物質コレクション（全8種）
                     </h3>
                     <div id="bookMoleculesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
                 </div>

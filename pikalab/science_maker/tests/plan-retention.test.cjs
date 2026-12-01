@@ -119,14 +119,19 @@ check('direct back/forward preserves plan inputs', () => {
     ctx.switchStep('step-plan');
     assert.equal(nodes.get('plan-hypothesis').value, '合成の予想');
 });
-check('同一テーマの再選択で入力と保存済みの予想を保持する', () => {
+check('きっかけは空欄から書き始め、同じテーマを開き直しても本人の記入を保持する', () => {
     const { ctx, nodes, storage } = harness();
     const id = ctx.allTopics[0].id;
     ctx.selectTopic(id);
+    assert.equal(nodes.get('plan-motivation').value, '');
+    assert.equal(ctx.getPlanState().motivation, '');
+    nodes.get('plan-motivation').value = '氷の溶け方が気になったから';
     nodes.get('plan-hypothesis').value = '合成の予想';
     ctx.savePlanState();
     ctx.switchStep('step-results');
     ctx.selectTopic(id);
+    assert.equal(nodes.get('plan-motivation').value, '氷の溶け方が気になったから');
+    assert.equal(JSON.parse(storage.get('scienceMakerData_v1')).motivation, '氷の溶け方が気になったから');
     assert.equal(nodes.get('plan-hypothesis').value, '合成の予想');
     assert.equal(JSON.parse(storage.get('scienceMakerData_v1')).hypothesis, '合成の予想');
 });

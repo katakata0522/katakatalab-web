@@ -124,6 +124,13 @@ function bindUiEvents() {
     if (resetSearchBtn) {
         resetSearchBtn.addEventListener('click', clearSearch);
     }
+    const otherCategoryBtn = document.getElementById('other-category-btn');
+    if (otherCategoryBtn) {
+        otherCategoryBtn.addEventListener('click', () => {
+            setCategory(otherCategoryBtn.dataset.category);
+            document.getElementById('grid-title')?.focus();
+        });
+    }
 
     // 各種モーダルを開くボタン（汎用ハンドラで統合）
     const modalActions = {

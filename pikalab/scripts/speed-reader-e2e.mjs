@@ -425,14 +425,16 @@ async function layoutSuite() {
             const baseline = baselineUrl ? await createCase(viewport) : null;
             try {
                 if (baseline) await ready(baseline, baselineUrl);
-                const libraryPreviews = await (baseline?.page ?? page).evaluate(() => {
+                const maihimeText = await page.evaluate(() => libraries.maihime.text);
+                const libraryPreviews = await (baseline?.page ?? page).evaluate(maihimeText => {
                     const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' });
                     return Object.fromEntries(Object.entries(libraries).map(([id, { text }]) => {
-                        const plainText = splitRubyParts(text).map(part => part.ruby ? part.base : part.text).join('');
+                        const excerpt = id === 'maihime' ? maihimeText : text;
+                        const plainText = splitRubyParts(excerpt).map(part => part.ruby ? part.base : part.text).join('');
                         const characters = Array.from(segmenter.segment(plainText), entry => entry.segment);
                         return [id, characters.slice(0, 40).join('') + (characters.length > 40 ? '...' : '')];
                     }));
-                });
+                }, maihimeText);
                 assert.deepEqual(await readLibraryPreviews(page), libraryPreviews, '全教材のカードにルビ記法を除いた40文字までの抜粋を表示する');
                 record.baselineComparison = baseline ? 'compared' : 'skipped: SPEED_READER_BASELINE_ROOT is unset';
                 record.states = [];
@@ -931,8 +933,7 @@ async function lifecycleSuite() {
     });
 }
 
-async function answerQuiz(page, correct = true) {
-    const answers = correct ? ['川', '大きなもも', '家に持ち帰る'] : ['山', '大きなおむすび', 'その場で食べる'];
+async function answerQuiz(page, correct = true, answers = correct ? ['川', '大きなもも', '家に持ち帰る'] : ['山', '大きなおむすび', 'その場で食べる']) {
     for (let index = 0; index < answers.length; index++) {
         const answer = page.locator(RESULT).getByRole('button', { name: answers[index], exact: true });
         await answer.click();
@@ -1032,6 +1033,26 @@ async function completionSuite() {
             assert.equal(await page.locator('#report-total-words').textContent(), '9');
         }, {}, viewport);
     }
+
+    const oldMaihime = { title: '舞姫', wpm: 240, total: 3, score: 2 };
+    await runCase('maihime-retelling-source-quiz-and-legacy-history', async page => {
+        await page.locator('#cat-btn-high').click();
+        const card = page.locator('.lib-card[data-param="maihime"]');
+        const title = '舞姫（冒頭の現代語再話）';
+        assert.equal(await card.locator('h3').innerText(), title);
+        const source = page.getByRole('link', { name: '森鷗外『舞姫』の原文を読む（青空文庫）' });
+        assert.ok(await source.isVisible());
+        assert.equal(await source.getAttribute('href'), 'https://www.aozora.gr.jp/cards/000129/files/2078_15963.html');
+        await card.click();
+        assert.equal(await page.locator('#source-badge').innerText(), title);
+        await setSpeed(page, 1000);
+        await complete(page);
+        await answerQuiz(page, true, ['仲間が陸のホテルに泊まったから', '旅の様子をよく書き送った', '白紙のまま']);
+        const attempts = await history(page, COMPREHENSION);
+        assert.deepEqual(attempts[0], oldMaihime);
+        assert.equal(attempts[1].title, title);
+        assert.equal(attempts[1].score, 3);
+    }, { storage: { [COMPREHENSION]: JSON.stringify([oldMaihime]) } });
 
     await runCase('library-quiz-correct-wrong-repeat-and-cancel', async page => {
         await loadMomotaro(page);

@@ -5,7 +5,7 @@
 const topics = [
     // --- 1 DAY THEMES ---
     { id: '1d_exp_1', title: '10円玉ピカピカ大作戦', category: 'experiment', time: '1day', difficulty: 1, desc: 'ケチャップ、お酢、ソースなど家にある調味料で、汚れた10円玉がどれが一番きれいになるか対決！', materials: '汚れた10円玉、綿棒、お皿、調味料（ケチャップ、お酢、ソースなど）' },
-    { id: '1d_exp_2', title: '氷が溶けるスピード対決', category: 'experiment', time: '1day', difficulty: 1, desc: '水、お茶、塩水、ジュース…凍らせたときに一番早く溶けるのはどれだ？タイムを計ろう。', materials: 'カップ、水、塩水、ジュース、ストップウォッチ' },
+    { id: '1d_exp_2', title: '氷が溶けるスピード対決', category: 'experiment', time: '1day', difficulty: 1, desc: '水、お茶、塩水、ジュースを同じ形のカップに同じ量ずつ入れて凍らせよう。氷を同じ場所に同時に並べて、溶けきるまでの時間を比べよう。', materials: '同じ形のカップ4個、水、お茶、塩水、ジュース、ストップウォッチ' },
     { id: '1d_exp_3', title: '牛乳からチーズを作ろう', category: 'experiment', time: '1day', difficulty: 2, desc: '牛乳にお酢を入れて温めると…あら不思議！カッテージチーズができるよ。', materials: '牛乳500ml、お酢（大さじ2）、鍋、ザル、キッチンペーパー', safety: ['加熱中のやけどに注意し、コンロの操作は保護者の方と一緒に行ってください。', '作ったものは実験用として扱い、長時間の常温放置は避けてください。'] },
     { id: '1d_exp_4', title: '卵が浮く水を作ろう', category: 'experiment', time: '1day', difficulty: 2, desc: '普通の水だと沈む生卵。塩をどれくらい入れたら浮くかな？限界に挑戦！', materials: '生卵、コップ、水、塩、スプーン', safety: ['生卵を触った後は石けんで手を洗い、器具をよく洗浄してください。', '実験に使った卵は食べずに廃棄してください。'] },
     { id: '1d_exp_5', title: '一円玉を水に浮かべる実験', category: 'experiment', time: '1day', difficulty: 1, desc: '表面張力の力で一円玉を水に浮かべよう。洗剤を垂らすとどうなる？', materials: '一円玉、ボウル、水、洗剤、フォーク' },

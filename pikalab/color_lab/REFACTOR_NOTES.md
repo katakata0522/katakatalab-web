@@ -14,7 +14,7 @@
 
 ## 教材の明確な不整合
 
-- 「まぜる」は各RGB値の単純平均という既存仕様を維持する。保護者説明にこの方式を明記し、実際の光や絵の具を混ぜた結果の再現と区別する。
+- 「2色の まんなかを つくる」は各RGB値の単純平均という既存仕様を維持する。保護者説明にこの方式を明記し、実際の光や絵の具を混ぜた結果の再現と区別する。
 - sRGB値128は数値範囲のほぼ半分だが、線形な光量の半分ではない。「はんぶんのつよさ」と明言した2つのお題だけを「まんなかくらい」に訂正する。他のヒント・色名・得点・目標値は維持する。
 - 根拠: W3C CSS Color 4 [sRGB変換](https://www.w3.org/TR/css-color-4/#predefined-sRGB)、[補間の色空間](https://www.w3.org/TR/css-color-4/#interpolation-space)。光と色材の違いについての既存説明は [Exploratorium](https://www.exploratorium.edu/snacks/colored-shadows) と整合する。
 

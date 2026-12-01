@@ -10,7 +10,7 @@
 <script src="../js/tone-loader.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@40,700,1,0" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261003b">
+<link rel="stylesheet" href="style.css?v=20261202">
 
   <meta name="description" content="お金・時計・文字さがしのミニゲームを選び、親子で遊びながら基礎学習に親しめる子ども向けアプリです。">
   <link rel="canonical" href="https://katakatalab.com/pikalab/manabi_land/">
@@ -49,7 +49,7 @@
                 </div>
             </div>
             <!-- 画面が狭いスマホでは被りを防ぐためにマロンの吹き出し文字を非表示 -->
-            <span class="text-xs font-bold text-orange-800 leading-tight hidden sm:inline-block" id="maron-msg">すごい！<br>せいかい！</span>
+            <span class="text-xs font-bold text-orange-800 leading-tight hidden sm:inline-block" id="maron-msg">これください<br>いくらかな</span>
         </div>
     </div>
     <div class="flex items-center gap-3">
@@ -72,7 +72,7 @@
 </header>
 
 <nav class="bg-white border-b-2 border-orange-100 flex justify-around items-center h-16 shrink-0 z-10 shadow-sm" role="tablist">
-    <button type="button" class="nav-item flex flex-col items-center justify-center w-full h-full border-none bg-transparent" id="nav-money" role="tab" aria-controls="tab-money" aria-selected="false">
+    <button type="button" class="nav-item flex flex-col items-center justify-center w-full h-full border-none bg-transparent active" id="nav-money" role="tab" aria-controls="tab-money" aria-selected="true">
         <span class="material-symbols-rounded text-3xl">shopping_cart</span>
         <div class="text-[10px] font-bold mt-1">おかいもの</div>
     </button>
@@ -80,7 +80,7 @@
         <span class="material-symbols-rounded text-3xl">schedule</span>
         <div class="text-[10px] font-bold mt-1">とけい</div>
     </button>
-    <button type="button" class="nav-item flex flex-col items-center justify-center w-full h-full border-none bg-transparent active" id="nav-moji" role="tab" aria-controls="tab-moji" aria-selected="true">
+    <button type="button" class="nav-item flex flex-col items-center justify-center w-full h-full border-none bg-transparent" id="nav-moji" role="tab" aria-controls="tab-moji" aria-selected="false">
         <span class="material-symbols-rounded text-3xl">search</span>
         <div class="text-[10px] font-bold mt-1">もじさがし</div>
     </button>
@@ -89,7 +89,7 @@
 <main class="flex-1 w-full bg-orange-50/50 relative overflow-hidden min-h-0">
     <!-- パンくずリストを廃止して縦幅を節約 -->
 
-    <div class="tab-content fade-enter" id="tab-money" role="tabpanel" aria-labelledby="nav-money">
+    <div class="tab-content active fade-enter" id="tab-money" role="tabpanel" aria-labelledby="nav-money">
         <div class="w-full max-w-md flex justify-between items-center mb-2 px-1 flex-shrink-0">
             <h2 class="text-blue-500 font-black text-lg flex items-center gap-1">
                 <span class="material-symbols-rounded">shopping_cart</span> おかいもの
@@ -103,10 +103,10 @@
         <div class="compact-card border-blue-200 bg-blue-50/30 text-center relative overflow-hidden flex-shrink-0">
             <div id="display-pay">
                 <div class="flex items-center justify-center gap-3">
-                    <span class="text-6xl drop-shadow-sm transition-transform hover:scale-110" id="item-icon">🍰</span>
+                    <span class="text-6xl drop-shadow-sm transition-transform hover:scale-110" id="item-icon">🍎</span>
                     <div class="text-left">
-                        <div class="text-base font-bold text-slate-500 leading-tight" id="item-name">ケーキ</div>
-                        <div class="text-5xl font-black text-red-500 tracking-tighter leading-none" id="target-price">250<span class="text-lg text-slate-400 ml-1">えん</span></div>
+                        <div class="text-base font-bold text-slate-500 leading-tight" id="item-name">マロンの りんご</div>
+                        <div class="text-5xl font-black text-red-500 tracking-tighter leading-none" id="target-price">100<span class="text-lg text-slate-400 ml-1">えん</span></div>
                     </div>
                 </div>
             </div>
@@ -137,7 +137,10 @@
                 <span class="absolute top-1 left-2 text-[10px] text-slate-500 font-bold" id="money-label">いれたおかね</span>
                 <span id="current-money">0</span><span class="text-sm ml-1">えん</span>
             </div>
-            <div id="coin-tray" class="bg-slate-100/50"></div>
+            <div class="relative">
+                <div id="coin-tray" class="bg-slate-100/50"></div>
+                <p id="first-purchase-hint" class="text-center text-sm font-bold text-slate-600">100えんだまを 1まい いれてね</p>
+            </div>
         </div>
 
         <div class="flex flex-wrap justify-center gap-2 mb-4 max-w-sm flex-shrink-0">
@@ -204,7 +207,7 @@
 
     </div>
 
-    <div class="tab-content active fade-enter" id="tab-moji" role="tabpanel" aria-labelledby="nav-moji">
+    <div class="tab-content fade-enter" id="tab-moji" role="tabpanel" aria-labelledby="nav-moji">
         <div class="w-full max-w-md flex justify-between items-center mb-2 px-1 flex-shrink-0">
             <h2 class="text-pink-500 font-black text-lg flex items-center gap-1">
                 <span class="material-symbols-rounded">search</span> もじさがし
@@ -248,7 +251,7 @@
         </g>
     </svg>
 </div>
-<script src="script.js?v=20261003b" defer></script>
+<script src="script.js?v=20261202" defer></script>
 
     <!-- Parents Modal -->
 <dialog id="parents-modal"
