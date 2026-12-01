@@ -187,6 +187,31 @@
   if (workers) {
     const workerUrl = new URL('./service-worker.js', document.baseURI).href;
     let registration, preparationFailed = false;
+    let previousController = workers.controller;
+    let refreshPending = false, refreshTimer;
+    let lastUpdateCheck = 0, checking = false;
+
+    function checkForUpdate() {
+      if (!registration?.active || registration.installing || checking || document.hidden || !navigator.onLine) return;
+      const now = Date.now();
+      if (now - lastUpdateCheck < 60_000) return;
+      lastUpdateCheck = now;
+      checking = true;
+      // 通信が戻れば再確認できる。取得に失敗した版で今の画面を置き換えない。
+      registration.update().catch(() => {}).finally(() => { checking = false; });
+    }
+
+    function refreshWhenIdle() {
+      if (!refreshPending) return;
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        // 入力履歴が無効な端末でも、下書き・結果・クリア直後の「元に戻す」はタブのメモリに残す。
+        if (input.value || output !== null || undo !== null || composing || pastePending || copyPending) return;
+        if (!document.hidden && document.activeElement === input) return;
+        refreshPending = false;
+        window.location.reload();
+      }, 1500);
+    }
 
     function updatePwaStatus() {
       const notice = $('pwaStatus');
@@ -195,8 +220,8 @@
         notice.textContent = preparationFailed
           ? 'オフライン利用を準備できませんでした。オンラインでの変換は引き続き使えます。'
           : 'オフライン利用の準備中です。';
-      } else if (registration?.waiting) {
-        notice.textContent = '更新があります。開いている文字変換の画面を閉じてから再度起動すると適用されます。';
+      } else if (refreshPending) {
+        notice.textContent = '最新版を取得しました。作業中の入力や結果はこの画面で引き続き使えます。';
       } else {
         notice.textContent = navigator.onLine ? 'オフライン利用の準備ができています。' : 'オフラインで利用中です。';
       }
@@ -215,14 +240,30 @@
       updatePwaStatus();
     }
 
-    workers.addEventListener('controllerchange', updatePwaStatus);
-    window.addEventListener('online', updatePwaStatus);
+    workers.addEventListener('controllerchange', () => {
+      const next = workers.controller;
+      // 初回インストールや、トップページのWorkerからの引き継ぎでリロードしない。
+      if (next?.scriptURL === workerUrl && previousController?.scriptURL === workerUrl && next !== previousController) {
+        refreshPending = true;
+        refreshWhenIdle();
+      }
+      previousController = next;
+      updatePwaStatus();
+    });
+    for (const event of ['input', 'compositionend', 'focusout', 'pointerdown', 'keydown', 'click']) {
+      document.addEventListener(event, refreshWhenIdle);
+    }
+    document.addEventListener('visibilitychange', () => { checkForUpdate(); refreshWhenIdle(); });
+    window.addEventListener('focus', checkForUpdate);
+    window.addEventListener('online', () => { lastUpdateCheck = 0; checkForUpdate(); updatePwaStatus(); });
     window.addEventListener('offline', updatePwaStatus);
     updatePwaStatus();
     workers.register('./service-worker.js', {updateViaCache:'none'}).then(reg => {
       registration = reg;
       reg.addEventListener('updatefound', watchInstallation);
       watchInstallation();
+      checkForUpdate();
+      window.setInterval(checkForUpdate, 5 * 60_000);
     }).catch(() => {
       preparationFailed = true;
       updatePwaStatus();
