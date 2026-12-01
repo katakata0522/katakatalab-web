@@ -496,6 +496,9 @@ if (!given) {
     ]);
     assert.match(download.suggestedFilename(), /-safe\.(?:png|jpg|webp)$/);
     await context.setOffline(false);
+    const idlePage = await context.newPage();
+    await idlePage.goto(base+'/screenshot-crop/', {waitUntil:'domcontentloaded'});
+    await idlePage.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
     fs.writeFileSync(corePath,coreSource+'\nwindow.__pwaAuditRevision = 2;\n');
     fs.writeFileSync(workerPath,workerSource.replace(
       /const STATIC_CACHE = '[^']+';/,
@@ -504,12 +507,10 @@ if (!given) {
     await pwaPage.evaluate(async()=>{
       const r=await navigator.serviceWorker.getRegistration();await r.update();
     });
-    await pwaPage.waitForFunction(async()=>{
-      const r=await navigator.serviceWorker.getRegistration();return Boolean(r.waiting);
-    });
+    await idlePage.waitForFunction(()=>window.__pwaAuditRevision===2);
     assert.equal(await pwaPage.evaluate(()=>window.__pwaAuditRevision),undefined);
-    await pwaPage.getByRole('button',{name:'更新する',exact:true}).click();
-    await pwaPage.waitForFunction(()=>window.__pwaAuditRevision===2);
+    assert.equal(await pwaPage.locator('#editorSection').isVisible(),true);
+    assert.equal(await pwaPage.getByRole('button',{name:'更新する',exact:true}).count(),0);
     assert.equal(await pwaPage.evaluate(()=>localStorage.getItem('pwa-audit-sentinel')),'keep');
     // An incomplete update must leave the working version active.
     fs.writeFileSync(workerPath,workerSource.replace(
@@ -532,7 +533,7 @@ if (!given) {
     assert.equal(await pwaPage.evaluate(()=>window.__pwaAuditRevision),2);
     assert.equal(await pwaPage.locator('#dropZone').isVisible(),true);
     console.log(JSON.stringify({pwaOfflineLaunch:'PASS',pwaOfflineExport:'PASS',
-      stalledAnalytics:'PASS',userAcceptedUpdate:'PASS',updateStoragePreserved:'PASS',
+      stalledAnalytics:'PASS',automaticUpdateWithEditorOpen:'PASS',updateStoragePreserved:'PASS',
       failedUpdateKeepsWorkingVersion:'PASS'}));
   } finally {
     fs.writeFileSync(workerPath,workerSource);
@@ -729,9 +730,10 @@ try {
 try {
 { const {verifyWordChanger} = await import('./word-changer-e2e.mjs'); await verifyWordChanger(browser, base); }
 if (!given) {
-  const { verifyRootUpdate, verifyWordChangerUpdate } = await import('./pwa-update-e2e.mjs');
+  const { verifyRootUpdate, verifyWordChangerUpdate, verifyQrUpdate } = await import('./pwa-update-e2e.mjs');
   await verifyRootUpdate(browser, root);
   await verifyWordChangerUpdate(browser, root);
+  await verifyQrUpdate(browser, root);
 }
 if (process.env.ROOT_BROWSER_SCOPE !== 'home') await verifyToolPages();
 const analyticsPage=await browser.newPage({viewport:{width:390,height:850}});

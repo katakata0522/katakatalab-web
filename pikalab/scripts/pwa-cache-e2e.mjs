@@ -354,48 +354,32 @@ try {
   await assertBytes(page, legacyFiles, changedUrls);
   await context.setOffline(false);
 
-  // 複数画面が開いている間は旧版を維持し、最後の画面を閉じた後だけ切り替える。
-  const secondPage = await context.newPage();
-  await secondPage.goto(origin + harnessPath);
-  await secondPage.waitForFunction(() => !!navigator.serviceWorker.controller);
-  await secondPage.evaluate(async () => {
-    window.pwaRegistration = await navigator.serviceWorker.getRegistration('/pikalab/');
-  });
-  const probe = await context.newPage();
-  await probe.goto(origin + '/__pwa_update_probe__.html');
+  const learning = await context.newPage();
+  await learning.goto(origin + '/pikalab/science_maker/', { waitUntil: 'domcontentloaded' });
+  await learning.locator('label[for="time-1day"]').click();
+  await learning.locator('label[for="type-experiment"]').click();
+  await learning.locator('#diagnose-btn').click();
+  const results = learning.locator('#results-container');
+  await results.locator(':scope > *').first().waitFor();
+  const previousResults = await results.innerText();
+  await learning.evaluate(() => { window.previousController = navigator.serviceWorker.controller; });
+  await page.evaluate(() => localStorage.setItem('pwa-update-session', 'keep'));
   serveCandidate = true;
   await page.evaluate(async () => {
-    window.__previousPwaController = navigator.serviceWorker.controller;
-    localStorage.setItem('pwa-update-session', 'keep');
     const registration = await navigator.serviceWorker.getRegistration('/pikalab/');
-    if (!registration) throw new Error('旧版のService Workerがありません');
     await registration.update();
   });
-  await page.waitForFunction(async () => {
-    const registration = await navigator.serviceWorker.getRegistration('/pikalab/');
-    return registration?.waiting?.state === 'installed';
-  });
-  assert.ok(await page.evaluate(() => navigator.serviceWorker.controller === window.__previousPwaController),
-    '利用中に制御ワーカーを強制交換しない');
-  await secondPage.waitForFunction(() => window.pwaRegistration.waiting?.state === 'installed');
+  await learning.waitForFunction(() => window.previousController &&
+    navigator.serviceWorker.controller !== window.previousController);
   await context.setOffline(true);
-  await assertBytes(page, legacyFiles, changedUrls);
+  const latest = await context.newPage();
+  const launch = await latest.goto(origin + '/pikalab/', { waitUntil: 'domcontentloaded' });
+  assert.ok(launch?.ok() && launch.fromServiceWorker(), '学習画面を開いたまま最新版がオフラインで起動する');
+  assert.equal(await launch.text(), files.get('index.html').toString('utf8'));
+  assert.equal(await results.innerText(), previousResults, '教材の結果を画面に保持する');
+  assert.equal(await latest.evaluate(() => localStorage.getItem('pwa-update-session')), 'keep');
   await page.close();
-  await assertBytes(secondPage, legacyFiles, changedUrls);
-  assert.ok(await secondPage.evaluate(() => !!window.pwaRegistration.waiting),
-    '別画面が残る間は旧版を維持する');
-  await secondPage.close();
-  await probe.waitForFunction(async () => {
-    const registration = await navigator.serviceWorker.getRegistration('/pikalab/');
-    return registration?.active?.state === 'activated' && !registration.waiting;
-  });
-  await probe.close();
-  page = await context.newPage();
-  const launch = await page.goto(origin + '/pikalab/', { waitUntil: 'domcontentloaded' });
-  assert.ok(launch?.ok() && launch.fromServiceWorker(), '閉じて開き直すと新しい版がオフライン起動する');
-  assert.equal(await page.evaluate(() => localStorage.getItem('pwa-update-session')), 'keep');
-
-  await context.setOffline(true);
+  page = latest;
   await assertBytes(page, files, manifest.entries.map(entry => entry.url));
   for (const url of ['index.html', 'color_lab/index.html', 'science_maker/index.html', 'space_lab/index.html']) {
     assert.ok(files.has(url), `${url}: 公開入口がprecacheに含まれる`);

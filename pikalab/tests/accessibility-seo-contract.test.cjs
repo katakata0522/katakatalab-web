@@ -192,7 +192,7 @@ test('Space Labは保存データを既知の構造へ正規化する', async ()
     );
 });
 
-test('Space Labはキーボード、ズーム、動き、PWAボタンの契約を満たす', () => {
+test('Space Labはキーボード、ズーム、動き、画面を閉じるボタンの契約を満たす', () => {
     const html = read('space_lab/index.html');
     const script = read('space_lab/script.js');
     const renderer = read('space_lab/canvas-renderer.js');
@@ -200,7 +200,8 @@ test('Space Labはキーボード、ズーム、動き、PWAボタンの契約�
 
     assert.doesNotMatch(html, /user-scalable=no|maximum-scale=1\.0/i);
     assert.match(html, /id="ufo-btn"[^>]+role="button"[^>]+tabindex="-1"/i);
-    assert.match(html, /id="pwa-close-btn"[^>]+aria-label="[^"]+"/i);
+    assert.match(html, /id="close-modal-btn"[^>]+aria-label="[^"]+"/i);
+    assert.doesNotMatch(html, /id="pwa-(?:close|refresh)-btn"/i);
     assert.match(script, /matchMedia\?*\.?\('\(prefers-reduced-motion: reduce\)'\)/);
     assert.match(script, /addEventListener\('keydown'/);
     assert.match(renderer, /focusPlanetInViewport/);

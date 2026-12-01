@@ -32,7 +32,7 @@ test('RootとPikaLabと共有環境の変更を別々に選択する', () => {
     }
     for (const file of ['.node-version', 'qa/published-dependencies.json', 'scripts/public-qa/prepare.py',
         '.github/workflows/public-pr-gate.yml', '.github/scripts/build-public-root.cjs',
-        '.github/scripts/verify-playwright-runtime.cjs', '.github/scripts/unknown-new.cjs', 'education-sw-privacy.js']) {
+        '.github/scripts/verify-playwright-runtime.cjs', '.github/scripts/unknown-new.cjs', 'education-sw-privacy.js', 'pwa-update-client.js']) {
         assert.deepEqual(selectWorkflows([file]), { root: true, pikalab: true }, file);
     }
     assert.deepEqual(selectWorkflows(['qrcode/script.js', 'pikalab/speed_reader/style.css']), { root: true, pikalab: true });

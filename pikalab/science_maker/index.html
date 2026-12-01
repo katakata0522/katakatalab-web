@@ -639,13 +639,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
-<script>
-// 個別manifestの入口からも、親PWAの同じ配信版を利用する。
-if ('serviceWorker' in navigator && window.isSecureContext) {
-  const registerPwa = () => navigator.serviceWorker.register('../sw.js', { scope: '../', updateViaCache: 'none' }).catch(error => console.warn('PWA registration failed', error));
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', registerPwa, { once: true });
-  else registerPwa();
-}
+<script type="module">
+import { registerToolUpdates } from '../../pwa-update-client.js';
+registerToolUpdates('../sw.js', '../');
 </script>
 </body>
 

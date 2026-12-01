@@ -18,7 +18,7 @@ const PUBLIC_ROOT_FILES = Object.freeze([
   'ambition.html', 'analytics.js', 'education-sw-privacy.js', 'contact.html', 'favicon.ico', 'favicon.svg', 'gear.html', 'icon.svg',
   'index.html', 'icon-192.png', 'icon-512.png', 'manifest.json', 'note-selection.html', 'offline.html', 'ogp.png', 'other-projects.html', 'project-filter-state.js', 'project-history.js',
   'ogp.svg', 'pikalab_screenshot.jpg', 'privacy.html', 'projects.json', 'robots.txt',
-  'pwa-runtime.js', 'script.js', 'sitemap.html', 'sitemap.xml', 'style.css', 'sw.js', 'terms.html', 'theme-sync.js', 'tool-chrome.css',
+  'pwa-runtime.js', 'pwa-update-client.js', 'script.js', 'sitemap.html', 'sitemap.xml', 'style.css', 'sw.js', 'terms.html', 'theme-sync.js', 'tool-chrome.css',
   'updates.html', 'who-is-katakata.html',
 ]);
 
@@ -299,7 +299,7 @@ function stampScreenshotCropWorker(publicRoot = outputRoot) {
   for (const match of assetsBlock[1].matchAll(/'([^']+)'/g)) {
     const asset = match[1] === './' ? './index.html' : match[1];
     const resolved = path.resolve(appRoot, asset);
-    if (!resolved.startsWith(appRoot + path.sep)) throw new Error('PWA資産がscope外です');
+    if (asset !== '../pwa-update-client.js' && !resolved.startsWith(appRoot + path.sep)) throw new Error('PWA資産がscope外です');
     hash.update(asset);
     hash.update(fs.readFileSync(resolved));
   }

@@ -52,5 +52,9 @@ test('pikalab top page entrypoint does not import Vite virtual modules in static
   assert.doesNotMatch(mainJs, /virtual:pwa-register/);
   assert.doesNotMatch(mainJs, /navigator\.serviceWorker\.register/);
   assert.match(html, /id="pikalab-register-sw"/);
-  assert.match(html, /navigator\.serviceWorker\.register\(['"]\.\/sw\.js['"]/);
+  assert.match(html, /from ['"]\.\.\/pwa-update-client\.js['"]/);
+  assert.match(html, /registerToolUpdates\(['"]\.\/sw\.js['"],\s*['"]\.\/['"]\)/);
+  const client = read('pwa-update-client.js');
+  assert.doesNotMatch(client, /virtual:pwa-register/);
+  assert.match(client, /workers\.register\(workerPath,/);
 });

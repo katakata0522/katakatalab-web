@@ -109,7 +109,7 @@ test('index.html は現行タイトルと canonical / manifest / PWA スクリ�
   assert.match(html, /<link rel="manifest" href="manifest\.webmanifest">/);
   assert.match(html, /<link rel="icon" href="assets\/icon-192\.png" type="image\/png">/);
   assert.match(html, /<link rel="stylesheet" href="style\.css\?v=[^"]+">/);
-  assert.match(html, /<script src="js\/pwa\.js(?:\?v=[a-zA-Z0-9_-]+)?" defer><\/script>/);
+  assert.match(html, /<script type="module" src="js\/pwa\.js(?:\?v=[a-zA-Z0-9_-]+)?"\s*><\/script>/);
   assert.match(html, /<script src="js\/pro-config\.js" defer><\/script>/);
   assert.match(html, /<script src="vendor\/qrious\.min\.js" defer><\/script>/);
   assert.match(html, /<script src="script\.js\?v=[^"]+" defer><\/script>/);
@@ -268,12 +268,13 @@ test('details-ui.js は開閉状態保存とFAQ一括開閉を実装している
   assert.match(detailsUi, /data-faq-close-all/);
 });
 
-test('pwa.js は更新通知と再読み込み導線を実装している', () => {
+test('日本語版・英語版は作業を保護する自動更新を読み込む', () => {
+  for (const entry of ['index.html', 'en/index.html']) {
+    assert.match(read(entry), /<script type="module" src="js\/pwa\.js\?v=[^"]+"><\/script>/);
+  }
   const pwa = read('js/pwa.js');
-  assert.match(pwa, /showUpdatePrompt/);
-  assert.match(pwa, /SKIP_WAITING/);
-  assert.match(pwa, /controllerchange/);
-  assert.match(pwa, /registration\.update/);
+  assert.match(pwa, /registerToolUpdates\('\.\/sw\.js', '\.\/'/);
+  assert.doesNotMatch(pwa, /showUpdatePrompt|data-update-now/);
 });
 
 test('manifest は PWA 必須キーを含む', () => {

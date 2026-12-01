@@ -312,8 +312,7 @@
     els.autoAgainButton.addEventListener('click', applyAutoCrop);
     els.advancedCropPanel.addEventListener('toggle', drawManualEdge);
     document.addEventListener('screenshot-crop-before-update', (event) => {
-      if (state.items.some((item) => !item.saved) &&
-          !window.confirm('保存していない画像があります。更新して編集を終了しますか？')) event.preventDefault();
+      if (state.items.length || saveInProgress) event.preventDefault();
     });
 
     [

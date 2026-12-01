@@ -57,11 +57,6 @@ export const UI = {
             warpNextBtn:         document.getElementById('warp-next-btn'),
             closeModalBottomBtn: document.getElementById('close-modal-bottom-btn'),
             
-            // PWA Updates
-            pwaToast:            document.getElementById('pwa-toast'),
-            pwaRefreshBtn:       document.getElementById('pwa-refresh-btn'),
-            pwaCloseBtn:         document.getElementById('pwa-close-btn'),
-
             // Loading Elements
             loadingProgressBar:  document.getElementById('loading-progress-bar'),
             loadingPercentage:   document.getElementById('loading-percentage'),

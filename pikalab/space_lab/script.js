@@ -243,7 +243,7 @@ const App = {
         State.init();
         this.modals = new ModalStack(
             [UI.DOM.modal, UI.DOM.ufoModal, UI.DOM.celOverlay, UI.DOM.secretModal],
-            [document.querySelector('main > header'), UI.DOM.miniMap, document.getElementById('space-map-viewport'), UI.DOM.ufoBtn, UI.DOM.btnSecretColumn, UI.DOM.pwaToast],
+            [document.querySelector('main > header'), UI.DOM.miniMap, document.getElementById('space-map-viewport'), UI.DOM.ufoBtn, UI.DOM.btnSecretColumn],
             () => this.syncPlayback()
         );
         this.modals.block(true);
