@@ -53,6 +53,26 @@ test('PikaLabカタログは公開LabのID・URL・必須表示情報を一意�
     }
 });
 
+test('カード画像とヒーロー画像が公開素材台帳の原本に対応する', () => {
+    const ledger = JSON.parse(fs.readFileSync(path.join(root, '..', 'qa', 'published-dependencies.json'), 'utf8'));
+    const assets = new Map(ledger.files.map(file => [file.path, file]));
+    const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const hero = html.match(/<section\b[^>]*\bid=["']hero-section["'][^>]*>([\s\S]*?)<\/section>/)?.[1];
+    const welcome = hero?.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/)?.[1];
+    assert.ok(welcome, 'ヒーローの画像がある');
+    const images = [[welcome, 'welcome']];
+    for (const app of launchableApps(readJsonCatalog())) {
+        if (Object.hasOwn(app, 'thumbnail')) images.push([app.thumbnail, app.url.replace(/\/$/, '')]);
+    }
+
+    for (const [url, family] of images) {
+        assert.match(url, /^\.\/portal-art\/[a-z0-9_-]+\.[a-f0-9]{12}\.webp$/);
+        const asset = assets.get('pikalab/public/' + url.slice(2));
+        assert.ok(asset, url + ' の原本が台帳にある');
+        assert.equal(url, './portal-art/' + family + '.' + asset.sha256.slice(0, 12) + '.webp');
+    }
+});
+
 test('カタログ内のローカル遷移先が実在する', () => {
     for (const app of launchableApps(readJsonCatalog())) {
         if (/^https?:\/\//i.test(app.url)) continue;

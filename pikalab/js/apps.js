@@ -222,11 +222,13 @@ function createCardElement(app) {
 
     card.innerHTML = `
         <div class="flex-1 flex flex-col">
-            <div class="h-40 overflow-hidden relative ${app.headerBgClass || 'bg-slate-100'}">
-                <div class="w-full h-full relative flex items-center justify-center">
+            <div class="overflow-hidden relative ${app.headerBgClass || 'bg-slate-100'}">
+                ${app.thumbnail
+                    ? `<img src="${app.thumbnail}" alt="" width="960" height="540" loading="lazy" decoding="async" class="block w-full">`
+                    : `<div class="w-full h-40 relative flex items-center justify-center">
                     ${headerPatternHtml}
                     <span class="material-symbols-rounded text-7xl text-slate-500/20 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 scale-110">${app.icon}</span>
-                </div>
+                </div>`}
                 <div class="absolute top-3 left-3 ${app.subjectTagColor || 'bg-slate-600'} text-white text-xs font-black px-3 py-1 rounded-full shadow-md">${app.subjectTag}</div>
                 ${gradeTagHtml}
             </div>
@@ -271,7 +273,6 @@ function setCardVisibility(card, shouldShow, highlight) {
 export function updateHero(cat) {
     const title = document.getElementById('hero-title');
     const desc = document.getElementById('hero-desc');
-    const icon = document.getElementById('hero-icon');
     const tag = document.getElementById('hero-tag');
     const hero = document.getElementById('hero-section');
     const config = HERO_CONFIG[cat];
@@ -292,10 +293,6 @@ export function updateHero(cat) {
             }
             if (title) title.innerHTML = config.titleHtml;
             if (desc) desc.textContent = config.description;
-            if (icon) {
-                icon.textContent = config.iconName;
-                icon.className = config.iconClass;
-            }
         }
         hero.classList.remove('opacity-50', 'scale-95');
         heroTimeoutId = null;
