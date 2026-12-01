@@ -15,7 +15,7 @@ export const PLANETS = [
         imageCredit: 'NASA / SDO',
         quizzes: [
             { question: '太陽の「表面」として見えている光球は、だいたい何度くらいでしょう？', options: ['約100度', '約6,000度', '約10万度'], correctIndex: 1, explanation: '光球は約5,500度。選択肢なら約6,000度がいちばん近いよ。中心部は約1,500万度にもなるんだ。' },
-            { question: '太陽は主に何というガスでできている？', options: ['水素とヘリウム', '酸素と二酸化炭素', '窒素とメタン'], correctIndex: 0, explanation: '太陽の約73%が水素、約25%がヘリウムでできているんだ。' },
+            { question: '太陽は主に何というガスでできている？', options: ['水素とヘリウム', '酸素と二酸化炭素', '窒素とメタン'], correctIndex: 0, explanation: '太陽は主に水素とヘリウムでできているよ。表面に近いところでは、質量の約4分の3が水素、約4分の1がヘリウムなんだ。' },
             { question: '太陽の黒いシミのような部分「黒点」の特徴はどれ？', options: ['周りより温度が高い', '周りより温度が低い', '穴が空いている'], correctIndex: 1, explanation: '黒点は周りより温度が低いため、暗く（黒く）見えているんだよ。' }
         ]
     },
@@ -94,7 +94,7 @@ export const PLANETS = [
         realPhotoUrl: 'https://photojournal.jpl.nasa.gov/catalog/PIA02653',
         imageCredit: 'NASA / JPL-Caltech / MSSS',
         quizzes: [
-            { question: '火星が赤っぽく見えるのは、表面に何がたくさんあるから？', options: ['赤い砂', '鉄のサビ', 'マグマ'], correctIndex: 1, explanation: '火星の表面には酸化鉄（鉄のサビ）がたくさん含まれているため、赤っぽく見えるんだ。' },
+            { question: '火星の岩や砂を赤っぽくしているものはどれ？', options: ['氷のつぶ', '鉄のサビ', 'マグマ'], correctIndex: 1, explanation: '火星の岩や砂に含まれる酸化鉄（鉄のサビ）が、表面を赤っぽく見せているんだ。' },
             { question: '火星にある太陽系一高い山の名前は？', options: ['オリンポス山', 'エベレスト', '富士山'], correctIndex: 0, explanation: '標高が約2万メートル以上（エベレストの約2.5倍）もある巨大な火山「オリンポス山」だよ。' },
             { question: '火星の重力は、地球と比べてどう？', options: ['地球と同じ', '地球の約3分の1', '地球の2倍'], correctIndex: 1, explanation: '火星は地球より小さく軽いので、重力は約3分の1（体重が3分の1になる感覚）なんだ。' }
         ]
@@ -116,7 +116,7 @@ export const PLANETS = [
         quizzes: [
             { question: '木星に見える「大赤斑（だいせきはん）」の正体はなに？', options: ['巨大な嵐', '巨大な海', '巨大なクレーター'], correctIndex: 0, explanation: '大赤斑は巨大な嵐。長いあいだ続いているけれど、大きさや形はずっと同じではないんだ。' },
             { question: '木星は主に何でできている？', options: ['硬い岩の地面', '水素とヘリウムを中心とするガスや流体', '氷だけ'], correctIndex: 1, explanation: '木星は主に水素とヘリウムからなる巨大ガス惑星で、宇宙船が着地できるような本当の地表はないよ。' },
-            { question: '木星は自転（1日）が太陽系で一番速い。地球時間で約何時間？', options: ['約10時間', '約24時間', '約100時間'], correctIndex: 0, explanation: 'あんなに巨大なのに、たった10時間でコマのように1回転しているんだ！だから遠心力で少し横に潰れた形をしているよ。' }
+            { question: '木星は太陽系の惑星の中で、自転で1回まわる時間がいちばん短いよ。地球時間で約何時間？', options: ['約10時間', '約24時間', '約100時間'], correctIndex: 0, explanation: '木星は約10時間で1回転するよ。自転が速いので、赤道のあたりがふくらんでいるんだ。北極と南極を結ぶ直径より、赤道の直径のほうが長いよ。' }
         ]
     },
     {
