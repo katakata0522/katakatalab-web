@@ -927,6 +927,176 @@
       "url": "https://katakatalab.com/pikalab/icon-512.png"
     },
     {
+      "path": "pikalab/public/portal-art/atom_craft_lab.4c0dd59be782.webp",
+      "sha256": "4c0dd59be78278f92d4b36a410ba94942c9a3e9674f4dd80552cef75eb910a95",
+      "bytes": 34956,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/book_report.1aedd9f09ca0.webp",
+      "sha256": "1aedd9f09ca0da7f585fb618f0c34290d223f0ce9c727c2c591743900b8ce6cf",
+      "bytes": 165050,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/color_lab.7e3f9df501fc.webp",
+      "sha256": "7e3f9df501fc5d04cad102805e3cb73d6ff88ee023fcb043c1a51e7cbcb87ff6",
+      "bytes": 39424,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/deepsea_lab.86d9cac1a56a.webp",
+      "sha256": "86d9cac1a56ae2b18e13be5481c9ed73f45d235572afbf9717983d89f557aee6",
+      "bytes": 27258,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/focus_studio.ea3d32c3fbcd.webp",
+      "sha256": "ea3d32c3fbcdb6933e4427fd0b95cad26102fbd3b43c27ad24ee5de021f4c181",
+      "bytes": 153130,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/fraction_lab.16fcbf113ba7.webp",
+      "sha256": "16fcbf113ba731858f20877e94eee3763d2ce1796fc349840ef4c644ac61866d",
+      "bytes": 176640,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/kanji_lab.b930af23b31d.webp",
+      "sha256": "b930af23b31d1c6dad5cd7a827894090b05e7d4bd62d4bd45ac8428839a7f094",
+      "bytes": 82222,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/kotowaza_quiz.a99e5a549e2f.webp",
+      "sha256": "a99e5a549e2f4812454d3d97205d41dbd2a5052106e6571cedb716f9f0d8ba43",
+      "bytes": 179512,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/manabi_land.794c1725d532.webp",
+      "sha256": "794c1725d53253f3a0c488b4a53f67d07176e5cb41f9ad4d2bf173e4f743a11c",
+      "bytes": 129862,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/paper_gen.8feca942b620.webp",
+      "sha256": "8feca942b6201f6c104acea1aa51cce502e74e1898aa09c1b415a2add3defa16",
+      "bytes": 97508,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/quest_board.ba683fd6961e.webp",
+      "sha256": "ba683fd6961e8f0375a2b485e7def3051d89ad10fe8233030765c13fc8a7595a",
+      "bytes": 111656,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/rhythm_lab.a137d8e68662.webp",
+      "sha256": "a137d8e68662c12832c80e133551d06072c56a8987efd3dedb3e6a439ea52c2e",
+      "bytes": 74654,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/science_maker.c1c134a56331.webp",
+      "sha256": "c1c134a563319a59badbd795820005f6eb078e8209c8e43bc423d9c95e386dbb",
+      "bytes": 182640,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/space_lab.41c44f5b46e2.webp",
+      "sha256": "41c44f5b46e2efd8e5c9b3e11d261721f716f6e3495752e043984c4b2d03d341",
+      "bytes": 48130,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/speed_reader.4e51d4720850.webp",
+      "sha256": "4e51d4720850092df6c845f8e383fc8ed337bdbe19b6a93bec805fa66ae8ca93",
+      "bytes": 110012,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/typing_dojo.e60cb3975f53.webp",
+      "sha256": "e60cb3975f533592924683dfbde053352b8d7b67f5ce59d37f92a4a3cc500ffa",
+      "bytes": 61440,
+      "ci_fixture": {
+        "format": "png",
+        "width": 960,
+        "height": 540
+      }
+    },
+    {
+      "path": "pikalab/public/portal-art/welcome.15ed79f1ad4c.webp",
+      "sha256": "15ed79f1ad4c57859a7b4ae4147b4085e94581809b20b58416458abb1f627413",
+      "bytes": 92186,
+      "ci_fixture": {
+        "format": "png",
+        "width": 1024,
+        "height": 576
+      }
+    },
+    {
       "path": "pikalab/rhythm_lab/ogp.png",
       "sha256": "5204c64dda7aca7e940dba9d4ae8b59eff339cca73d3de04057b1ace3bfcc1ec",
       "bytes": 389590,

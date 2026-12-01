@@ -81,33 +81,25 @@ export const HERO_CONFIG = {
         tagText: "1ねんせい 〜 3ねんせい",
         tagClass: "inline-block px-3 py-1 rounded-full bg-yellow-100 text-yellow-600 text-xs font-black mb-3",
         titleHtml: `いろ と おと で<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-yellow-500 to-green-500">あそぼう！</span>`,
-        description: "「まなびランド」や「リズム・スタジオ」が おすすめだよ。",
-        iconName: "toys",
-        iconClass: "material-symbols-rounded text-6xl md:text-8xl text-yellow-400"
+        description: "「まなびランド」や「リズム・スタジオ」が おすすめだよ。"
     },
     high: {
         tagText: "4年生 〜 6年生",
         tagClass: "inline-block px-3 py-1 rounded-full bg-orange-100 text-orange-600 text-xs font-black mb-3",
         titleHtml: `漢字 と 科学 に<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-red-500">挑戦！</span>`,
-        description: "「漢字パズル」や「速読」にチャレンジしよう。",
-        iconName: "rocket_launch",
-        iconClass: "material-symbols-rounded text-6xl md:text-8xl text-orange-400"
+        description: "「漢字パズル」や「速読」にチャレンジしよう。"
     },
     middle: {
         tagText: "中学生",
         tagClass: "inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-600 text-xs font-black mb-3",
         titleHtml: `クリエイティブな<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-500 to-purple-500">作品をつくろう</span>`,
-        description: "全てのラボを使って、自由な発想で作品を作り出そう。",
-        iconName: "auto_awesome",
-        iconClass: "material-symbols-rounded text-6xl md:text-8xl text-indigo-400"
+        description: "全てのラボを使って、自由な発想で作品を作り出そう。"
     },
     parents: {
         tagText: "お役立ちツール",
         tagClass: "inline-block px-3 py-1 rounded-full bg-teal-100 text-teal-600 text-xs font-black mb-3",
         titleHtml: `学習をサポートする<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-teal-500 to-emerald-500">便利な道具たち</span>`,
-        description: "自由研究や読書感想文、日々の習慣化を助けるツール集です。",
-        iconName: "handyman",
-        iconClass: "material-symbols-rounded text-6xl md:text-8xl text-teal-400"
+        description: "自由研究や読書感想文、日々の習慣化を助けるツール集です。"
     }
 };
 
