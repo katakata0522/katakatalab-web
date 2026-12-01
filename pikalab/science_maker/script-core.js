@@ -650,7 +650,7 @@ function selectTopic(id) {
     const currentDate = document.getElementById('current-date');
 
     if (planTitle) planTitle.value = topic.title;
-    if (planMotivation) planMotivation.value = `【きっかけ】\n${topic.motivation || '面白そうだと思ったからです。'}\n\n【調べたいこと】\n`;
+    if (planMotivation) planMotivation.value = '';
     if (planHypothesis) planHypothesis.value = '';
     if (planMaterials) planMaterials.value = topic.materials;
     if (planMethod) planMethod.value = `${topic.desc}\n\n1. \n2. \n3. `;

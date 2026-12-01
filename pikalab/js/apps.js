@@ -334,6 +334,20 @@ export function filterApps() {
         if (visibleCount === 0) {
             emptyPlaceholder.classList.remove('hidden');
             emptyPlaceholder.classList.add('flex');
+            const otherButton = document.getElementById('other-category-btn');
+            const hint = document.getElementById('search-empty-hint');
+            if (otherButton && hint) {
+                const match = currentSearchTerm && cardEntries.find(entry => entry.searchText.includes(currentSearchTerm));
+                const category = match && match.app.categories.find(value => Object.hasOwn(HERO_CONFIG, value));
+                otherButton.hidden = !category;
+                if (category) {
+                    otherButton.dataset.category = category;
+                    otherButton.textContent = `「${HERO_CONFIG[category].tagText}」で見る`;
+                    hint.textContent = 'ほかの グループに みつかったよ。';
+                } else {
+                    hint.textContent = 'ほかの なまえで さがしてみてね。';
+                }
+            }
         } else {
             emptyPlaceholder.classList.add('hidden');
             emptyPlaceholder.classList.remove('flex');

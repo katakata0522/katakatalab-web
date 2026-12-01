@@ -148,7 +148,7 @@ function createDocument() {
         add(`tab-${id}`).className = 'tab-content';
     }
     for (const id of ['mode-pay', 'mode-change', 'btn-money-undo', 'btn-money-reset', 'btn-money-check', 'mode-clock-read', 'mode-clock-set', 'lvl-easy', 'lvl-normal', 'lvl-hard', 'btn-moji-hint', 'btn-moji-next']) add(id, 'button');
-    for (const id of ['display-pay', 'display-change', 'money-label', 'item-icon', 'item-name', 'target-price', 'change-level-disp', 'change-item-icon', 'change-item-price', 'change-paid', 'current-money', 'coin-tray', 'clock-question', 'clock-adjust-btns', 'clock-opts', 'target-char', 'timer', 'moji-container', 'maron-msg', 'maron-header', 'star-1', 'star-2', 'star-3']) add(id);
+    for (const id of ['display-pay', 'display-change', 'money-label', 'item-icon', 'item-name', 'target-price', 'change-level-disp', 'change-item-icon', 'change-item-price', 'change-paid', 'current-money', 'coin-tray', 'first-purchase-hint', 'clock-question', 'clock-adjust-btns', 'clock-opts', 'target-char', 'timer', 'moji-container', 'maron-msg', 'maron-header', 'star-1', 'star-2', 'star-3']) add(id);
     for (const value of [1, 5, 10, 50, 100]) {
         const button = add(null, 'button');
         button.className = 'coin-btn';
@@ -216,9 +216,19 @@ function harness(options = {}) {
     const window = new EventTarget();
     const tone = createTone(options.tone);
     const storage = { raw: options.profile ?? null, reads: 0, writes: [], blockedRead: false, blockedWrite: false };
+    const otherKeys = new Map();
     const localStorage = {
-        getItem(key) { storage.reads++; if (storage.blockedRead) throw new Error('storage blocked'); return key === PROFILE_KEY ? storage.raw : null; },
-        setItem(key, value) { if (storage.blockedWrite) throw new Error('storage blocked'); storage.writes.push({ key, value }); storage.raw = value; }
+        getItem(key) {
+            storage.reads++;
+            if (storage.blockedRead) throw new Error('storage blocked');
+            return key === PROFILE_KEY ? storage.raw : otherKeys.get(key) ?? null;
+        },
+        setItem(key, value) {
+            if (storage.blockedWrite) throw new Error('storage blocked');
+            storage.writes.push({ key, value });
+            if (key === PROFILE_KEY) storage.raw = value;
+            else otherKeys.set(key, value);
+        }
     };
     let loadCalls = 0;
     window.PikaLabToneLoader = { load: () => { loadCalls++; return options.load ? options.load() : Promise.resolve(); } };
@@ -514,6 +524,26 @@ test('読時計の選択肢は毎回置き換わり誤答・正解・ロック�
     h.app.isLocked = true;
     buttons.forEach(button => button.click());
     assert.equal(correctCount, 1);
+});
+
+test('おつりを先に正解しても最初のりんごを買えて、50円玉2枚でも購入できる', () => {
+    const h = harness();
+    silence(h);
+    h.app.init();
+    const game = h.app.moneyGame;
+    game.setMode('change');
+    for (let amount = 0; amount < game.targetPrice; amount += 10) game.addMoney(10);
+    game.checkMoney();
+    h.advance(1500);
+    game.setMode('pay');
+    assert.equal(h.document.getElementById('item-name').textContent, 'マロンの りんご');
+    game.addMoney(50);
+    game.addMoney(50);
+    game.checkMoney();
+    assert.equal(h.app.isLocked, true);
+    assert.equal(h.app.stars, 2);
+    h.advance(1500);
+    assert.notEqual(h.document.getElementById('item-name').textContent, 'マロンの りんご');
 });
 
 test('コイントレーは追加・戻す・消去で順序と合計を保ち不正な金額を無視する', () => {

@@ -151,6 +151,23 @@ test('ビルド済みTOPの入室・全カテゴリ・検索・設定復元・�
     }
     await page.locator('#btn-low').click();
     assert.equal(await page.locator('[data-app-id="focus-timer"]').isVisible(), true);
+    await openMenu(page);
+    await page.locator('#app-search').fill('分数');
+    await closeMenu(page);
+    assert.equal(await page.locator('[data-app-id="fraction-lab"]').isVisible(), true);
+    await openMenu(page);
+    await page.locator('#app-search').fill('読書感想文');
+    await closeMenu(page);
+    await page.locator('#other-category-btn').click();
+    assert.equal(await page.locator('#btn-parents').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('[data-app-id="book-report"]').isVisible(), true);
+    assert.equal(await page.locator('#app-search').inputValue(), '読書感想文');
+    await openMenu(page);
+    await page.locator('#app-search').fill('zzzz-no-match');
+    await closeMenu(page);
+    assert.equal(await page.locator('#other-category-btn').isVisible(), false);
+    await page.locator('#reset-search-btn').click();
+    await page.locator('#btn-low').click();
 
     await page.locator('header [data-action="open-settings"]:visible').click();
     await page.locator('#settings-modal').waitFor({ state: 'visible' });

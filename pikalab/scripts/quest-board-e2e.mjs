@@ -216,9 +216,15 @@ async function assertQuest(page, data) {
     const spots = await page.locator('.stamp-spot').evaluateAll(nodes => nodes.map(node => ({ index: Number(node.dataset.index), pressed: node.getAttribute('aria-pressed') === 'true', marked: node.classList.contains('stamped'), goal: node.classList.contains('goal'), label: node.getAttribute('aria-label') })));
     assert.deepEqual(spots, data.stamps.map((value, index) => ({ index: index + 1, pressed: value, marked: value, goal: index === data.count - 1, label: `スタンプ ${index + 1}` })));
 }
-async function layoutMetrics(page) {
+async function layoutMetrics(page, projectStampHelp = false) {
     await page.evaluate(() => document.fonts.ready);
-    const metrics = await page.evaluate(() => {
+    const metrics = await page.evaluate(projectStampHelp => {
+        // 使い方の3番目だけを更新した場合の折り返しも含め、基準版の配置を測る。
+        const oldHelp = '3. 印刷して壁に貼るか、このまま画面でスタンプを押して使ってね。';
+        const help = projectStampHelp && [...document.querySelector('aside .bg-orange-50 p').childNodes]
+            .find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim() === oldHelp);
+        const original = help?.data;
+        if (help) help.data = original.replace(oldHelp, '3. マスを押すと、そこまで全部にスタンプがつくよ。印刷して壁に貼っても使えるよ。');
         const round = value => Math.round(value * 100) / 100;
         const selectors = ['header', 'header h1', '#help-btn', 'aside', '#main-content', '.quest-container', '#quest-card', '.quest-header', '#disp-title', '#stamp-grid', '.stamp-spot', '.stamp-number', '.reward-area', '#disp-reward', '#quest-title', '#quest-count', '#quest-reward', '#print-btn', '#share-btn'];
         const anchors = selectors.flatMap(selector => [...document.querySelectorAll(selector)].map((node, index) => {
@@ -226,7 +232,7 @@ async function layoutMetrics(page) {
             return { key: `${selector}:${index}`, text: (node.innerText || '').trim().replace(/\s+/g, ' '), box: Object.fromEntries(['x', 'y', 'width', 'height'].map(key => [key, round(box[key])])),
                 style: Object.fromEntries(['display', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'padding', 'gap', 'color', 'backgroundColor', 'backgroundImage', 'borderRadius', 'borderColor', 'borderWidth'].map(key => [key, style[key]])) };
         }));
-        return { title: document.title, activeFocus: { id: document.activeElement?.id || '', tag: document.activeElement?.tagName, modal: document.activeElement?.closest('[role=dialog]')?.id || null }, focusEvents: window.__questE2EBoundary?.focus || [], viewport: { width: innerWidth, height: innerHeight }, anchors,
+        const snapshot = { title: document.title, activeFocus: { id: document.activeElement?.id || '', tag: document.activeElement?.tagName, modal: document.activeElement?.closest('[role=dialog]')?.id || null }, focusEvents: window.__questE2EBoundary?.focus || [], viewport: { width: innerWidth, height: innerHeight }, anchors,
             controls: [...document.querySelectorAll('button,input')].map(node => ({ id: node.id, tag: node.tagName, type: node.type, value: node.matches('input') ? node.value : '', label: node.getAttribute('aria-label'), text: (node.innerText || '').trim().replace(/\s+/g, ' '), disabled: node.disabled })),
             overflow: { document: document.documentElement.scrollWidth - innerWidth, body: document.body.scrollWidth - innerWidth },
             card: (() => {
@@ -248,7 +254,9 @@ async function layoutMetrics(page) {
                 return { selector, family: style.fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, ''), font, text, loaded: document.fonts.check(font, text) };
             }),
             fontUsage: [...new Set([...document.querySelectorAll('body,header h1,.material-symbols-rounded,#disp-title')].filter(node => node.getBoundingClientRect().width > 0 && node.getBoundingClientRect().height > 0 && node.textContent.trim()).map(node => getComputedStyle(node).fontFamily.split(',')[0].trim().replace(/^["']|["']$/g, '')))] };
-    });
+        if (help) help.data = original;
+        return snapshot;
+    }, projectStampHelp);
     // 指定フォント名と実際に描画したフォントを区別する。共有CSSの正当なsystem/CJKフォールバックも記録する。
     const cdp = await page.context().newCDPSession(page);
     try {
@@ -327,6 +335,11 @@ async function noHorizontalOverflow(page, record) {
 }
 async function reachable(page, selector, record, minimum = 0) {
     const locator = page.locator(selector); await locator.scrollIntoViewIfNeeded(); await locator.click({ trial: true });
+    if (selector.startsWith('.stamp-spot[')) {
+        // 試し押しで残る1.05倍のホバーを解除し、指で押す前の実寸と表示範囲を測る。
+        await page.mouse.move(0, 0);
+        await locator.evaluate(node => Promise.allSettled(node.getAnimations().map(animation => animation.finished)));
+    }
     const sample = await locator.evaluate(node => {
         const box = node.getBoundingClientRect(), clip = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
         for (let parent = node.parentElement; parent; parent = parent.parentElement) {
@@ -343,13 +356,15 @@ async function reachable(page, selector, record, minimum = 0) {
 }
 async function initialSuite() {
     for (const viewport of VIEWPORTS) await runCase(`baseline-initial-${viewport.width}`, async (page, record, current) => {
+        assert.match(await page.locator('#stamp-help').innerText(), /そこまで全部にスタンプがつく/);
+        assert.equal(await page.locator('#stamp-grid').getAttribute('aria-describedby'), 'stamp-help');
         const after = await layoutMetrics(page); requireFonts(after); await noHorizontalOverflow(page, record);
         await screenshot(page, `initial-${viewport.width}-candidate`);
         let before = null;
         if (baselineUrl) {
             const baseline = await createCase(viewport, { url: baselineUrl });
             try {
-                await ready(baseline); before = await layoutMetrics(baseline.page); requireFonts(before);
+                await ready(baseline); before = await layoutMetrics(baseline.page, true); requireFonts(before);
                 await screenshot(baseline.page, `initial-${viewport.width}-baseline`);
                 record.allowedRepairs = compareInitial(after, before);
                 await setCount(baseline.page, 35, baseline);

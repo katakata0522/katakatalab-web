@@ -23,6 +23,8 @@ function shiftClockByFiveMinutes(hour, minute, direction) {
     };
 }
 const MANABI_PROFILE_KEY = 'wonder_school_profile_v2';
+const FIRST_PURCHASE_KEY = 'manabi_land_first_purchase_done';
+const APPLE = {n:'りんご', i:'🍎', p:[80,100,120,50]};
 const MANABI_TABS = ['money', 'clock', 'moji'];
 const VALID_COIN_VALUES = new Set([1, 5, 10, 50, 100]);
 const CLOCK_READ_MINUTES = [0, 15, 30, 45];
@@ -233,8 +235,9 @@ class MoneyGame {
         this.targetPrice = 0;
         this.coinHistory = [];
         this.streak = 0;
+        this.hasBoughtFirstApple = false;
         this.items = [
-            {n:'りんご', i:'🍎', p:[80,100,120,50]}, {n:'バナナ', i:'🍌', p:[50,70,60]},
+            APPLE, {n:'バナナ', i:'🍌', p:[50,70,60]},
             {n:'ノート', i:'📓', p:[110,120]}, {n:'アイス', i:'🍦', p:[130,150,140]},
             {n:'ケーキ', i:'🍰', p:[250,300,320]}, {n:'ロボ', i:'🤖', p:[400,500]}
         ];
@@ -299,13 +302,16 @@ class MoneyGame {
     }
 
     initGame() {
-        this.resetMoneySilent();
-        const it = this.items[Math.floor(Math.random() * this.items.length)];
+        if (this.mode === 'pay' && !this.hasBoughtFirstApple) {
+            try { this.hasBoughtFirstApple = localStorage.getItem(FIRST_PURCHASE_KEY) === '1'; } catch (_) {}
+        }
+        const firstPurchase = this.mode === 'pay' && !this.hasBoughtFirstApple;
+        const it = firstPurchase ? APPLE : this.items[Math.floor(Math.random() * this.items.length)];
         
         if (this.mode === 'pay') {
-            const p = it.p[Math.floor(Math.random() * it.p.length)];
+            const p = firstPurchase ? 100 : it.p[Math.floor(Math.random() * it.p.length)];
             document.getElementById('item-icon').textContent = it.i;
-            document.getElementById('item-name').textContent = it.n;
+            document.getElementById('item-name').textContent = firstPurchase ? 'マロンの りんご' : it.n;
             document.getElementById('target-price').innerHTML = `${p}<span class="text-lg text-slate-400 ml-1">えん</span>`;
             this.targetPrice = p;
             this.app.setMaron('これください<br>いくらかな');
@@ -329,6 +335,7 @@ class MoneyGame {
             this.targetPrice = change;
             this.app.setMaron('おつりは<br>いくら？');
         }
+        this.resetMoneySilent();
     }
 
     addMoney(val) {
@@ -362,6 +369,8 @@ class MoneyGame {
         document.getElementById('current-money').textContent = sum;
         
         const tray = document.getElementById('coin-tray');
+        document.getElementById('first-purchase-hint').hidden =
+            this.mode !== 'pay' || this.hasBoughtFirstApple || this.coinHistory.length > 0;
         tray.innerHTML = '';
         const target = typeof document.createDocumentFragment === 'function'
             ? document.createDocumentFragment()
@@ -388,6 +397,11 @@ class MoneyGame {
     checkMoney() {
         const sum = this.coinHistory.reduce((a, b) => a + b, 0);
         if (sum === this.targetPrice) {
+            if (this.mode === 'pay' && !this.hasBoughtFirstApple) {
+                this.hasBoughtFirstApple = true;
+                // 保存できない端末でも、このページでは通常の問題に進める。
+                try { localStorage.setItem(FIRST_PURCHASE_KEY, '1'); } catch (_) {}
+            }
             if (this.mode === 'change') this.streak++;
             this.app.showHanamaru(() => this.initGame());
         } else if (sum > this.targetPrice) {

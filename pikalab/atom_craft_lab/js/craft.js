@@ -123,7 +123,7 @@ export function renderCraftChamber() {
         synthBtnLabel.textContent = `✨ 準備OK！「${matchedRecipe.name}（${matchedRecipe.formula}）」に合成する！`;
     } else {
         synthBtn.classList.remove('pulse-ready');
-        synthBtnLabel.textContent = '分子を合成する';
+        synthBtnLabel.textContent = '原子を組み合わせる';
     }
 }
 

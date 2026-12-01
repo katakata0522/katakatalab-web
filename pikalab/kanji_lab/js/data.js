@@ -3,7 +3,7 @@
 const parse=s=>s.trim().split('\n').map(line=>{const [l,r,k,y,m,on,kun]=line.split('\t');return {l,r,k,y,m,on,kun};});
 const KANJI_LR=parse(`木	木	林	はやし	木がたくさんあるところ	リン	はやし
 木	公	松	まつ	一年中緑の木	ショウ	まつ
-木	白	柏	かしわ	もちを包む葉	ハク	かしわ
+木	白	柏	かしわ	かしわという木。葉はかしわもちを包むのに使う	ハク	かしわ
 木	交	校	こう	学校（がっこう）	コウ	
 木	寸	村	むら	人が集まって住むところ	ソン	むら
 木	目	相	あい	相手、お互い	ソウ	あい

@@ -270,10 +270,21 @@ async function finish(page) {
     await assertFocused(page, '#retry-btn');
 }
 
-async function layoutSnapshot(page) {
+async function layoutSnapshot(page, projectKanaCopy = false) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.mouse.move(1, 1);
-    return page.evaluate(() => {
+    return page.evaluate(projectKanaCopy => {
+        const edited = [];
+        if (projectKanaCopy) {
+            // 既存の紹介文だけを新しい出題範囲に合わせ、改行を含む期待配置を測る。
+            for (const parent of document.querySelectorAll('.subtitle, #tutorial-step-body, #parents-modal p')) {
+                for (const node of parent.childNodes) {
+                    if (node.nodeType !== Node.TEXT_NODE || !node.data.includes('ひらがなをローマ字で')) continue;
+                    edited.push([node, node.data]);
+                    node.data = node.data.replace('ひらがなをローマ字で', 'ひらがなやカタカナをローマ字で');
+                }
+            }
+        }
         const round = value => Math.round(value * 100) / 100;
         const normalize = value => String(value || '').replace(/\s+/g, ' ').trim();
         // ダイアログの命名用に追加したIDだけ、従来と同じ構造キーで対応づける。
@@ -306,10 +317,12 @@ async function layoutSnapshot(page) {
                     disabled: node.disabled ?? null, checked: node.checked ?? null },
                 value: node instanceof HTMLInputElement || node instanceof HTMLSelectElement ? node.value : null }];
         });
-        return { viewport: { width: innerWidth, height: innerHeight }, width: document.documentElement.scrollWidth,
+        const snapshot = { viewport: { width: innerWidth, height: innerHeight }, width: document.documentElement.scrollWidth,
             height: document.documentElement.scrollHeight, text: normalize(document.body.innerText),
             activeElement: document.activeElement?.id || document.activeElement?.tagName, nodes };
-    });
+        for (const [node, original] of edited) node.data = original;
+        return snapshot;
+    }, projectKanaCopy);
 }
 
 function contrastRatio(foreground, background) {
@@ -404,7 +417,7 @@ async function layoutSuite() {
                     }
                     const label = `${viewport.width}x${viewport.height}-${state}`;
                     const actual = await layoutSnapshot(page);
-                    const expected = baseline ? await layoutSnapshot(baseline.page) : null;
+                    const expected = baseline ? await layoutSnapshot(baseline.page, true) : null;
                     await writeFile(path.join(artifactDir, `${label}-geometry.json`), `${JSON.stringify({ candidate: actual, baseline: expected }, null, 2)}\n`);
                     await screenshot(page, `${label}-candidate`);
                     if (baseline) {
