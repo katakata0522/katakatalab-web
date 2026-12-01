@@ -27,8 +27,13 @@ const screenshot = async (page, name) => { await page.evaluate(() => document.fo
 const codePoints = value => Array.from(value);
 const quest = (overrides = {}) => ({ title: '保存済みの目標', count: 10, reward: '保存済みのごほうび', stamps: Array(10).fill(false), ...overrides });
 const encodeQuest = data => Buffer.from(JSON.stringify(data)).toString('base64url');
-const shareURL = (base, data) => { const url = new URL(base); url.searchParams.set('q', encodeQuest(data)); return url.href; };
-const decodeQuest = value => JSON.parse(Buffer.from(new URL(value).searchParams.get('q'), 'base64url').toString('utf8'));
+const legacyShareURL = (base, data) => { const url = new URL(base); url.searchParams.set('q', encodeQuest(data)); return url.href; };
+const decodeQuest = value => {
+    const url = new URL(value);
+    assert.equal(url.search, '', '新規リンクはクエスト名やごほうびをクエリに含めない');
+    assert.match(url.hash, /^#q=[A-Za-z0-9_-]+$/);
+    return JSON.parse(Buffer.from(url.hash.slice(3), 'base64url').toString('utf8'));
+};
 const readSaved = page => page.evaluate(key => localStorage.getItem(key), KEY);
 const readQuest = async page => JSON.parse(await readSaved(page));
 const pressed = page => page.locator('.stamp-spot[aria-pressed="true"]').count();
@@ -643,7 +648,13 @@ async function shareSuite() {
     const incoming = quest({ title: '共有先の目標𠮷', reward: '共有ごほうび😀', count: 7, stamps: [true, true, true, false, false, false, false] });
     for (const method of ['escape', 'cancel', 'backdrop', 'confirm']) await runCase(`share-import-${method}-history-and-storage`, async (page, record, current) => {
         await ready(current); const normalHistory = await page.evaluate(() => history.length);
-        const url = new URL(shareURL(candidateUrl, incoming)); url.searchParams.set('keep', 'yes'); url.hash = 'preserved-share-fragment';
+        const url = new URL(candidateUrl); url.searchParams.set('keep', 'yes');
+        if (method === 'escape' || method === 'backdrop') {
+            url.searchParams.set('q', encodeQuest(incoming));
+            url.hash = 'preserved-share-fragment';
+        } else {
+            url.hash = 'q=' + encodeQuest(incoming) + '&preserved-share-fragment';
+        }
         await ready(current, url.href); await modalIs(page, '#share-import-modal', true); await focusIs(page, '#share-import-confirm-btn');
         assert.equal(await readSaved(page), saved, 'Opening shared URL does not replace saved quest'); await assertQuest(page, JSON.parse(saved));
         assert.match(await text(page, '#share-import-preview'), /共有先の目標𠮷/); await modalKeyboard(page, '#share-import-modal', record);
@@ -662,7 +673,7 @@ async function shareSuite() {
         await screenshot(page, `import-${method}`);
     }, { beforeReady: true, observeFocus: true, storage: { [KEY]: saved } });
     await runCase('share-import-existing-fragment-retains-modal-focus', async (page, record, current) => {
-        const url = new URL(shareURL(candidateUrl, incoming)); url.hash = 'main-content'; await ready(current, url.href);
+        const url = new URL(legacyShareURL(candidateUrl, incoming)); url.hash = 'main-content'; await ready(current, url.href);
         await modalIs(page, '#share-import-modal', true); record.focusEvents = await page.evaluate(() => window.__questE2EBoundary.focus);
         await focusIs(page, '#share-import-confirm-btn'); await modalKeyboard(page, '#share-import-modal', record);
         await page.keyboard.press('Escape'); await modalIs(page, '#share-import-modal', false); await focusIs(page, '#quest-title');
@@ -681,6 +692,13 @@ async function shareSuite() {
     await runCase('duplicate-shared-query-is-rejected', async page => {
         assert.equal(await page.locator('#share-import-modal').isVisible(), false); assert.equal(await readSaved(page), saved); assert.equal(new URL(page.url()).searchParams.has('q'), false);
     }, { storage: { [KEY]: saved }, url: `${candidateUrl}?q=${encodeQuest(incoming)}&q=${encodeQuest(incoming)}` });
+    await runCase('ambiguous-share-query-and-fragment-keep-local-state', async page => {
+        assert.equal(await page.locator('#share-import-modal').isVisible(), false);
+        assert.equal(await readSaved(page), saved);
+        const clean = new URL(page.url());
+        assert.equal(clean.search, '?keep=yes');
+        assert.equal(clean.hash, '#main-content');
+    }, { storage: { [KEY]: saved }, url: `${legacyShareURL(candidateUrl, incoming)}&keep=yes#q=${encodeQuest(incoming)}&main-content` });
 }
 async function helpSuite() {
     for (const viewport of [VIEWPORTS[0], VIEWPORTS[3]]) await runCase(`help-native-dialog-escape-and-reopen-${viewport.width}`, async (page, record) => {

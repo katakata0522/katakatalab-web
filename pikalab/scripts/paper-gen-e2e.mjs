@@ -25,7 +25,11 @@ const writeJSON = (name, value) => writeFile(path.join(artifactDir, name), `${JS
 const text = async (page, selector) => (await page.locator(selector).textContent()).trim();
 const screenshot = (page, name) => page.screenshot({ path: path.join(artifactDir, `${name}.png`), fullPage: true, animations: 'disabled' });
 const graphemes = value => [...new Intl.Segmenter('ja', { granularity: 'grapheme' }).segment(value)].map(part => part.segment);
-const sharedDraft = url => url.searchParams.has('draft') ? url.searchParams.get('draft') : url.searchParams.has('draft64') ? Buffer.from(url.searchParams.get('draft64'), 'base64url').toString('utf8') : null;
+const sharedParams = url => new URLSearchParams(url.hash.slice(1));
+const sharedDraft = url => {
+    const params = sharedParams(url);
+    return params.has('draft64') ? Buffer.from(params.get('draft64'), 'base64url').toString('utf8') : params.get('draft');
+};
 const nonblank = value => graphemes(value).filter(char => char.trim()).join('');
 const seedDraft = (draft = '端末に保存済みの下書き') => ({ step: 4, unrelated: '保持する値', formData: { title: '保存済みの本', author: '作者', draftText: draft }, draftText: draft });
 
@@ -136,8 +140,15 @@ async function createCase(viewport = VIEWPORTS[1], options = {}) {
     return current;
 }
 async function ready(current, url = candidateUrl, { reload = false, page = current.page } = {}) {
+    const previous = new URL(page.url());
+    const next = new URL(url);
     const response = reload ? await page.reload({ waitUntil: 'load' }) : await page.goto(url, { waitUntil: 'load' });
-    assert.equal(response.status(), 200);
+    if (response) assert.equal(response.status(), 200);
+    else {
+        assert.equal(reload, false);
+        assert.equal(previous.origin + previous.pathname + previous.search, next.origin + next.pathname + next.search);
+        assert.equal(page.url(), next.href, 'Fragment-only navigation reuses the current document');
+    }
     await page.locator('.paper-sheet svg').first().waitFor({ state: 'attached' });
     if (current.options.clock) await page.clock.runFor(400);
     await page.waitForFunction(() => Boolean(document.querySelector('#print-target')?.style.transform));
@@ -715,21 +726,27 @@ async function shareSuite() {
         await selectPaper(page, 'genko400'); const long = 'あ'.repeat(998) + 'か\u3099' + '👨‍👩‍👧‍👦' + '終';
         await page.locator('#paper-draft-textarea').fill(long); await page.locator('#share-paper-btn').click();
         await consumeAlert(current, /1000文字|リンクの長さ/, record);
+        if (method === 'fallback') {
+            assert.deepEqual(await page.evaluate(() => window.__paperE2EBoundary.opens), []);
+            await page.locator('#share-paper-line').click();
+            await page.keyboard.press('Escape');
+        }
         const observed = await page.evaluate(() => window.__paperE2EBoundary); let url;
         if (method === 'native') { assert.equal(observed.shares.length, 1); url = new URL(observed.shares[0].url); }
         else {
             assert.equal(observed.opens.length, 1); const [address, target, features] = observed.opens[0];
             assert.ok(address.length < 7500, 'Nested LINE URL stays below the request-line budget'); const line = new URL(address); assert.equal(line.origin, 'https://social-plugins.line.me'); assert.equal(line.pathname, '/lineit/share'); assert.equal(target, '_blank'); assert.match(features, /noopener/); url = new URL(line.searchParams.get('url'));
         }
-        assert.equal(url.origin, new URL(candidateUrl).origin); assert.equal(url.pathname, new URL(candidateUrl).pathname); assert.equal(url.searchParams.get('type'), 'genko400');
+        assert.equal(url.origin, new URL(candidateUrl).origin); assert.equal(url.pathname, new URL(candidateUrl).pathname); assert.equal(url.search, ''); assert.equal(sharedParams(url).get('type'), 'genko400');
         assert.equal(sharedDraft(url), graphemes(long).slice(0, 1000).join('')); assert.equal(graphemes(sharedDraft(url)).length, 1000); assert.ok(sharedDraft(url).endsWith('か\u3099👨‍👩‍👧‍👦'));
         record.share = { method, url: url.href, graphemeCount: 1000 };
         const recipient = await createCase(VIEWPORTS[0], { url: url.href, storage: { [slotKey('1')]: saved }, observePrint: true });
         try { await ready(recipient, url.href); assert.equal(await recipient.page.locator('#paper-draft-textarea').inputValue(), sharedDraft(url)); assert.equal(await recipient.page.evaluate(key => localStorage.getItem(key), slotKey('1')), saved); assert.deepEqual(recipient.errors, []); assert.deepEqual(recipient.requestFailures, []); }
         finally { await recipient.context.close(); }
         await selectPaper(page, 'kanji'); await page.locator('.kanji-style-btn:has(input[value="84"])').click(); await page.locator('#share-paper-btn').click();
+        if (method === 'fallback') await page.locator('#share-paper-line').click();
         const last = await page.evaluate(() => window.__paperE2EBoundary); const kanjiUrl = new URL(method === 'native' ? last.shares.at(-1).url : new URL(last.opens.at(-1)[0]).searchParams.get('url'));
-        assert.equal(kanjiUrl.searchParams.get('type'), 'kanji'); assert.equal(kanjiUrl.searchParams.get('kanji'), '84'); assert.equal(sharedDraft(kanjiUrl), null, 'Non-manuscript share never leaks text left in the disabled draft input');
+        assert.equal(kanjiUrl.search, ''); assert.equal(sharedParams(kanjiUrl).get('type'), 'kanji'); assert.equal(sharedParams(kanjiUrl).get('kanji'), '84'); assert.equal(sharedDraft(kanjiUrl), null, 'Non-manuscript share never leaks text left in the disabled draft input');
         await ready(current, kanjiUrl.href); assert.equal(await page.locator('input[name="kanji-style"][value="84"]').isChecked(), true); await geometry(page, 'kanji', '84');
     }, { clock: true, share: method }, VIEWPORTS[3]);
 
@@ -737,10 +754,11 @@ async function shareSuite() {
         await selectPaper(page, 'genko400'); await page.locator('#paper-draft-textarea').fill(value); await page.locator('#share-paper-btn').click();
         if (truncated) await consumeAlert(current, /1000文字|リンクの長さ|省略|一部/, record);
         else assert.deepEqual(current.dialogs, [], '1000 Japanese or supplementary characters are shared completely');
+        await page.locator('#share-paper-line').click();
         const [lineUrl] = await page.evaluate(() => window.__paperE2EBoundary.opens.at(-1));
         assert.ok(lineUrl.length < 7500, 'Actual nested LINE request stays below 7500 characters');
         const url = new URL(new URL(lineUrl).searchParams.get('url')), decoded = sharedDraft(url);
-        assert.equal(url.searchParams.has('draft64'), true, 'Long Unicode draft uses compact compatible encoding');
+        assert.equal(url.search, ''); assert.equal(sharedParams(url).has('draft64'), true, 'Long Unicode draft uses compact compatible encoding');
         assert.equal(await page.locator('#paper-draft-textarea').inputValue(), value, 'Sharing never truncates the editor');
         if (truncated) { assert.ok(graphemes(decoded).length > 0 && graphemes(decoded).length < 1000); assert.equal(decoded, graphemes(value).slice(0, graphemes(decoded).length).join('')); }
         else assert.equal(decoded, value);
@@ -893,7 +911,7 @@ async function productionSuite() {
         record.method = 'Fresh context per viewport; normal HTTPS URL initial/reload; real fonts and service workers; read-only local DOM/style/response hashing; ordinary non-saving paper selection and dialog; no route, init script, clock or storage fixture';
     }, { native: true, beforeReady: true, url: url.href }, viewport);
     const synthetic = 'あ'.repeat(1000), shareUrl = new URL(url.href);
-    shareUrl.searchParams.set('type', 'genko400'); shareUrl.searchParams.set('draft64', Buffer.from(synthetic).toString('base64url'));
+    shareUrl.hash = new URLSearchParams({ type: 'genko400', draft64: Buffer.from(synthetic).toString('base64url') }).toString();
     await runCase('production-compact-japanese1000-actual-navigation', async (page, record, current) => {
         const before = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).map(key => [key, localStorage.getItem(key)])));
         await ready(current, shareUrl.href);

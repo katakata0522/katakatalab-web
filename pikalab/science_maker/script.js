@@ -36,7 +36,7 @@
 
             const shareDescription = document.querySelector('#share-modal .p-6 > p');
             if (shareDescription) {
-                shareDescription.textContent = '共有リンクに含まれるのは、テーマ・きっかけ・予想・材料・方法などの計画部分です。研究後の「結果・考察」は、この端末の研究メモとして保存されます。';
+                shareDescription.textContent = 'リンクを知っている人は、研究計画を開けます。名前は下の項目を選んだときだけ入ります。「結果・考察」はこの端末に保存されます。';
             }
         }
 

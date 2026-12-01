@@ -421,6 +421,19 @@ function createBookReportApp() {
                 this.initShareModal();
                 this.syncPrintElements();
                 this.listenStorageChanges();
+                window.addEventListener('hashchange', () => {
+                    if (!window.location.hash.startsWith('#data=')) return;
+                    this.collectData();
+                    if (this.loadFromUrlParams()) {
+                        this.cancelNavigation();
+                        this.closeGachaModal();
+                        const shareModal = getElement('share-modal');
+                        if (shareModal?.open) shareModal.close();
+                        this.restoreStep();
+                        this.applyGenreUI();
+                        this.syncPrintElements();
+                    }
+                });
                 document.addEventListener('book-report:thinking-map-updated', () => this.updateMeter());
                 document.addEventListener('book-report:gacha-dismiss', event => this.closeGachaModal(event.detail?.focusTarget));
                 window.addEventListener('beforeprint', () => this.preparePrint());
@@ -519,7 +532,8 @@ function createBookReportApp() {
             loadFromUrlParams() {
                 try {
                     const url = new URL(window.location.href);
-                    const dataParam = url.searchParams.get('data');
+                    // New links keep the draft in the fragment. Printed legacy QR codes use the query.
+                    const dataParam = url.hash.startsWith('#data=') ? url.hash.slice('#data='.length) : url.searchParams.get('data');
                     if (!dataParam) return false;
                     const decoded = this.deserializePlanData(dataParam);
                     const normalized = normalizeFormData(decoded);
@@ -537,13 +551,20 @@ function createBookReportApp() {
                     this.pendingImportData = dataParam;
                     const saved = this.persistState();
                     this.updateSlotTitles();
-                    if (decoded.showResults === true) {
-                        const wizard = getElement(SELECTORS.WIZARD_FORM);
-                        const progress = getElement(SELECTORS.PROGRESS_CONTAINER);
-                        if (wizard) wizard.style.display = 'none';
-                        if (progress) progress.style.display = 'none';
-                        getElement(SELECTORS.RESULT_SECTION)?.classList.remove('hidden');
+                    const showResults = decoded.showResults === true;
+                    const wizard = getElement(SELECTORS.WIZARD_FORM);
+                    const progress = getElement(SELECTORS.PROGRESS_CONTAINER);
+                    if (wizard) {
+                        wizard.style.display = showResults ? 'none' : 'block';
+                        wizard.style.opacity = '1';
+                    }
+                    if (progress) progress.style.display = showResults ? 'none' : 'block';
+                    const result = getElement(SELECTORS.RESULT_SECTION);
+                    if (showResults) {
+                        result?.classList.remove('hidden');
                         this.populateResults();
+                    } else {
+                        result?.classList.add('hidden');
                     }
                     if (saved) this.showToast('共有された感想文データを読み込みました');
                     return true;
@@ -558,7 +579,9 @@ function createBookReportApp() {
                 if (!this.pendingImportData) return;
                 try {
                     const url = new URL(window.location.href);
-                    if (url.searchParams.get('data') === this.pendingImportData) {
+                    const matchesFragment = url.hash === `#data=${this.pendingImportData}`;
+                    if (matchesFragment || (!url.hash.startsWith('#data=') && url.searchParams.get('data') === this.pendingImportData)) {
+                        if (matchesFragment) url.hash = '';
                         url.searchParams.delete('data');
                         if (typeof history !== 'undefined' && history.replaceState) history.replaceState(history.state, '', url.href);
                     }
@@ -598,11 +621,10 @@ function createBookReportApp() {
                     };
                     const base64Data = this.serializePlanData(shareState);
                     
-                    const params = new URLSearchParams();
-                    if (base64Data) {
-                        params.set('data', base64Data);
-                    }
-                    const shareUrl = `${window.location.protocol}//${window.location.host}${window.location.pathname}?${params.toString()}`;
+                    const url = new URL(window.location.href);
+                    url.search = '';
+                    url.hash = base64Data ? `data=${base64Data}` : '';
+                    const shareUrl = url.href;
 
                     if (shareLinkInput) {
                         shareLinkInput.value = shareUrl;
@@ -1688,7 +1710,7 @@ ${contentText}`;
 
                 if (platform === 'line') {
                     const url = `https://line.me/R/msg/text/?${encodeURIComponent(shareText)}`;
-                    window.open(url, '_blank');
+                    window.open(url, '_blank', 'noopener,noreferrer');
                 } else if (platform === 'email') {
                     navigator.clipboard.writeText(shareText).then(() => {
                         this.showToast('構成案をコピーしました！メール本文に貼り付けてね 📨');

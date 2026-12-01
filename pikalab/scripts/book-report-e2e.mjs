@@ -27,7 +27,11 @@ const form = (overrides = {}) => ({ genre: 'story', title: '  星を読む本�
 const stored = (data = form(), step = 1, extra = {}) => JSON.stringify({ formData: data, currentStep: step, savedAt: '2026-01-02T12:00:00.000Z', ...extra });
 const seeds = (data = form(), step = 4, slot = 1) => ({ [ACTIVE]: String(slot), [PREFIX + slot]: stored(data, step) });
 const shareURL = (base, data) => { const url = new URL(base); url.searchParams.set('data', Buffer.from(JSON.stringify(data), 'utf8').toString('base64url')); return url.href; };
-const decodeShare = value => JSON.parse(Buffer.from(new URL(value).searchParams.get('data'), 'base64url').toString('utf8'));
+const decodeShare = value => {
+    const url = new URL(value);
+    assert.equal(url.search, '', 'Shared manuscript is absent from the HTTP request target');
+    return JSON.parse(Buffer.from(new URLSearchParams(url.hash.slice(1)).get('data'), 'base64url').toString('utf8'));
+};
 const savedRaw = (page, slot = 1) => page.evaluate(key => localStorage.getItem(key), PREFIX + slot);
 const saved = async (page, slot = 1) => JSON.parse(await savedRaw(page, slot));
 let browser, candidateUrl, baselineUrl;

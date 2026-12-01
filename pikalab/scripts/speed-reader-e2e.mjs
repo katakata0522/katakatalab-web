@@ -419,22 +419,39 @@ function readLibraryPreviews(page, replacements = null) {
     })), replacements);
 }
 
+// 旧版と共通のボタン・本文・グリッドを同じ条件で測る。新しい書誌表示は各画面幅の実操作で別途確認する。
+async function snapshotOriginalShelfLayout(page) {
+    const restore = await page.evaluateHandle(() => {
+        const controls = Array.from(document.querySelectorAll('.lib-card'), card => {
+            const form = card.querySelector('.book-form');
+            form?.remove();
+            const book = card.closest('.book-with-source');
+            if (book) book.replaceWith(card);
+            return () => {
+                if (book) { card.replaceWith(book); book.prepend(card); }
+                if (form) card.appendChild(form);
+            };
+        });
+        return () => controls.forEach(restoreCard => restoreCard());
+    });
+    try { return await layoutSnapshot(page); }
+    finally { await restore.evaluate(restoreCards => restoreCards()); await restore.dispose(); }
+}
+
 async function layoutSuite() {
     for (const viewport of VIEWPORTS) {
         await runCase(`layout-${viewport.width}x${viewport.height}`, async (page, record) => {
             const baseline = baselineUrl ? await createCase(viewport) : null;
             try {
                 if (baseline) await ready(baseline, baselineUrl);
-                const maihimeText = await page.evaluate(() => libraries.maihime.text);
-                const libraryPreviews = await (baseline?.page ?? page).evaluate(maihimeText => {
+                const libraryPreviews = await page.evaluate(() => {
                     const segmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' });
                     return Object.fromEntries(Object.entries(libraries).map(([id, { text }]) => {
-                        const excerpt = id === 'maihime' ? maihimeText : text;
-                        const plainText = splitRubyParts(excerpt).map(part => part.ruby ? part.base : part.text).join('');
+                        const plainText = splitRubyParts(text).map(part => part.ruby ? part.base : part.text).join('');
                         const characters = Array.from(segmenter.segment(plainText), entry => entry.segment);
                         return [id, characters.slice(0, 40).join('') + (characters.length > 40 ? '...' : '')];
                     }));
-                }, maihimeText);
+                });
                 assert.deepEqual(await readLibraryPreviews(page), libraryPreviews, '全教材のカードにルビ記法を除いた40文字までの抜粋を表示する');
                 record.baselineComparison = baseline ? 'compared' : 'skipped: SPEED_READER_BASELINE_ROOT is unset';
                 record.states = [];
@@ -447,7 +464,7 @@ async function layoutSuite() {
                         await target.clock.runFor(100);
                     }
                     const label = `${viewport.width}x${viewport.height}-${state}`;
-                    const actual = await layoutSnapshot(page);
+                    const actual = await snapshotOriginalShelfLayout(page);
                     if (viewport.width <= 640) assertMobileControls(actual);
                     const badge = key => actual.nodes.find(node => node.key === key).box;
                     assert.ok(badge('#chunk-badge').x + badge('#chunk-badge').width < badge('#source-badge').x, '速度・語数と教材名が重ならない');
@@ -455,7 +472,7 @@ async function layoutSuite() {
                     if (baseline) {
                         // 基準版の見た目には、今回の抜粋文だけを反映して計測する。
                         const originals = await readLibraryPreviews(baseline.page, libraryPreviews);
-                        try { expected = await layoutSnapshot(baseline.page); }
+                        try { expected = await snapshotOriginalShelfLayout(baseline.page); }
                         finally { await readLibraryPreviews(baseline.page, originals); }
                     }
                     await writeFile(path.join(artifactDir, `${label}-geometry.json`), `${JSON.stringify({ candidate: actual, baseline: expected }, null, 2)}\n`);
@@ -586,6 +603,15 @@ async function reachabilitySuite() {
                     const card = cards.nth(index);
                     const title = await card.locator('h3').textContent();
                     const key = await card.getAttribute('data-param');
+                    const edition = await page.evaluate(id => ({ form: libraries[id].form, source: libraries[id].source }), key);
+                    assert.equal(await card.locator('.book-form').innerText(), edition.form);
+                    if (edition.source) {
+                        const link = card.locator('..').getByRole('link', { name: edition.source.label, exact: true });
+                        assert.equal(await link.getAttribute('href'), edition.source.url);
+                        const cardBox = await card.boundingBox(), linkBox = await link.boundingBox();
+                        assert.ok(linkBox && linkBox.y >= cardBox.y + cardBox.height - 1, '原典リンクは対応するカードのすぐ下にある');
+                        assert.ok(linkBox.x >= cardBox.x && linkBox.x + linkBox.width <= cardBox.x + cardBox.width + 1, '原典リンクが他の列に重ならない');
+                    }
                     await click(card, `library-${key}`);
                     assert.equal(await page.locator('#source-badge').textContent(), title);
                 }
@@ -935,8 +961,11 @@ async function lifecycleSuite() {
 
 async function answerQuiz(page, correct = true, answers = correct ? ['川', '大きなもも', '家に持ち帰る'] : ['山', '大きなおむすび', 'その場で食べる']) {
     for (let index = 0; index < answers.length; index++) {
+        const options = page.locator(RESULT).locator('.grid.gap-2 button');
+        const initialOrder = await options.allTextContents();
         const answer = page.locator(RESULT).getByRole('button', { name: answers[index], exact: true });
         await answer.click();
+        assert.deepEqual(await options.allTextContents(), initialOrder, '解答を押しても同じ問題の選択肢は動かない');
         assert.equal(await answer.isDisabled(), true, '答えの連打を無効にする');
         assert.equal(await page.locator(`${RESULT} [role="status"] button`).count(), 1, '次へを一つだけ作る');
         assert.match(await page.locator(`${RESULT} [role="status"]`).textContent(), correct ? /せいかい/ : /おしい/);
@@ -1053,6 +1082,26 @@ async function completionSuite() {
         assert.equal(attempts[1].title, title);
         assert.equal(attempts[1].score, 3);
     }, { storage: { [COMPREHENSION]: JSON.stringify([oldMaihime]) } });
+
+    for (const [key, title, answers] of [
+        ['tse', 'ツェねずみ', ['金平糖', 'ありの兵隊', '自分の金平糖を投げ出した']],
+        ['gauche', 'セロ弾きのゴーシュ', ['セロ', '畑のトマトを熟す前に取られたから', '大きな三毛猫']]
+    ]) {
+        const previous = { title, wpm: 210, total: 3, score: 1 };
+        await runCase(`library-retelling-${key}`, async page => {
+            await page.locator('#cat-btn-high-elem').click();
+            const card = page.locator(`.lib-card[data-param="${key}"]`);
+            assert.match(await card.innerText(), /場面の再話/);
+            await card.click();
+            await setSpeed(page, 1000);
+            await complete(page);
+            await answerQuiz(page, true, answers);
+            const attempts = await history(page, COMPREHENSION);
+            assert.deepEqual(attempts[0], previous);
+            assert.equal(attempts[1].title, title);
+            assert.equal(attempts[1].score, 3);
+        }, { storage: { [COMPREHENSION]: JSON.stringify([previous]) } });
+    }
 
     await runCase('library-quiz-correct-wrong-repeat-and-cancel', async page => {
         await loadMomotaro(page);
@@ -1230,9 +1279,12 @@ async function storageSuite() {
 
 try {
     await mkdir(artifactDir, { recursive: true });
-    const appVersion = createHash('sha256').update(await readFile(path.join(dist, 'speed_reader/js/app.js'))).digest('hex').slice(0, 16);
     const indexHtml = await readFile(path.join(dist, 'speed_reader/index.html'), 'utf8');
-    assert.ok(indexHtml.includes(`src="./js/app.js?v=${appVersion}"`), '配信HTMLのスクリプトURLは成果物の内容に対応する');
+    for (const filename of ['constants.js', 'app.js', 'comprehension.js']) {
+        const contents = await readFile(path.join(dist, 'speed_reader/js', filename));
+        const version = createHash('sha256').update(contents).digest('hex').slice(0, 16);
+        assert.ok(indexHtml.includes(`src="./js/${filename}?v=${version}"`), `配信HTMLから今回の ${filename} を読み込む`);
+    }
     candidateUrl = await serveDist(dist);
     await writeAssetManifest(dist, 'candidate');
     if (process.env.SPEED_READER_BASELINE_ROOT) {

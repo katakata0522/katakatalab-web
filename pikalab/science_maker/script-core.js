@@ -752,6 +752,11 @@ function clearShareUrlParam() {
     if (typeof window === 'undefined' || typeof window.history?.replaceState !== 'function') return;
     const cleanUrl = new URL(window.location.href);
     cleanUrl.searchParams.delete('q');
+    if (cleanUrl.hash.startsWith('#q=')) {
+        const fragment = new URLSearchParams(cleanUrl.hash.slice(1));
+        fragment.delete('q');
+        cleanUrl.hash = fragment.toString();
+    }
     window.history.replaceState({}, '', `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`);
 }
 
@@ -871,13 +876,22 @@ function initShareImportModal() {
 
 function loadFromUrlParams(search = null) {
     if (typeof window === 'undefined') return false;
-    const effectiveSearch = typeof search === 'string' ? search : window.location.search;
-    const urlParams = new URLSearchParams(effectiveSearch);
-    if (!urlParams.has('q')) return false;
+    const location = window.location;
+    const urlParams = new URLSearchParams(typeof search === 'string' ? search : location.search);
+    if (typeof search !== 'string' && location.hash?.startsWith('#q=')) {
+        for (const value of new URLSearchParams(location.hash.slice(1)).getAll('q')) {
+            urlParams.append('q', value);
+        }
+    }
+    if (!urlParams.has('q')) {
+        if (state.pendingSharedPlan) cancelSharedPlanImport();
+        return false;
+    }
 
-    const data = getPlanShareDataFromSearch(effectiveSearch);
+    const data = getPlanShareDataFromSearch(urlParams.toString());
     if (!data) {
-        clearShareUrlParam();
+        if (state.pendingSharedPlan) cancelSharedPlanImport();
+        else clearShareUrlParam();
         showToast('共有データを読み込めませんでした', 'error');
         return false;
     }
@@ -930,16 +944,16 @@ function initShareModal() {
     const shareCopyBtn = document.getElementById('share-copy-btn');
     const shareLinkInput = document.getElementById('share-link-input');
     const shareQrcode = document.getElementById('share-qrcode');
+    const includeName = document.getElementById('share-include-name');
 
     if (shareBtn && shareModal && shareCloseBtn && shareCopyBtn && shareLinkInput && shareQrcode) {
         let qrCodeInstance = null;
 
-        const openShareModal = () => {
-            if (shareModal.open) return;
-
+        const updateShareLink = () => {
             const planState = getPlanState();
+            if (!includeName?.checked) planState.studentName = '';
             const base64Data = serializePlanData(planState);
-            const shareUrl = window.location.protocol + "//" + window.location.host + window.location.pathname + "?q=" + base64Data;
+            const shareUrl = window.location.origin + window.location.pathname + "#q=" + base64Data;
 
             shareLinkInput.value = shareUrl;
 
@@ -973,10 +987,15 @@ function initShareModal() {
                 }
             }
 
-            openModal(shareModal, shareBtn);
         };
 
-        shareBtn.addEventListener('click', openShareModal);
+        includeName?.addEventListener('change', updateShareLink);
+        shareBtn.addEventListener('click', () => {
+            if (shareModal.open) return;
+            if (includeName) includeName.checked = false;
+            updateShareLink();
+            openModal(shareModal, shareBtn);
+        });
         shareCloseBtn.addEventListener('click', () => closeModal(shareModal));
         shareModal.addEventListener('click', (e) => {
             if (e.target === shareModal) closeModal(shareModal);
@@ -1153,6 +1172,7 @@ function initApp() {
     initShareModal();
     initShareImportModal();
     loadFromUrlParams();
+    window.addEventListener('hashchange', () => loadFromUrlParams());
     syncPrintElements();
     setupStorageEventListener();
 }

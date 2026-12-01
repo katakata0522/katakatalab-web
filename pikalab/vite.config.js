@@ -43,14 +43,12 @@ function pikalabLearningEvolution() {
       }
 
       if (isLabPage(context, 'speed_reader')) {
-        const appVersion = createHash('sha256')
-          .update(fs.readFileSync(path.join(__dirname, 'speed_reader/js/app.js')))
-          .digest('hex').slice(0, 16);
-        const speedScripts = [
-          './js/constants.js',
-          `./js/app.js?v=${appVersion}`,
-          './js/comprehension.js?v=20261003-speed1'
-        ];
+        const speedScripts = ['./js/constants.js', './js/app.js', './js/comprehension.js'].map(source => {
+          const version = createHash('sha256')
+            .update(fs.readFileSync(path.join(__dirname, 'speed_reader', source)))
+            .digest('hex').slice(0, 16);
+          return `${source}?v=${version}`;
+        });
 
         speedScripts.forEach((source) => {
           if (!hasScript(html, source)) {

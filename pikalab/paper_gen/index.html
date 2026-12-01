@@ -235,6 +235,21 @@
 
     <script defer src="script.js"></script>
 
+    <dialog id="paper-share-dialog" aria-labelledby="paper-share-heading" class="no-print m-auto w-full max-w-lg rounded-2xl p-6 shadow-xl">
+        <div class="space-y-3">
+            <h2 id="paper-share-heading" class="text-lg font-bold">家族に共有する</h2>
+            <p id="paper-share-details" class="text-sm"></p>
+            <label for="paper-share-link" class="block text-sm font-bold">共有リンク</label>
+            <input id="paper-share-link" type="text" readonly class="w-full rounded-lg border p-2">
+            <div class="flex flex-wrap gap-2">
+                <button id="copy-paper-link" type="button" class="rounded-lg bg-teal-600 px-4 py-3 font-bold text-white">リンクをコピー</button>
+                <button id="share-paper-line" type="button" class="rounded-lg border px-4 py-3 font-bold">LINEに渡す</button>
+                <button id="close-paper-share" type="button" class="rounded-lg border px-4 py-3">閉じる</button>
+            </div>
+            <p id="paper-share-status" role="status" class="text-sm"></p>
+        </div>
+    </dialog>
+
 <!-- Parents Modal -->
 <dialog id="parents-modal"
     class="p-0 rounded-3xl shadow-2xl open:animate-fade-in w-full max-w-lg m-auto overflow-hidden border-0"
