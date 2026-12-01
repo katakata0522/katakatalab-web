@@ -728,7 +728,11 @@ try {
 
 try {
 { const {verifyWordChanger} = await import('./word-changer-e2e.mjs'); await verifyWordChanger(browser, base); }
-if (!given) { const { verifyRootUpdate } = await import('./pwa-update-e2e.mjs'); await verifyRootUpdate(browser, root); }
+if (!given) {
+  const { verifyRootUpdate, verifyWordChangerUpdate } = await import('./pwa-update-e2e.mjs');
+  await verifyRootUpdate(browser, root);
+  await verifyWordChangerUpdate(browser, root);
+}
 if (process.env.ROOT_BROWSER_SCOPE !== 'home') await verifyToolPages();
 const analyticsPage=await browser.newPage({viewport:{width:390,height:850}});
 await analyticsPage.route('**/*googletagmanager.com/**',route=>route.abort());
