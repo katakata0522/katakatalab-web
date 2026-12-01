@@ -9,7 +9,7 @@
     return;
   }
   const prefix = 'jmn_v2_';
-  const keys = {category:prefix+'mainCategory', sub:prefix+'subTab_', theme:prefix+'theme', history:prefix+'inputHistory', remember:prefix+'rememberInput'};
+  const keys = {category:prefix+'mainCategory', sub:prefix+'subTab_', history:prefix+'inputHistory', remember:prefix+'rememberInput'};
   const read = (key, fallback = null) => {try{return localStorage.getItem(key) ?? fallback;}catch{return fallback;}};
   const write = (key, value) => {try{localStorage.setItem(key,value);return true;}catch{return false;}};
   const methods = new Map(Object.entries(groups).flatMap(([category, list])=>list.map(method=>[method.id,{...method,category}])));
@@ -63,7 +63,23 @@
   for (const [c,list] of Object.entries(groups)) {
     const panel=$(c+'TabsContainer');
     for (const method of list) {
-      const button=document.createElement('button');button.type='button';button.dataset.tabId=method.id;button.textContent=method.label;button.setAttribute('aria-pressed','false');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.tabId = method.id;
+      button.setAttribute('aria-pressed', 'false');
+      const [from, to] = method.label.split('→');
+      if (to) {
+        const source = document.createElement('span');
+        source.className = 'method-source';
+        source.textContent = from;
+        const target = document.createElement('strong');
+        target.className = 'method-target';
+        target.textContent = '→' + to;
+        button.setAttribute('aria-label', method.label);
+        button.append(source, target);
+      } else {
+        button.textContent = method.label;
+      }
       button.addEventListener('click',()=>choose(method.id));panel.append(button);methodButtons.set(method.id,button);
     }
     categoryButtons.get(c).addEventListener('click',()=>chooseCategory(c));
@@ -162,11 +178,9 @@
   });
   $('reuseBtn').addEventListener('click',()=>{if(output){const value=output;replaceInput(value,true);status('結果を入力欄へ移しました。');}});
   $('reverseBtn').addEventListener('click',()=>{const pair=methods.get(methodId)?.pair;if(pair&&output){const value=output;replaceInput(value,true);choose(pair);status('反対方向の変換方法を選びました。');}});
-  const theme=$('theme');
-  function setTheme(value){const next=['auto','light','dark'].includes(value)?value:'auto';theme.value=next;if(next==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=next;}
-  setTheme(read(keys.theme,'auto'));
-  theme.addEventListener('change',()=>{setTheme(theme.value);write(keys.theme,theme.value);});
-  window.addEventListener('storage',event=>{if(event.key===null||event.key===keys.remember||event.key===keys.history)updateHistory();if(event.key===keys.theme||event.key===null)setTheme(read(keys.theme,'auto'));});
+  window.addEventListener('storage', event => {
+    if (event.key === null || event.key === keys.remember || event.key === keys.history) updateHistory();
+  });
   chooseCategory(category);updateInput();updateHistory();$('startupError').hidden=true;$('toolLayout').hidden=false;
   // オフライン対応は他のKatakataLabツールと同じ配信runtimeを利用。更新時は作業中の入力を失わない。
   const workers = navigator.serviceWorker;

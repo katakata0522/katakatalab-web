@@ -52,6 +52,24 @@ export async function verifyWordChanger(browser, base) {
       const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
       const response=await page.goto(base+'/tool-wc-v1/',{waitUntil:'domcontentloaded'});
       assert.ok(response?.ok());await page.locator('#toolLayout').waitFor({state:'visible'});
+      const theme = page.getByRole('combobox', {name: '表示テーマ'});
+      const colorScheme = () => page.locator('html').evaluate(root => getComputedStyle(root).colorScheme);
+      assert.equal(await theme.inputValue(), 'light');
+      assert.equal(await colorScheme(), 'light');
+      if (width === 390) {
+        await theme.selectOption('auto');
+        assert.equal(await colorScheme(), 'dark');
+        await page.emulateMedia({colorScheme: 'light'});
+        assert.equal(await colorScheme(), 'light');
+        await theme.selectOption('dark');
+        await page.reload({waitUntil: 'domcontentloaded'});
+        assert.equal(await theme.inputValue(), 'dark');
+        assert.equal(await colorScheme(), 'dark');
+      }
+      const choices = page.locator('#practicalTabsContainer button');
+      assert.ok(await choices.evaluateAll(buttons => buttons.every(button =>
+        button.scrollWidth <= button.clientWidth && button.getBoundingClientRect().height >= 44
+      )), '変換方法が切れず、指で押せる ' + width);
       const input=page.locator('#inputText'),result=page.locator('#resultText'),convert=page.locator('#convertBtn');
       assert.equal(await page.locator('[data-tab-id]').count(),19);
       await page.locator('[data-tab-id="upper"]').click();
