@@ -1350,4 +1350,23 @@ body {
     }
 }
 
+/* 拡大文字の狭い画面では、操作を次の行に送ってラベルとタッチ領域を保つ。 */
+@media (max-width: 16em) {
+    body .material-symbols-rounded {
+        display: inline-block; width: 1em; overflow: hidden; flex: 0 0 auto;
+    }
+    header [role="tablist"] { min-width: 0; }
+    header [role="tablist"] > button { padding-inline: 6px; }
+    #view-lab, #view-game { padding-inline: 8px; }
+    #view-lab .lab-color-code-bar > div, #view-lab .justify-between,
+    #saved-colors-container, #game-menu h2, #game-menu > div:first-child > .flex { flex-wrap: wrap; }
+    #hex-code { max-width: 100%; overflow-wrap: anywhere; }
+    #view-lab .lab-speech-bubble p { min-width: 0; word-break: normal; overflow-wrap: anywhere; }
+    #recipe-list-container { grid-template-columns: minmax(0, 1fr); }
+    #game-menu > div:first-child { max-width: 100%; }
+    .btn-game-sub { max-width: 100%; }
+    #dressup-modal { padding: 8px; }
+    #dressup-modal > div { min-width: 0; padding: 12px; }
+}
+
 

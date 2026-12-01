@@ -247,7 +247,10 @@ async function initialSuite() {
         const atRest = await skip.boundingBox();
         assert.ok(atRest && atRest.y + atRest.height <= 1);
         await skip.focus();
-        assert.ok((await skip.boundingBox()).y >= 0, 'The keyboard skip link is visible when focused');
+        await page.waitForFunction(() => {
+            const link = document.activeElement;
+            return link?.classList.contains('skip-link') && link.getBoundingClientRect().top >= 0;
+        });
         await page.keyboard.press('Tab');
         await page.locator('[data-action="parents-modal-open"]').click();
         await page.keyboard.press('Escape');
