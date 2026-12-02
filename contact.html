@@ -61,7 +61,7 @@
     <style>
         .contact-container {
             max-width: 800px;
-            margin: 3rem auto;
+            margin: calc(var(--header-height) + 1.5rem) auto 3rem;
             padding: 0 1rem;
             text-align: center;
         }
@@ -82,6 +82,11 @@
             color: var(--c-text);
             margin-bottom: 2rem;
             line-height: 1.8;
+        }
+
+        @media (max-width: 600px) {
+            .contact-desc { text-wrap: balance; }
+            .contact-desc br { display: none; }
         }
 
         .btn-contact {

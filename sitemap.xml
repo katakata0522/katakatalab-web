@@ -7,7 +7,7 @@
 <!-- 2026-08-04: 薄いページは noindex + 本sitemapから除外（AdSense審査向け品質集中） -->
 <url>
   <loc>https://katakatalab.com/</loc>
-  <lastmod>2026-11-30T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-03T00:00:00+00:00</lastmod>
   <priority>1.00</priority>
 </url>
 <url>
@@ -27,7 +27,7 @@
 </url>
 <url>
   <loc>https://katakatalab.com/updates.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-03T00:00:00+00:00</lastmod>
   <priority>0.80</priority>
 </url>
 <url>

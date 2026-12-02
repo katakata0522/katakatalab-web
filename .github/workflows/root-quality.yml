@@ -75,6 +75,7 @@ jobs:
       - name: Build reviewed public root
         run: |
           node scripts/build-project-cards.cjs
+          python3 scripts/sync-recent-updates.py
           git diff --exit-code -- index.html
           node .github/scripts/build-public-root.cjs
           test ! -e public-build/motion-atlas-source
