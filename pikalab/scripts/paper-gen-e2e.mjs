@@ -333,8 +333,13 @@ async function paperEdges(page, record, label) {
             for (let parent = node.parentElement; parent; parent = parent.parentElement) {
                 const cs = getComputedStyle(parent), paper = target.getBoundingClientRect(), box = parent.getBoundingClientRect();
                 if (/^(auto|scroll)$/.test(cs.overflowY) && parent.scrollHeight > parent.clientHeight) {
-                    const delta = end ? paper.bottom - (box.top + parent.clientTop + parent.clientHeight) : paper.top - (box.top + parent.clientTop);
-                    parent.scrollTo({ top: parent.scrollTop + delta, behavior: 'instant' });
+                    if (end && innerWidth < 768 && parent.id === 'main-content') {
+                        // モバイルの最後の紙は、下余白まで本文を実際にスクロールし切って確認する。
+                        parent.scrollTo({ top: parent.scrollHeight, behavior: 'instant' });
+                    } else {
+                        const delta = end ? paper.bottom - (box.top + parent.clientTop + parent.clientHeight) : paper.top - (box.top + parent.clientTop);
+                        parent.scrollTo({ top: parent.scrollTop + delta, behavior: 'instant' });
+                    }
                 }
             }
         }, end);
