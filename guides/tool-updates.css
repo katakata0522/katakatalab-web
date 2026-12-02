@@ -1,0 +1,43 @@
+:root {
+  color-scheme: light dark;
+  --paper: #fffaf2;
+  --surface: #fffefa;
+  --ink: #253630;
+  --quiet: #51605a;
+  --rule: #d8ded5;
+  --accent: #11624e;
+  font: 100%/1.7 system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #171e22; --surface: #20292b; --ink: #f0f2ed; --quiet: #bacbc1; --rule: #45554c; --accent: #9adac1; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+header, main { max-width: 50rem; margin-inline: auto; padding-inline: clamp(1rem, 4vw, 2rem); }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem 1rem; min-height: 4.5rem; padding-block: .5rem; border-bottom: 1px solid var(--rule); }
+.brand { display: inline-flex; align-items: center; gap: .45rem; color: var(--ink); font-size: 1.1rem; font-weight: 750; text-decoration: none; }
+a { color: var(--accent); text-underline-offset: .22em; }
+a:focus-visible, summary:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+main { padding-block: clamp(1.25rem, 4vw, 2.5rem) 3rem; }
+h1, h2, h3 { margin: 0; line-height: 1.4; text-wrap: balance; }
+h1 { font-size: clamp(1.4rem, 4vw, 2rem); margin-bottom: 1rem; }
+.directory details, .tool-record { background: var(--surface); border: 1px solid var(--rule); border-radius: .8rem; padding: clamp(1rem, 4vw, 1.6rem); }
+.directory details { padding-block: .35rem; }
+.directory details + details { margin-top: .6rem; }
+.directory summary { font-weight: 650; }
+.directory ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem,100%),1fr)); gap: .1rem 1rem; padding: 0; margin: .6rem 0 0; }
+.directory a, .back, .tool-link, summary { display: inline-flex; align-items: center; min-height: 44px; }
+.tool-record { display: none; scroll-margin-top: 1rem; }
+.tool-record:target { display: block; }
+.tool-record:target ~ .directory { display: none; }
+.back { font-size: .87rem; }
+.tool-record h2 { margin: .25rem 0 1rem; font-size: clamp(1.4rem, 4vw, 2.1rem); }
+.tool-record ol { list-style: none; padding: 0; margin: 0; }
+details:not([open]) > :is(ol, ul) { display: none; }
+.tool-record li { padding: .9rem 0; border-top: 1px solid var(--rule); }
+time { font-size: .86rem; font-weight: 650; color: var(--quiet); font-variant-numeric: tabular-nums; }
+p { margin: .2rem 0 0; overflow-wrap: anywhere; }
+summary { display: list-item; align-content: center; cursor: pointer; color: var(--accent); }
+.tool-link { margin-top: .6rem; font-weight: 650; }

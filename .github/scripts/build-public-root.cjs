@@ -12,6 +12,8 @@ const ANALYTICS_SCRIPT_TAG = `    <script defer src="${ANALYTICS_SCRIPT_PATH}"><
 
 // ファンサイトはアクセス解析を使わないと案内している。
 const isFanNotePage = relativePath => relativePath.replaceAll('\\', '/').startsWith('higedanfan/');
+// These shared guides are also opened from the tracking-free learning tools.
+const sharedToolNotes = new Set(['guides/tool-updates.html', 'en/tool-updates.html']);
 
 const PUBLIC_ROOT_FILES = Object.freeze([
   '.htaccess', '.user.ini', '404.html', 'about-katakatalab.html', 'ads.txt',
@@ -154,7 +156,7 @@ function ensureAnalyticsCoverage(publicRoot = outputRoot) {
   for (const filePath of htmlFiles) {
     const originalHtml = fs.readFileSync(filePath, 'utf8');
     const relative = path.relative(publicRoot, filePath).replaceAll('\\', '/');
-    if (isEducationPage(relative)) {
+    if (isEducationPage(relative) || sharedToolNotes.has(relative)) {
       const forbidden = findTrackingSignals(originalHtml);
       if (forbidden.length) throw new Error(`教育ページに広告・解析コードが混入しました: ${relative}: ${forbidden.join('、')}`);
       continue;
@@ -209,7 +211,7 @@ function validateAnalyticsCoverage(publicRoot = outputRoot) {
     const relative = path.relative(publicRoot, filePath).replaceAll('\\', '/');
     const loaderCount = (html.match(/<script\b[^>]*\bsrc=["']\/analytics\.js["'][^>]*>/gi) || []).length;
 
-    if (isEducationPage(relative)) {
+    if (isEducationPage(relative) || sharedToolNotes.has(relative)) {
       if (loaderCount !== 0) findings.push(`${relative}: educational page must not load analytics.js`);
       const forbidden = findTrackingSignals(html);
       if (forbidden.length) findings.push(`${relative}: ${forbidden.join('、')}`);
