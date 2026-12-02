@@ -1101,6 +1101,8 @@ async function storageSuite() {
 }
 
 async function layoutSnapshot(page) {
+    // 通常配置を比べるため、直前に押したボタンのホバーを両版で外す。
+    await page.mouse.move(1, 1);
     return page.evaluate(() => {
         const round = value => Math.round(value * 100) / 100;
         const key = node => {
