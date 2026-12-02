@@ -149,6 +149,14 @@ GitHub公式資料:
 
 PublicのRoot・PikaLab検証は`.node-version`のNode.js 24 LTSを使用します。Privateの配信用実行環境も同じLTSへ揃え、元の素材・設定を組み立てたビルドで確認します。ブラウザーは別の契約で、lockと公式コンテナーのPlaywright版を一致させます。
 
+### 公開QAの素材準備で止まったとき
+
+Actionsの失敗した試行を開き、`completion` や `public-pr-gate` の依存先で最初に失敗したステップを読みます。再実行前にrun ID、attempt、コミットSHA、ステップ名を控えると、後で成功した試行からも元の失敗をたどれます。
+
+`prepare.py` は使い捨ての公開ソースcheckoutで実行します。既存のサーバー設定とCI用サンプルの内容が異なる場合は素材取得前に停止します。既存設定を消さず、新しいcheckoutを使ってください。
+
+一時的なHTTP応答、タイムアウト、宣言長に満たない転送は、ツールが接続を閉じて最大5回まで試行し、素材パスと理由を記録します。完了した本文のサイズ・SHA-256が異なる場合は、対象コミットの台帳と公開元を照合します。403では公開範囲を確認し、404では台帳に明示した旧URLだけを照合します。ハッシュの自動採用や素材のGit追加は行いません。
+
 `npm run audit:dependencies`はRootとPikaLabのlockを現在の勧告と照合します。未知の警告は重大度を問わず停止し、通信・解析失敗を合格へ代替しません。
 
 2026年11月5日に確認したdeepmergeのGHSA-gcqx-w48m-w2h4は、npmには残っていますが、[公式CVE記録](https://github.com/CVEProject/cvelistV5/blob/790fe3b1147c6f11580e9b00b18abcf2c7534af4/cves/2026/93xxx/CVE-2026-93753.json)で11月2日に却下されています。確認したnode-resolveの使用箇所も、初期化時の固定設定だけの複製です。

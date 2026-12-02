@@ -1,11 +1,12 @@
 import hashlib
+import io
 import importlib.util
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
 spec = importlib.util.spec_from_file_location('qa_prepare', Path(__file__).with_name('prepare.py'))
@@ -39,6 +40,75 @@ class DependencyReuse(unittest.TestCase):
                         + entry['sha256'] + '.bin')
         entry['fallback_url'] = 'https://katakatalab.com/pikalab/code-studio/index.html'
         return entry
+
+    def test_short_http_transfer_reconnects_but_complete_changed_body_stops(self):
+        entry = self.entry(b'right')
+        for declared, expected_attempts in [(5, 2), (2, 1)]:
+            with self.subTest(declared=declared):
+                # 同じ短い本文でも、HTTPの宣言に満たない場合だけ通信の再試行が必要。
+                def response(body, length):
+                    stream = io.BytesIO(body)
+                    stream.status = 200
+                    stream.length = length
+                    return stream
+
+                first = Mock()
+                first.getresponse.return_value = response(b'ri', declared)
+                second = Mock()
+                second.getresponse.return_value = response(b'right', 5)
+                with patch.object(prepare.connections, 'https', None, create=True), \
+                        patch.object(prepare.http.client, 'HTTPSConnection', side_effect=[first, second]) as opened, \
+                        patch.object(prepare.time, 'sleep'):
+                    if expected_attempts == 2:
+                        prepare.materialize(self.candidate, entry)
+                        self.assertEqual((self.candidate / entry['path']).read_bytes(), b'right')
+                        first.close.assert_called_once()
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'Published dependency changed'):
+                            prepare.materialize(self.baseline, entry)
+                        self.assertFalse((self.baseline / entry['path']).exists())
+                    self.assertEqual(opened.call_count, expected_attempts)
+
+    def test_existing_server_configuration_stops_before_any_materialization(self):
+        entry = self.entry(b'media')
+        manifest = {'files': [entry], 'server_fixtures': [
+            {'path': '.user.ini', 'content': '# synthetic\n'},
+            {'path': '.htaccess', 'content': '# expected fixture\n'}]}
+        self.put(self.baseline, 'qa/published-dependencies.json', json.dumps(manifest).encode())
+        original = b'# local configuration\r\n'
+        config = self.put(self.baseline, '.htaccess', original)
+        with patch.object(sys, 'argv', ['prepare.py', '--root', str(self.baseline)]), \
+                patch.object(prepare, 'published_bytes', return_value=b'media') as fetch:
+            with self.assertRaisesRegex(ValueError, 'existing server configuration.*htaccess'):
+                prepare.main()
+        fetch.assert_not_called()
+        self.assertEqual(config.read_bytes(), original)
+        self.assertFalse((self.baseline / '.user.ini').exists())
+        self.assertFalse((self.baseline / entry['path']).exists())
+
+    def test_matching_server_fixture_can_be_reused_with_windows_line_endings(self):
+        fixture = {'path': '.htaccess', 'content': '# expected fixture\n'}
+        manifest = {'files': [], 'server_fixtures': [fixture]}
+        self.put(self.baseline, 'qa/published-dependencies.json', json.dumps(manifest).encode())
+        existing = b'# CI fixture only. Never deploy this file.\r\n# expected fixture\r\n'
+        target = self.put(self.baseline, '.htaccess', existing)
+        with patch.object(sys, 'argv', ['prepare.py', '--root', str(self.baseline)]):
+            prepare.main()
+        self.assertEqual(target.read_bytes(), existing)
+
+    def test_configuration_created_during_download_is_preserved(self):
+        entry = self.entry(b'media')
+        fixture = {'path': '.htaccess', 'content': '# expected fixture\n'}
+        manifest = {'files': [entry], 'server_fixtures': [fixture]}
+        self.put(self.baseline, 'qa/published-dependencies.json', json.dumps(manifest).encode())
+        def fetch(_entry):
+            self.put(self.baseline, '.htaccess', b'# concurrent writer\n')
+            return b'media'
+        with patch.object(sys, 'argv', ['prepare.py', '--root', str(self.baseline)]), \
+                patch.object(prepare, 'published_bytes', side_effect=fetch):
+            with self.assertRaisesRegex(ValueError, 'existing server configuration'):
+                prepare.main()
+        self.assertEqual((self.baseline / '.htaccess').read_bytes(), b'# concurrent writer\n')
 
     def test_missing_archive_uses_legacy_url_under_the_same_original_contract(self):
         body = b'pinned original HTML'

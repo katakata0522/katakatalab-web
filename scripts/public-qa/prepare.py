@@ -15,6 +15,7 @@ import os
 from pathlib import Path, PurePosixPath
 import random
 import struct
+import sys
 import time
 import threading
 import urllib.parse
@@ -48,7 +49,13 @@ def published_bytes(entry):
             response.read();raise PublishedDependencyNotFound('Published dependency HTTP 404: '+entry['path'])
         if response.status!=200:
             response.read();raise ValueError('Published dependency HTTP '+str(response.status)+': '+entry['path'])
-        return response.read(entry['bytes']+1)
+        # read(上限) は、Content-Length に達する前の EOF でも短い本文を返す。
+        declared_length = response.length
+        limit = entry['bytes'] + 1
+        data = response.read(limit)
+        if declared_length is not None and len(data) < min(declared_length, limit):
+            raise http.client.IncompleteRead(data, declared_length - len(data))
+        return data
     raise ValueError('Too many published dependency redirects')
 
 
@@ -102,6 +109,12 @@ def materialize(root,entry,reuse_root=None):
                     break
                 except (OSError,http.client.HTTPException) as error:
                     if getattr(connections,'https',None):connections.https.close();connections.https=None
+                    # URLや応答本文は出さず、再試行した理由と対象を残す。
+                    reason = type(error).__name__
+                    if str(error).startswith('Temporary published site HTTP '):
+                        reason = str(error)
+                    print(f"Published dependency attempt {attempt+1}/5: {entry['path']} ({reason})",
+                          file=sys.stderr, flush=True)
                     if attempt==4:raise RuntimeError('Published dependency unavailable: '+entry['path']) from error
                     time.sleep(min(20.0, 1.5*(2**attempt)) + random.uniform(0.3, 1.8))
         if len(data)!=entry['bytes'] or hashlib.sha256(data).hexdigest()!=entry['sha256']:
@@ -114,6 +127,16 @@ def selected_entries(entries,area):
     return [entry for entry in entries if area=='all' or entry['path'].startswith('pikalab/')]
 
 
+def matching_server_fixture(target, expected):
+    try:
+        current = target.read_bytes()
+    except FileNotFoundError:
+        return False
+    if current.replace(b'\r\n', b'\n') != expected:
+        raise ValueError(f"Refusing to overwrite existing server configuration: {target.name}. Use a clean CI checkout.")
+    return True
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--root',type=Path,default=Path('.'))
@@ -124,15 +147,26 @@ def main():
     reuse_root=options.reuse_root.resolve() if options.reuse_root else None
     spec=json.loads((root/'qa/published-dependencies.json').read_text(encoding='utf8'))
     entries=selected_entries(spec['files'],options.area)
+    fixtures = []
+    for fixture in selected_entries(spec.get('server_fixtures', []), options.area):
+        target = safe_target(root, fixture['path'])
+        expected = ('# CI fixture only. Never deploy this file.\n' + fixture['content']).encode('utf-8')
+        matching_server_fixture(target, expected)
+        fixtures.append((fixture['path'], expected))
     if reuse_root is None and os.environ.get('CI') == 'true':
         time.sleep(random.uniform(0.0, 6.0))
     with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda entry:materialize(root,entry,reuse_root),entries))
     # Test fixtures contain only already-public response headers; actual Apache
     # routing, directory/auth rules and PHP configuration remain private.
-    for entry in selected_entries(spec.get('server_fixtures',[]),options.area):
-        target=safe_target(root,entry['path'])
+    for name, expected in fixtures:
+        target = safe_target(root, name)
         target.parent.mkdir(parents=True,exist_ok=True)
-        target.write_text('# CI fixture only. Never deploy this file.\n'+entry['content'],encoding='utf8')
+        try:
+            with target.open('xb') as output:
+                output.write(expected)
+        except FileExistsError:
+            if not matching_server_fixture(target, expected):
+                raise
     print(f"Prepared {len(entries)} CI dependencies (area={options.area}); {sum(bool(x.get('ci_fixture')) for x in entries)} explicitly synthetic decorative fixtures. Private release overlay required.")
 
 
