@@ -974,12 +974,16 @@ async function storageSuite() {
         const explanation = panel.getByText(ACCURACY_COPY.current, { exact: true });
         const legacyNote = panel.locator('#legacy-accuracy-note');
         await restore(page);
+        await page.keyboard.type('sa');
         await finish(page);
+        assert.equal(await number(page, '#result-score'), 0, '書きかけの言葉は正解数に加えない');
+        assert.equal(await page.locator('#result-accuracy').textContent(), '100%', '書きかけでも正しい2文字を数える');
         assert.equal(await explanation.isVisible(), true, '正確率の分母と途中入力の扱いを説明する');
         assert.equal(await legacyNote.textContent(), ACCURACY_COPY.legacy);
         assert.equal(await legacyNote.isVisible(), true, '表示中の10件に旧記録がある');
         await page.locator('#home-btn').click();
         await start(page);
+        await completeCurrentWord(page);
         await finish(page);
         assert.equal(await explanation.isVisible(), true);
         assert.equal(await legacyNote.isVisible(), false, '直近10件がすべて新しい計算方法なら旧記録の説明を隠す');
