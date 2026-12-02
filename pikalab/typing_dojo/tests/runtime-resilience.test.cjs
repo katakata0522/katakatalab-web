@@ -376,6 +376,20 @@ test('書きかけの正入力、削除、再入力、まとめて入力した�
     assert.equal(runtime.api.elements.resultMiss.textContent, '2');
 });
 
+test('選択した文字を同じ文字で置き換えても新しい入力として採点する', () => {
+    const runtime = createRuntime();
+    runtime.start('さくら');
+    runtime.input('sa');
+    const field = runtime.api.elements.input;
+    field.setSelectionRange(0, 2);
+    field.dispatchEvent({ type: 'beforeinput', inputType: 'insertText', data: 's' });
+    runtime.input('s');
+    runtime.input('sz');
+    runtime.api.endGame();
+    assert.equal(runtime.api.elements.resultMiss.textContent, '1');
+    assert.equal(runtime.api.elements.resultAccuracy.textContent, '75%');
+});
+
 test('以前の版で保存した途中の単語も復元後に入力単位で採点する', () => {
     const original = createRuntime();
     original.start('みどり');

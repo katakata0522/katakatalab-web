@@ -577,7 +577,7 @@ async function inputSuite() {
         await finish(page);
         assert.equal(await number(page, '#result-score'), 1);
         assert.equal(await number(page, '#result-miss'), 1);
-        assert.equal(await page.locator('#result-accuracy').textContent(), '50%');
+        assert.equal(await page.locator('#result-accuracy').textContent(), '90%', '選択して打ち直した1字を含む正入力9字とミス1字');
         assert.equal(await page.locator('#review-section').isVisible(), true);
         assert.equal(await page.locator('#review-count').textContent(), '1');
     }, withSession({}, { hasTouch: false }));

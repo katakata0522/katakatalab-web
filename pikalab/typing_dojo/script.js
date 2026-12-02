@@ -419,6 +419,7 @@ let elements = {};
 let gameSessionToken = 0;
 let inputIsComposing = false;
 let compositionStartValue = '';
+let replacedSelection = null;
 let gameClockLast = null;
 let gameClockRemainder = 0;
 let settingsResumeGame = false;
@@ -1589,7 +1590,15 @@ function showBonus(message) {
 }
 
 // 差し替えや削除では、編集範囲の外に残った文字をもう一度数えない。
-function countInputEdit(previous, input, acceptedLength) {
+function countInputEdit(previous, input, acceptedLength, selection) {
+    if (selection && selection.value === previous) {
+        const end = input.length - (previous.length - selection.end);
+        if (end >= selection.start && input.startsWith(previous.slice(0, selection.start)) &&
+            input.endsWith(previous.slice(selection.end))) {
+            const correct = Math.max(0, Math.min(end, acceptedLength) - selection.start);
+            return { correct, missed: end - selection.start - correct };
+        }
+    }
     let start = 0;
     while (start < previous.length && start < input.length && previous[start] === input[start]) start++;
     let beforeEnd = previous.length;
@@ -1603,6 +1612,8 @@ function countInputEdit(previous, input, acceptedLength) {
 }
 
 function handleInput(event) {
+    const selection = replacedSelection;
+    replacedSelection = null;
     if (!elements.input || !gameState.isRunning || gameState.isPaused || isPracticeBlocked() || event?.isComposing) return;
     settleGameClock();
     if (gameState.timeLeft <= 0) { endGame(); return; }
@@ -1619,7 +1630,7 @@ function handleInput(event) {
             accepted = accepted.slice(0, -1);
         }
     }
-    const edit = countInputEdit(gameState.acceptedInput, input, accepted.length);
+    const edit = countInputEdit(gameState.acceptedInput, input, accepted.length, selection);
     gameState.acceptedInput = accepted;
     gameState.correctInputChars += edit.correct;
     if (input.length > 0 && !matchingPattern) {
@@ -1862,6 +1873,13 @@ function setupEventListeners() {
     });
 
     // 入力監視
+    elements.input?.addEventListener('beforeinput', event => {
+        const field = elements.input;
+        // 同じ文字を打ち直した場合も、置き換えた範囲なら新しい入力として数える。
+        replacedSelection = !event.isComposing && event.inputType?.startsWith('insert') && field.selectionStart < field.selectionEnd
+            ? { value: field.value, start: field.selectionStart, end: field.selectionEnd }
+            : null;
+    });
     elements.input?.addEventListener('input', handleInput);
     elements.input?.addEventListener('compositionstart', () => {
         compositionStartValue = elements.input.value;
