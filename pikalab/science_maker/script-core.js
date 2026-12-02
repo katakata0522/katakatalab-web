@@ -1067,12 +1067,14 @@ function validateRequiredElements() {
 }
 
 function setupEventListeners() {
-    document.querySelectorAll('input[name="time"]').forEach((input) => {
-        input.addEventListener('change', () => setQuizAnswer('time', input.value));
-    });
-    document.querySelectorAll('input[name="type"]').forEach((input) => {
-        input.addEventListener('change', () => setQuizAnswer('type', input.value));
-    });
+    for (const key of ['time', 'type']) {
+        document.querySelectorAll(`input[name="${key}"]`).forEach((input) => {
+            input.addEventListener('change', () => setQuizAnswer(key, input.value));
+            // 本体の読み込み中に選ばれた回答も、画面に表示された選択のまま引き継ぐ。
+            if (input.checked) state.userAnswers[key] = normalizeQuizAnswer(key, input.value);
+        });
+    }
+    checkQuizComplete();
 
     elements.diagnoseBtn?.addEventListener('click', showResults);
     document.getElementById('back-to-quiz-btn')?.addEventListener('click', () => switchStep('step-quiz'));
@@ -1179,7 +1181,6 @@ function initApp() {
         showToast('前回の計画書を読み込みました', 'success');
     }
 
-    checkQuizComplete();
     setupEventListeners();
     initShareModal();
     initShareImportModal();

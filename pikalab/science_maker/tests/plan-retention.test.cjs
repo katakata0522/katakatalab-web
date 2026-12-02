@@ -86,6 +86,33 @@ function harness() {
     };
 }
 const check = require('node:test');
+check('読み込み中に選んだ期間や分野を診断に引き継ぎ、残りは後から選べる', () => {
+    for (const initialTime of [false, true]) {
+        for (const initialType of [false, true]) {
+            const { ctx } = harness();
+            const time = Object.assign(new El(), { value: '1week', checked: initialTime });
+            const type = Object.assign(new El(), { value: 'observe', checked: initialType });
+            const button = Object.assign(new El(), { disabled: true });
+            ctx.appElements.diagnoseBtn = button;
+            ctx.document.querySelectorAll = selector => ({
+                'input[name="time"]': [time], 'input[name="type"]': [type]
+            })[selector] || [];
+            ctx.setupEventListeners();
+            assert.equal(button.disabled, !(initialTime && initialType));
+            assert.equal(ctx.appState.userAnswers.time, initialTime ? '1week' : null);
+            assert.equal(ctx.appState.userAnswers.type, initialType ? 'observe' : null);
+            if (!initialTime) {
+                time.checked = true;
+                time.fire('change');
+            }
+            if (!initialType) {
+                type.checked = true;
+                type.fire('change');
+            }
+            assert.equal(button.disabled, false);
+        }
+    }
+});
 check('12 condition combinations rank same-category first and return three same-time topics', () => {
     const { ctx, nodes } = harness();
     for (const time of ['1day', '3days', '1week'])

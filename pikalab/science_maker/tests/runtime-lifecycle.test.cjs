@@ -31,27 +31,29 @@ for (const readyState of ['loading', 'interactive', 'complete']) {
     });
 }
 
-test('動的ローダーはdocumentのイベントAPIを変更せず、本体の後に補助を読み込む', () => {
-    const appended = [];
-    const addEventListener = () => {};
-    const document = {
-        currentScript: { src: 'https://example.test/pikalab/science_maker/script.js' },
-        addEventListener,
-        createElement() {
-            const events = new Map();
-            return { addEventListener: (type, fn) => events.set(type, fn), events };
-        },
-        head: { appendChild: script => appended.push(script) }
-    };
-    vm.runInNewContext(loader, { document, URL, console });
-    assert.equal(document.addEventListener, addEventListener);
-    assert.equal(appended.length, 1);
-    assert.equal(appended[0].src, 'https://example.test/pikalab/science_maker/script-core.js');
-    appended[0].events.get('load')();
-    assert.equal(appended.length, 2);
-    assert.equal(appended[1].src, 'https://example.test/pikalab/science_maker/summer-support.js');
-    assert.equal(document.addEventListener, addEventListener);
-});
+for (const version of ['', '?science_rev=abc123']) {
+    test(`動的ローダーは本体と補助に同じ配信版を使う（${version || '版指定なし'}）`, () => {
+        const appended = [];
+        const addEventListener = () => {};
+        const document = {
+            currentScript: { src: 'https://example.test/pikalab/science_maker/script.js' + version },
+            addEventListener,
+            createElement() {
+                const events = new Map();
+                return { addEventListener: (type, fn) => events.set(type, fn), events };
+            },
+            head: { appendChild: script => appended.push(script) }
+        };
+        vm.runInNewContext(loader, { document, URL, console });
+        assert.equal(document.addEventListener, addEventListener);
+        assert.equal(appended.length, 1);
+        assert.equal(appended[0].src, 'https://example.test/pikalab/science_maker/script-core.js' + version);
+        appended[0].events.get('load')();
+        assert.equal(appended.length, 2);
+        assert.equal(appended[1].src, 'https://example.test/pikalab/science_maker/summer-support.js' + version);
+        assert.equal(document.addEventListener, addEventListener);
+    });
+}
 
 test('テーマ変更による印刷同期の繰り返しで保存リスナーが重複しない', () => {
     const nodes = new Map();

@@ -20,6 +20,36 @@ function hasScript(html, source) {
   return html.includes(`src="${source}"`) || html.includes(`src='${source}'`);
 }
 
+function contentVersionedScript(directory, source, parameter = 'v', dependencies = []) {
+  const hash = createHash('sha256').update(fs.readFileSync(path.join(__dirname, directory, source)));
+  for (const dependency of dependencies) {
+    hash.update('\0').update(fs.readFileSync(path.join(__dirname, directory, dependency)));
+  }
+  return `${source}?${parameter}=${hash.digest('hex').slice(0, 16)}`;
+}
+
+const lessonScripts = {
+  'kotowaza_quiz/index.html': ['../data/idioms.js', 'script.js'],
+  'fraction_lab/index.html': ['script.js'],
+  'manabi_land/index.html': ['script.js'],
+  'eduplay/zukan.html': ['common.js'],
+  'science_maker/index.html': ['topics.js', 'script.js'],
+};
+
+function versionLessonScripts(html, context) {
+  const [directory, page] = normalizeHtmlPath(context).split('/').slice(-2);
+  const sources = lessonScripts[`${directory}/${page}`];
+  if (!sources) return html;
+  // タグを追加せず、辞書・ローダー・出題処理の元の読み込み順を保つ。
+  return html.replace(/(<script\b[^>]*?\bsrc=)(["'])([^"'?#]+)(?:\?[^"']*)?\2/gi,
+    (tag, attribute, quote, source) => {
+      if (!sources.includes(source)) return tag;
+      const science = directory === 'science_maker';
+      const children = science && source === 'script.js' ? ['script-core.js', 'summer-support.js'] : [];
+      return attribute + quote + contentVersionedScript(directory, source, science ? 'science_rev' : 'v', children) + quote;
+    });
+}
+
 function pikalabLearningEvolution() {
   return {
     name: 'pikalab-learning-evolution',
@@ -34,6 +64,8 @@ function pikalabLearningEvolution() {
       });
       const tags = [];
 
+      html = versionLessonScripts(html, context);
+
       if (isLabPage(context, 'fraction_lab') && !hasScript(html, './concept-evolution.js')) {
         tags.push({
           tag: 'script',
@@ -43,12 +75,8 @@ function pikalabLearningEvolution() {
       }
 
       if (isLabPage(context, 'speed_reader')) {
-        const speedScripts = ['./js/constants.js', './js/app.js', './js/comprehension.js'].map(source => {
-          const version = createHash('sha256')
-            .update(fs.readFileSync(path.join(__dirname, 'speed_reader', source)))
-            .digest('hex').slice(0, 16);
-          return `${source}?v=${version}`;
-        });
+        const speedScripts = ['./js/constants.js', './js/app.js', './js/comprehension.js']
+          .map(source => contentVersionedScript('speed_reader', source));
 
         speedScripts.forEach((source) => {
           if (!hasScript(html, source)) {
@@ -134,6 +162,8 @@ export default defineConfig({
         clientsClaim: true,
         // 複数ページ構成なので、各ラボへの遷移をトップHTMLへ置き換えない
         navigateFallback: null,
+        // 自由研究の版付きURLでも、親SWが事前保存した同じ版をオフラインで使う。
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^science_rev$/],
         // 外部フォントはブラウザーのstyle-src・font-srcとHTTPキャッシュに任せる。
         // Workerのfetchは本番のconnect-src 'self'により外部へ接続できない。
         runtimeCaching: [
