@@ -478,7 +478,7 @@ function installEnvironment(options) {
     }
 }
 async function createCase(viewport = VIEWPORTS[1], options = {}) {
-    const context = await browser.newContext({ viewport, hasTouch: true, colorScheme: 'light',
+    const context = await browser.newContext({ viewport, hasTouch: options.hasTouch ?? true, colorScheme: 'light',
         reducedMotion: 'reduce', locale: 'ja-JP', timezoneId: 'UTC', serviceWorkers: options.nativeEnvironment ? 'allow' : 'block' });
     if (!options.nativeEnvironment) {
         await context.addInitScript(installEnvironment, options);
@@ -587,8 +587,8 @@ async function answer(page, mode, correct = true, { advance = true } = {}) {
             assert.equal(choices.some(choice => choice !== item.meaning && equivalentMeanings.includes(choice)), false, 'No independently audited equivalent meaning is offered as a wrong answer');
         }
         const index = choices.findIndex(choice => correct ? choice === item.meaning : choice !== item.meaning);
-        // 前問で残ったカーソルを外してから、次の選択肢の中央に移動する。
-        await page.mouse.move(1, 1);
+        // 古い比較用ビルドは、前問のカーソルが枠に残るとホバーで枠自体が動く。
+        if (baselineUrl && page.url().startsWith(baselineUrl)) await page.mouse.move(1, 1);
         await page.locator('.choice-btn').nth(index).click();
     } else {
         await page.locator('#fillin-input').fill(correct ? FILLIN[item.hiragana].answer : 'まちがいです');
@@ -720,6 +720,32 @@ async function settingsSuite() {
 }
 
 async function inputSuite() {
+    await runCase('meaning-choice-bottom-edge-stays-clickable', async page => {
+        await page.locator('.btn-mode[data-mode="meaning"]').press('Enter');
+        await assertScreen(page, 'game');
+        const item = await currentItem(page, 'meaning');
+        const choice = page.getByRole('button', { name: item.meaning, exact: true });
+        await choice.scrollIntoViewIfNeeded();
+        const point = await choice.evaluate(button => {
+            const bounds = button.getBoundingClientRect();
+            return { x: bounds.left + bounds.width / 2, y: bounds.bottom - 1 };
+        });
+        await page.mouse.move(point.x, point.y);
+        // ホバーでボタン自身が移動すると、下端の同じ座標がボタンの内外を行き来する。
+        const staysInside = await choice.evaluate(async (button, { x, y }) => {
+            for (let frame = 0; frame < 24; frame++) {
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                if (!button.contains(document.elementFromPoint(x, y))) return false;
+            }
+            return true;
+        }, point);
+        assert.ok(staysInside, 'The bottom edge remains a hit target while the pointer is stationary');
+        await page.mouse.down();
+        await page.mouse.up();
+        assert.equal(await number(page, '#correct-count'), 1);
+        assert.equal(await number(page, '#wrong-count'), 0);
+    }, { nativeEnvironment: true, hasTouch: false });
+
     await runCase('meaning-shortcuts-guard-composition-repeat-and-modifiers', async page => {
         await start(page);
         for (const key of ['1', '2', '3', '4']) {
