@@ -432,6 +432,14 @@ async function snapshotOriginalShelfLayout(page) {
                 if (form) card.appendChild(form);
             };
         });
+        // Measure the previous control layout. The actual guide row is compared at each viewport below.
+        const notes = document.querySelector('#parents-modal a[href="/guides/tool-updates.html#pika-reader"]');
+        if (notes) {
+            const row = notes.parentElement, close = notes.nextElementSibling, classes = row.className;
+            notes.remove();
+            row.classList.remove('flex', 'items-center', 'gap-3');
+            controls.push(() => { row.className = classes; row.insertBefore(notes, close); });
+        }
         return () => controls.forEach(restoreCard => restoreCard());
     });
     try { return await layoutSnapshot(page); }
@@ -476,6 +484,19 @@ async function layoutSuite() {
                         await target.clock.runFor(100);
                     }
                     const label = `${viewport.width}x${viewport.height}-${state}`;
+                    if (state === 'parents') {
+                        const modal = page.locator('#parents-modal');
+                        const notes = modal.getByRole('link', { name: '更新履歴（新しいタブで開く）', exact: true });
+                        assert.equal(await notes.getAttribute('href'), '/guides/tool-updates.html#pika-reader');
+                        assert.equal(await notes.getAttribute('target'), '_blank');
+                        const link = await notes.boundingBox();
+                        const close = await modal.locator('[data-action="close-modal"]').last().boundingBox();
+                        assert.ok(link && close && link.x + link.width <= close.x && Math.abs(link.y + link.height / 2 - close.y - close.height / 2) <= 2, `${label}: 更新履歴と閉じるボタンが同じ行に収まる`);
+                        if (baseline) {
+                            const before = await baseline.page.locator('#parents-modal').boundingBox(), after = await modal.boundingBox();
+                            for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(before[key] - after[key]) <= 1.5, `${label}: 案内の${key}を維持する`);
+                        }
+                    }
                     const actual = await snapshotOriginalShelfLayout(page);
                     if (viewport.width <= 640) assertMobileControls(actual);
                     const badge = key => actual.nodes.find(node => node.key === key).box;

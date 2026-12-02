@@ -63,6 +63,7 @@ test('原本と既存URLを保って配信グラフを版付きURLへ出力し�
             if (name !== 'index.html') assert.ok(fs.readFileSync(path.join(root, name)).equals(original), name);
         }
         const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+        assert.match(html, /id="help-modal"[\s\S]*?href="\/guides\/tool-updates\.html#code-studio" target="_blank"/);
         assert.ok(html.includes(`./${result.directory}/${path.basename(result.mainModule)}`));
         const originalIndex = revision.originals.get('index.html');
         const originalHash = crypto.createHash('sha256').update(originalIndex).digest('hex');

@@ -290,6 +290,12 @@ function checkMobileHeader(metrics) {
 }
 function initialComparison(candidate, baseline) {
     const actual = comparableMetrics(candidate), expected = comparableMetrics(baseline), exceptions = [];
+    const parents = expected.anchors.find(anchor => anchor.key === '#parents-modal');
+    if (!parents.text.endsWith(' 更新履歴 閉じる')) {
+        assert.ok(parents.text.endsWith(' 閉じる'), 'The existing close control ends the parent guide');
+        exceptions.push({ selector: '#parents-modal', field: 'text', before: ' 閉じる', after: ' 更新履歴 閉じる', reason: 'The release notes link is directly before the original close control' });
+        parents.text = parents.text.replace(/ 閉じる$/, ' 更新履歴 閉じる');
+    }
     const drawerAnchor = expected.anchors.find(anchor => anchor.key === '#sound-drawer');
     if (drawerAnchor?.text?.includes('しゅみれーしょん')) {
         exceptions.push({ selector: '#sound-drawer', field: 'text', before: 'しゅみれーしょん', after: 'シミュレーション', reason: 'Approved spelling correction in the rain description only' });
@@ -606,6 +612,10 @@ async function keyboardAndDrawerSuite() {
         await page.locator('#btn-main-action').press('Space'); assert.equal(await icon(page), 'play_arrow');
         await page.locator('[data-action="parents-modal-open"]').press('Space');
         assert.equal(await page.locator('#parents-modal').evaluate(node => node.open), true);
+        const notes = page.getByRole('link', { name: '更新履歴（新しいタブで開く）', exact: true });
+        assert.equal(await notes.isVisible(), true);
+        assert.equal(await notes.getAttribute('href'), '/guides/tool-updates.html#pika-focus');
+        assert.equal(await notes.getAttribute('target'), '_blank');
         await page.locator('#parents-modal h2').click(); await page.keyboard.press('Space');
         assert.equal(await icon(page), 'play_arrow', 'Space on noninteractive modal content cannot start background timer');
         await page.keyboard.press('Escape');

@@ -59,6 +59,9 @@ function fixHtmlControls(source) {
         html = html.replace(pattern, (_, opening, closing) => `${opening.slice(0, -1)} aria-label="閉じる">${CLOSE_ICON}${closing}`);
     }
     html = replaceOnce(html, '>⚙ KatakataLab <span', `>${GEAR_ICON} KatakataLab <span`, 'ロゴ');
+    const guide = '<a href="/guides/codestudio-guide.html"';
+    const notes = '<a href="/guides/tool-updates.html#code-studio" target="_blank" rel="noopener" aria-label="更新履歴（新しいタブで開く）" style="display:inline-block;padding:.6em;color:var(--text-main);text-decoration:underline">更新履歴</a>';
+    html = replaceOnce(html, guide, `${notes}\n                ${guide}`, 'ヘルプのガイドリンク');
     html = replaceOnce(html, '<section class="preview-pane">', '<section class="preview-pane"><button id="mobile-open-preview" type="button"><span data-i18n="title_preview">👀 プレビュー</span></button>', 'プレビュー入口');
     return replaceOnce(html, '</head>', `${TOOLBAR_STYLE}\n</head>`, 'head');
 }
