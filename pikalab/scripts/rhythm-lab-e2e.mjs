@@ -84,6 +84,16 @@ try {
     assert.equal(await page.locator(cellSelector).count(), 80, '5楽器×16ステップの80 native buttonセルが生成される');
     assert.equal(await page.locator(`${cellSelector}[role]`).count(), 0, 'native buttonへ冗長なbutton roleを付けない');
 
+    const enlarged = await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    for (const selector of ['#play-btn', '#tempo-slider', '#tempo-input', '#volume-slider', '#share-btn', '#clear-beats-btn']) {
+        const box = await page.locator(selector).boundingBox();
+        assert.ok(box && box.width >= 32 && box.x >= 0 && box.x + box.width <= 390, selector + 'を文字200%でも画面内で操作できる');
+    }
+    await page.locator('#share-btn').click();
+    assert.equal(await page.locator('#share-modal').isVisible(), true);
+    await page.locator('#share-close-btn').click();
+    await enlarged.evaluate(style => style.remove());
+
     for (const id of ['help-modal', 'share-modal', 'parents-modal']) {
         assert.equal(await page.locator('#' + id).evaluate(node => node.parentElement === document.body), true, id + 'は独立した画面としてbody直下に配置する');
     }

@@ -240,6 +240,28 @@ async function assertForm(page, expected) {
 async function readBookStorage(page) { return page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(key => key.startsWith('bookReport')).sort().map(key => [key, localStorage.getItem(key)]))); }
 
 async function initialSuite() {
+    await runCase('large-text-phone-parent-guide-and-entry', async (page) => {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+        const skip = page.getByRole('link', { name: 'メインコンテンツへスキップ' });
+        const atRest = await skip.boundingBox();
+        assert.ok(atRest && atRest.y + atRest.height <= 1);
+        await skip.focus();
+        await page.waitForFunction(() => {
+            const link = document.activeElement;
+            return link?.classList.contains('skip-link') && link.getBoundingClientRect().top >= 0;
+        });
+        await page.keyboard.press('Tab');
+        await page.locator('[data-action="parents-modal-open"]').click();
+        await page.keyboard.press('Escape');
+        await page.locator('#book-title').fill('青い舟');
+        await page.locator('[data-next-step="1"]').click();
+        await page.locator('label:has(input[value="interest"])').click();
+        await page.locator('#motivation-detail').click();
+        await page.keyboard.insertText('海が好きだから。');
+        assert.equal(await page.locator('#motivation-detail').inputValue(), '海が好きだから。');
+    }, {}, { width: 320, height: 568 });
+
     for (const viewport of VIEWPORTS) await runCase(`initial-exact-baseline-${viewport.width}`, async (page, record) => {
         await noOverflow(page, record); const afterPNG = await screenshot(page, `initial-${viewport.width}-candidate`), after = await layoutMetrics(page); requireFonts(after);
         let before = null, pixelComparison = null;

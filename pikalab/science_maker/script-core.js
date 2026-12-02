@@ -137,6 +137,7 @@ const Storage = {
         }
     },
     clear() {
+        cancelPendingPlanSave();
         try {
             localStorage.removeItem('scienceMakerData_v1');
         } catch (e) {
@@ -331,6 +332,7 @@ function getPlanState() {
 }
 
 function savePlanState() {
+    cancelPendingPlanSave();
     if (state.selectedTopicId) {
         return Storage.save(getPlanState());
     }
@@ -392,15 +394,21 @@ const COUNTER_LIMITS = Object.freeze({
     'plan-method': 1000
 });
 
-function debounce(func, delay) {
-    let timeoutId;
-    return (...args) => {
-        clearTimeout(timeoutId);
-        timeoutId = setTimeout(() => func(...args), delay);
-    };
+let pendingPlanSave = null;
+
+function cancelPendingPlanSave() {
+    if (pendingPlanSave !== null) clearTimeout(pendingPlanSave);
+    pendingPlanSave = null;
 }
 
-const debouncedSave = debounce(() => savePlanState(), 500);
+function flushPendingPlanSave() {
+    if (pendingPlanSave !== null) savePlanState();
+}
+
+function schedulePlanSave() {
+    cancelPendingPlanSave();
+    pendingPlanSave = setTimeout(flushPendingPlanSave, 500);
+}
 
 function updateCounterFor(id) {
     if (typeof document === 'undefined') return;
@@ -444,7 +452,7 @@ function syncPrintElements() {
             el.addEventListener('input', () => {
                 printEl.textContent = el.value;
                 updateCounterFor(id);
-                debouncedSave();
+                schedulePlanSave();
             });
         }
     }
@@ -1103,6 +1111,10 @@ function setupEventListeners() {
 function setupStorageEventListener() {
     if (typeof window === 'undefined') return;
     window.addEventListener('storage', (e) => {
+        if (e.newValue === null && (e.key === 'scienceMakerData_v1' || e.key === null)) {
+            cancelPendingPlanSave();
+            return;
+        }
         if (e.key === 'scienceMakerData_v1') {
             try {
                 const data = JSON.parse(e.newValue);
@@ -1173,6 +1185,10 @@ function initApp() {
     initShareImportModal();
     loadFromUrlParams();
     window.addEventListener('hashchange', () => loadFromUrlParams());
+    window.addEventListener('pagehide', flushPendingPlanSave);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') flushPendingPlanSave();
+    });
     syncPrintElements();
     setupStorageEventListener();
 }

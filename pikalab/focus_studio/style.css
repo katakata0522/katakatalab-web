@@ -386,3 +386,21 @@ summary:focus-visible {
 @media (max-width: 374px) {
     .focus-brand .focus-brand-icon { display: none; }
 }
+
+/* 利用者の標準文字サイズに合わせ、タイトルと操作に必要な行を確保する。 */
+@media screen and (max-width: 19.99em),
+       screen and (max-width: 767px) and (max-height: 13em) {
+    header.focus-header { display: flex; flex-direction: column; align-items: stretch; }
+    .focus-header .focus-brand { order: 0; }
+    .focus-header .focus-toolbar { justify-content: flex-start; flex-wrap: wrap; }
+    .focus-header .focus-toolbar button { width: max(44px, 1.75rem); height: max(44px, 1.75rem); }
+    .focus-header h1 { overflow-wrap: normal; }
+    .focus-timer { width: 100%; }
+    .focus-timer > .timer-face { display: grid; place-items: center; width: 18rem; max-width: 100%; height: auto; aspect-ratio: 1; }
+    .timer-face > svg, .timer-face > div { grid-area: 1 / 1; }
+    .timer-face > div { position: relative; padding-block: 0.3rem; }
+    #timer-display { font-size: min(3.75rem, 17vw); margin-bottom: 0.25rem; }
+    #timer-label { font-size: min(1.25rem, 7vw); }
+    #btn-main-action, #restart-btn { width: max(44px, 1.75rem); height: max(44px, 1.75rem); }
+    #next-break-display { position: static; margin-top: 0.25rem; }
+}

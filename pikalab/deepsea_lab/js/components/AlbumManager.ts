@@ -34,6 +34,7 @@ export class AlbumManager {
     private solvedQuizIds: Set<string>;
     private currentItem: DeepSeaItem | null = null;
     private modalOpeners = new Map<HTMLElement, HTMLElement | null>();
+    private detailAlbumCard: HTMLElement | null = null;
     private blockedElements = new Map<HTMLElement, boolean>();
     private scrollOverflow: { x: string; y: string; xPriority: string; yPriority: string } | null = null;
     private completionTimer: ReturnType<typeof setTimeout> | null = null;
@@ -123,7 +124,8 @@ export class AlbumManager {
             
             items.forEach(item => {
                 const isCaptured = this.has(item.id);
-                const div = document.createElement('div');
+                const div = document.createElement(isCaptured ? 'button' : 'div');
+                if (isCaptured) div.setAttribute('type', 'button');
                 div.className = `p-3 rounded-xl border flex flex-col items-center justify-center text-center gap-2 transition-all ${
                     isCaptured
                         ? 'bg-indigo-900/30 border-indigo-500/50 hover:bg-indigo-800/50 cursor-pointer'
@@ -132,8 +134,9 @@ export class AlbumManager {
                 
                 div.innerHTML = `
                     <div class="relative w-16 h-16 md:w-20 md:h-20 rounded-full overflow-hidden border-2 ${isCaptured ? 'border-indigo-400' : 'border-slate-700'} bg-black">
-                        <img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.title)}" class="w-full h-full object-cover ${isCaptured ? '' : 'opacity-30 blur-sm'}">
-                        ${!isCaptured ? '<div class="absolute inset-0 flex items-center justify-center text-white font-black text-2xl">?</div>' : ''}
+                        ${isCaptured
+                            ? `<img src="${escapeHTML(item.image)}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover">`
+                            : '<span class="album-undiscovered" aria-hidden="true">?</span>'}
                     </div>
                     <div class="text-xs md:text-sm font-bold text-white leading-tight h-8 flex items-center justify-center w-full">
                         ${isCaptured ? escapeHTML(item.title) : '未発見'}
@@ -146,6 +149,7 @@ export class AlbumManager {
                 if (isCaptured) {
                     div.addEventListener('click', () => {
                         this.closeModal(this.albumModal);
+                        this.detailAlbumCard = div;
                         this.showFact(item.id, false);
                     });
                 }
@@ -189,10 +193,10 @@ export class AlbumManager {
         this.showFact(id, isNew);
     }
 
-    private parseSizeToMeters(sizeStr: string): number {
+    private parseSizeToMeters(sizeStr: string): number | null {
         // "10-15cm", "2.5-3.8m", "約50m" などの文字列から最大の数値をメートルで抽出
         const matches = sizeStr.match(NUMBER_MATCH_REGEX);
-        if (!matches) return 0.5; // default
+        if (!matches) return null;
         let maxVal = Math.max(...matches.map(Number));
         if (sizeStr.includes('cm')) {
             maxVal = maxVal / 100;
@@ -341,39 +345,30 @@ export class AlbumManager {
         if (!scaleContainer) {
             scaleContainer = document.createElement('div');
             scaleContainer.id = 'sea-scale-container';
-            scaleContainer.className = 'mt-4 p-4 bg-black/40 rounded-xl flex flex-col items-center justify-end h-32 relative overflow-hidden border border-indigo-900/50';
+            scaleContainer.className = 'mt-4 p-4 bg-black/40 rounded-xl flex flex-col border border-indigo-900/50';
             if (factEl && factEl.parentNode) {
                 factEl.parentNode.insertBefore(scaleContainer, factEl.nextSibling);
             }
         }
         
-        if (item.is_artifact) {
+        const sizeInMeters = this.parseSizeToMeters(item.sizeRange);
+        if (item.is_artifact || sizeInMeters === null) {
             scaleContainer.style.display = 'none';
         } else {
             scaleContainer.style.display = 'flex';
-            const sizeInMeters = this.parseSizeToMeters(item.sizeRange);
             const humanSize = CONFIG.DIVER_HEIGHT;
             
             const maxDimension = Math.max(sizeInMeters, humanSize);
             const scaleFactor = 100 / maxDimension;
             
-            const humanHeightPct = Math.max(10, Math.min(90, humanSize * scaleFactor));
-            const creatureHeightPct = Math.max(10, Math.min(90, sizeInMeters * scaleFactor));
+            const humanWidth = humanSize * scaleFactor;
+            const creatureWidth = sizeInMeters * scaleFactor;
             
             scaleContainer.innerHTML = `
-                <div class="absolute top-1 left-2 text-[10px] text-indigo-300/70 font-bold tracking-widest">SIZE COMPARISON</div>
-                <div class="flex items-end justify-center gap-2 md:gap-8 w-full h-full pb-2">
-                    <div class="flex flex-col items-center justify-end shrink-0" style="height: 100%;">
-                        <div class="w-6 md:w-8 bg-blue-400/80 rounded-t-full mb-1 shrink-0" style="height: ${humanHeightPct}%; min-height: 20px;" title="ダイバー (約1.7m)"></div>
-                        <div class="text-[clamp(8px,2vw,10px)] text-blue-200 whitespace-nowrap">ダイバー</div>
-                    </div>
-                    <div class="flex flex-col items-center justify-end shrink-0" style="height: 100%; max-width: 70%;">
-                        <div class="relative flex items-end justify-center shrink-0 w-full" style="height: ${creatureHeightPct}%; min-height: 20px;">
-                            <img src="${escapeHTML(item.image)}" class="max-h-full max-w-full object-contain filter brightness-0 drop-shadow-[0_0_2px_rgba(255,255,255,0.3)]" alt="${escapeHTML(item.title)}">
-                        </div>
-                        <div class="text-[clamp(8px,2vw,10px)] text-indigo-200 mt-1 whitespace-nowrap overflow-hidden text-ellipsis w-full text-center">${escapeHTML(item.sizeRange)}</div>
-                    </div>
-                </div>
+                <h4>長さをくらべよう</h4>
+                <div class="scale-row"><span>ダイバー 約${humanSize}m</span><div class="scale-track"><i style="width:${humanWidth}%"></i></div></div>
+                <div class="scale-row"><span>${escapeHTML(item.title)}　${escapeHTML(item.sizeRange)}</span><div class="scale-track"><i style="width:${creatureWidth}%"></i></div></div>
+                ${/[〜～–-]/.test(item.sizeRange) ? '<p>長さに幅があるときは、大きいほうを線で示しているよ。</p>' : ''}
             `;
         }
         
@@ -427,7 +422,7 @@ export class AlbumManager {
         this.scrollOverflow = null;
     }
 
-    private openModal(modalElement: HTMLElement | null): void {
+    private openModal(modalElement: HTMLElement | null, initialFocus?: HTMLElement): void {
         if (!modalElement || !modalElement.classList.contains('hidden')) return;
         this.modalOpeners.set(modalElement, document.activeElement as HTMLElement | null);
         modalElement.classList.remove('hidden');
@@ -438,7 +433,7 @@ export class AlbumManager {
             if (modalElement.classList.contains('hidden')) return;
             const openModals = this.getOpenModals();
             if (openModals[openModals.length - 1] !== modalElement) return;
-            modalElement.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus();
+            (initialFocus || modalElement.querySelector<HTMLElement>(FOCUSABLE_SELECTOR))?.focus();
         }, 50);
         eventBus.emit('modal_opened', modalElement.id);
     }
@@ -454,6 +449,11 @@ export class AlbumManager {
         this.modalOpeners.delete(modalElement);
         const openModals = this.getOpenModals();
         if (openModals.length === 0 && opener?.isConnected) opener.focus();
+        if (modalElement === this.modal && this.detailAlbumCard) {
+            const card = this.detailAlbumCard;
+            this.detailAlbumCard = null;
+            if (card.isConnected) this.openModal(this.albumModal, card);
+        }
 
         // 認定証は他の詳細や図鑑と重ねない。リセット時には予約も取り消す。
         if (this.isJustCompleted && openModals.length === 0 && this.completionTimer === null) {

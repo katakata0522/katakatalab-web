@@ -360,6 +360,25 @@ async function reachable(page, selector, record, minimum = 0) {
     assert.ok(box.left >= clip.left - 1 && box.right <= clip.right + 1 && box.top >= clip.top - 1 && box.bottom <= clip.bottom + 1 && sample.hit, `${selector}: whole target and pointer center reachable ${JSON.stringify(sample)}`);
 }
 async function initialSuite() {
+    await runCase('large-text-phone-quest-controls', async (page) => {
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+        const skip = page.getByRole('link', { name: 'メインコンテンツへスキップ' });
+        const atRest = await skip.boundingBox();
+        assert.ok(atRest && atRest.y + atRest.height <= 1);
+        const headingFits = await page.locator('header h1').evaluate(node => {
+            const text = node.getBoundingClientRect(), header = node.closest('header').getBoundingClientRect();
+            return text.top >= header.top && text.bottom <= header.bottom;
+        });
+        assert.ok(headingFits, 'The whole title is visible inside the header');
+        await page.locator('#quest-title').click();
+        await page.keyboard.insertText('星の観察');
+        assert.match(await page.locator('#disp-title').innerText(), /星の観察/);
+        await page.locator('#print-with-stamps').check();
+        await page.locator('#share-btn').click();
+        await page.locator('#share-close-btn').click();
+    }, {}, { width: 320, height: 568 });
+
     for (const viewport of VIEWPORTS) await runCase(`baseline-initial-${viewport.width}`, async (page, record, current) => {
         assert.match(await page.locator('#stamp-help').innerText(), /そこまで全部にスタンプがつく/);
         assert.equal(await page.locator('#stamp-grid').getAttribute('aria-describedby'), 'stamp-help');

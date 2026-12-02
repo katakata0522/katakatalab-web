@@ -229,7 +229,10 @@ test('共有計画書: 承認前とキャンセル時は既存画面・保存値
         assert.equal(new URL(page.url()).search, '?view=plan');
         assert.equal(new URL(page.url()).hash, '');
 
-        await page.locator('#share-btn').click();
+        await page.locator('#plan-result').fill('端末に保存する結果');
+        await page.locator('#plan-discussion').fill('端末に保存する考察');
+        await page.getByRole('button', { name: '研究計画のメモを共有' }).click();
+        assert.match(await page.locator('#share-modal').innerText(), /名前は下の項目を選んだときだけ入ります/);
         const sharedPlan = async () => {
             const url = new URL(await page.locator('#share-link-input').inputValue());
             assert.equal(url.search, '');
@@ -238,6 +241,7 @@ test('共有計画書: 承認前とキャンセル時は既存画面・保存値
         };
         assert.equal((await sharedPlan()).studentName, '');
         assert.equal((await sharedPlan()).title, shared.title);
+        assert.doesNotMatch(JSON.stringify(await sharedPlan()), /端末に保存する/);
         await page.locator('#share-include-name').check();
         assert.equal((await sharedPlan()).studentName, shared.studentName);
         await page.locator('#share-modal-close').click();
@@ -251,12 +255,84 @@ test('共有計画書: 承認前とキャンセル時は既存画面・保存値
     });
 });
 
-test('script.js: 共有計画書のプレビュー・取り込み・キャンセルUIを生成する', () => {
-    const script = fs.readFileSync(path.join(projectRoot, 'script.js'), 'utf8');
-    assert.ok(script.includes('share-import-modal'));
-    assert.ok(script.includes('share-import-confirm-btn'));
-    assert.ok(script.includes('share-import-cancel-btn'));
-    assert.ok(script.includes('share-import-preview'));
+test('冒頭・計画の共有範囲・印刷と提出の説明を初期HTMLから読める', async () => {
+    await withBrowserPage(pikalabRoot, async ({ page, baseUrl }) => {
+        await page.route('**/*.js', route => route.abort());
+        await page.goto(`${baseUrl}/science_maker/`);
+        assert.match(await page.locator('header').innerText(), /時間や興味に合った研究テーマ/);
+        assert.match(await page.locator('#share-btn').textContent(), /計画部分を共有/);
+        assert.match(await page.locator('#share-modal-title').textContent(), /研究計画のメモを共有する/);
+        assert.match(await page.locator('#share-modal').textContent(), /結果・考察」はこの端末に保存/);
+        assert.match(await page.locator('#print-btn').textContent(), /研究メモを印刷/);
+        assert.match(await page.locator('#plan-paper').textContent(), /学校から指定された用紙・形式・書き方を優先/);
+    });
+});
+
+test('入力直後の再読込と離脱から計画を復元し、消去・取込キャンセル後は保存し直さない', async () => {
+    await withBrowserPage(pikalabRoot, async ({ page, baseUrl }) => {
+        const url = baseUrl + '/science_maker/';
+        const savedKey = 'scienceMakerData_v1';
+        const initial = { topicId: '1d_exp_1', createdAt: '2026/10/11', studentName: '',
+            title: '見本の研究', motivation: '', hypothesis: '', materials: '', method: '' };
+        const ready = () => page.waitForFunction(() => document.documentElement.dataset.scienceSummerSupportReady === 'true');
+        await page.goto(url + 'style.css');
+        await page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)), [savedKey, initial]);
+        await page.setViewportSize({ width: 320, height: 568 });
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
+        await page.goto(url);
+        await ready();
+        const skip = page.locator('.skip-link');
+        const hidden = await skip.boundingBox();
+        assert.ok(hidden && hidden.y + hidden.height <= 1);
+        await skip.focus();
+        await page.waitForFunction(el => el.getBoundingClientRect().top >= 0, await skip.elementHandle());
+
+        for (const [action, value] of [['reload', 'すぐに再読込'], ['leave', 'すぐに離脱']]) {
+            // 実入力と同じイベントループで実ナビゲーションを始め、通常の500ms自動保存より先に離れる。
+            await page.locator('#plan-motivation').evaluate((input, action) => {
+                input.addEventListener('input', () => {
+                    const typedAt = performance.now();
+                    window.addEventListener('pagehide', () => {
+                        sessionStorage.setItem('science-test-leave-ms', String(performance.now() - typedAt));
+                    }, { once: true });
+                    if (action === 'reload') location.reload();
+                    else location.assign('style.css');
+                }, { once: true });
+            }, action);
+            await Promise.all([
+                page.waitForEvent('framenavigated', frame => frame === page.mainFrame()),
+                page.locator('#plan-motivation').fill(value)
+            ]);
+            await page.waitForLoadState('domcontentloaded');
+            const elapsed = await page.evaluate(() => sessionStorage.getItem('science-test-leave-ms'));
+            assert.ok(elapsed !== null && Number(elapsed) < 500, action + ' before the pending autosave: ' + elapsed);
+            if (action === 'leave') await page.goto(url);
+            await ready();
+            assert.equal(await page.locator('#plan-motivation').inputValue(), value);
+        }
+
+        const peer = await page.context().newPage();
+        await peer.goto(url + 'style.css');
+        await page.evaluate(() => {
+            window.addEventListener('storage', e => {
+                if (e.key === 'scienceMakerData_v1' && e.newValue === null) document.body.dataset.planCleared = 'true';
+            });
+        });
+        await page.locator('#plan-motivation').fill('消去する見本');
+        await peer.evaluate(key => localStorage.removeItem(key), savedKey);
+        await page.waitForFunction(() => document.body.dataset.planCleared === 'true');
+        await page.reload();
+        await ready();
+        assert.equal(await page.evaluate(key => localStorage.getItem(key), savedKey), null);
+
+        const shared = Buffer.from(JSON.stringify(initial), 'utf8').toString('base64url');
+        await page.goto(url + '#q=' + shared);
+        await page.locator('#share-import-cancel-btn').click();
+        await page.reload();
+        await ready();
+        assert.equal(await page.evaluate(key => localStorage.getItem(key), savedKey), null);
+    });
 });
 
 test('index.html: すべてのbuttonにtype=\"button\"が設定されている', () => {

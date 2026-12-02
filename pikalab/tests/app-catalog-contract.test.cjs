@@ -60,16 +60,25 @@ test('カード画像とヒーロー画像が公開素材台帳の原本に対�
     const hero = html.match(/<section\b[^>]*\bid=["']hero-section["'][^>]*>([\s\S]*?)<\/section>/)?.[1];
     const welcome = hero?.match(/<img\b[^>]*\bsrc=["']([^"']+)["']/)?.[1];
     assert.ok(welcome, 'ヒーローの画像がある');
-    const images = [[welcome, 'welcome']];
+    const images = [[welcome, 'welcome', hero.match(/\bsrcset="([^"]+)"/)?.[1]]];
     for (const app of launchableApps(readJsonCatalog())) {
-        if (Object.hasOwn(app, 'thumbnail')) images.push([app.thumbnail, app.url.replace(/\/$/, '')]);
+        if (Object.hasOwn(app, 'thumbnail')) images.push([app.thumbnail, app.url.replace(/\/$/, ''), app.thumbnailSrcset]);
     }
 
-    for (const [url, family] of images) {
+    for (const [url, family, srcset] of images) {
         assert.match(url, /^\.\/portal-art\/[a-z0-9_-]+\.[a-f0-9]{12}\.webp$/);
         const asset = assets.get('pikalab/public/' + url.slice(2));
         assert.ok(asset, url + ' の原本が台帳にある');
         assert.equal(url, './portal-art/' + family + '.' + asset.sha256.slice(0, 12) + '.webp');
+        const candidates = srcset.split(',').map(candidate => candidate.trim().split(/\s+/));
+        assert.equal(candidates.at(-1)[0], url);
+        assert.deepEqual(candidates.map(([, width]) => width), ['384w', '768w', asset.ci_fixture.width + 'w']);
+        for (const [candidate, width] of candidates) {
+            const variant = assets.get('pikalab/public/' + candidate.slice(2));
+            assert.ok(variant, candidate);
+            assert.equal(variant.ci_fixture.width + 'w', width);
+            assert.ok(candidate.endsWith('.' + variant.sha256.slice(0, 12) + '.webp'));
+        }
     }
 });
 

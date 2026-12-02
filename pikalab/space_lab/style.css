@@ -430,6 +430,17 @@ main > header button { pointer-events: auto; }
     #space-header h1 > span:first-child { display: none; }
 }
 
+@media (max-width: 16em) {
+    #space-header { gap: 4px; padding: 6px; }
+    #space-header > a, #space-header button {
+        min-width: 44px; min-height: 44px; padding: 4px;
+    }
+    #space-header > div:last-child { gap: 2px; }
+    #space-header svg, #space-header button .material-symbols-rounded {
+        width: 32px; height: 32px; font-size: 28px;
+    }
+}
+
 /* 長いロック説明を中央から溢れさせず、本文とタブを別々にスクロールできるようにする。 */
 #secret-content-area { min-width: 0; }
 #secret-content-area > div.h-full { height: auto; min-height: 100%; flex-shrink: 0; }

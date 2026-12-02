@@ -45,6 +45,25 @@
         rel="stylesheet">
 
     <link rel="stylesheet" href="style.css?v=20260722a">
+    <style>
+        #login-modal .modal-content {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+        @media (max-height: 42rem) {
+            #login-modal .modal-content {
+                max-height: 100%;
+                transform: none;
+                transition-property: background-color, border-color, color;
+            }
+        }
+        @media (max-width: 23em) {
+            #main-interface > header > div {
+                flex-wrap: wrap;
+                padding-inline: .5rem;
+            }
+        }
+    </style>
 
   <meta name="twitter:title" content="PikaLab | 遊びながら学べる子ども向けデジタル研究室">
   <meta name="twitter:description" content="PikaLab（ピカラボ）は、遊びながら学べる子ども向けのデジタル研究室です。プログラミングや音楽、漢字、瞬読、算数などのWebアプリと、読書感想文や自由研究を支えるツールを掲載しています。">
@@ -98,25 +117,25 @@
                     <div class="flex justify-between gap-2" id="avatar-selector">
                         <button type="button"
                             class="avatar-option flex-1 bg-blue-50 hover:bg-blue-100 border-2 border-transparent hover:border-blue-300 rounded-xl p-2 transition group bg-indigo-100 border-indigo-400"
-                            data-avatar="face">
+                            data-avatar="face" aria-label="子どもの顔" aria-pressed="true">
                             <span
                                 class="material-symbols-rounded text-3xl text-blue-500 group-hover:scale-110 transition">face</span>
                         </button>
                         <button type="button"
                             class="avatar-option flex-1 bg-pink-50 hover:bg-pink-100 border-2 border-transparent hover:border-pink-300 rounded-xl p-2 transition group"
-                            data-avatar="sentiment_satisfied">
+                            data-avatar="sentiment_satisfied" aria-label="にっこり顔" aria-pressed="false">
                             <span
                                 class="material-symbols-rounded text-3xl text-pink-500 group-hover:scale-110 transition">sentiment_satisfied</span>
                         </button>
                         <button type="button"
                             class="avatar-option flex-1 bg-green-50 hover:bg-green-100 border-2 border-transparent hover:border-green-300 rounded-xl p-2 transition group"
-                            data-avatar="psychology">
+                            data-avatar="psychology" aria-label="考える人" aria-pressed="false">
                             <span
                                 class="material-symbols-rounded text-3xl text-green-500 group-hover:scale-110 transition">psychology</span>
                         </button>
                         <button type="button"
                             class="avatar-option flex-1 bg-yellow-50 hover:bg-yellow-100 border-2 border-transparent hover:border-yellow-300 rounded-xl p-2 transition group"
-                            data-avatar="robot_2">
+                            data-avatar="robot_2" aria-label="ロボット" aria-pressed="false">
                             <span
                                 class="material-symbols-rounded text-3xl text-yellow-500 group-hover:scale-110 transition">robot_2</span>
                         </button>
@@ -323,6 +342,8 @@
                         </div>
                         <div class="flex-1 min-w-0 w-full">
                             <img class="block w-full h-auto rounded-2xl" src="./portal-art/welcome.15ed79f1ad4c.webp"
+                                srcset="./portal-art/welcome-384.c475e1b18453.webp 384w, ./portal-art/welcome-768.8671368d3bb3.webp 768w, ./portal-art/welcome.15ed79f1ad4c.webp 1024w"
+                                sizes="(min-width: 72rem) 31.25rem, (min-width: 48rem) calc(50vw - 4.75rem), calc(100vw - 5rem)"
                                 width="1024" height="576" fetchpriority="high"
                                 alt="虹色のアーチの前で、ロボットたちが研究室に迎えてくれるよ">
                         </div>

@@ -5,8 +5,6 @@
 (function initScienceSummerSupport() {
     'use strict';
 
-    if (typeof document === 'undefined') return;
-
     const SUPPORT_FLAG = 'scienceSummerSupportReady';
     const REFLECTION_STORAGE_KEY = 'scienceMakerReflection_v2';
     const PREFERENCE_STORAGE_KEY = 'scienceMakerPreference_v1';
@@ -151,49 +149,6 @@
                 return !requiresAdult(topic);
             default:
                 return true;
-        }
-    }
-
-    function updateStaticCopy() {
-        const header = document.querySelector('#main-content')?.previousElementSibling;
-        const heroDescription = header?.querySelector('p.text-lg');
-        if (heroDescription) {
-            heroDescription.innerHTML = '使える時間や興味、安全条件に合う研究テーマ候補を見つけて、<br class="hidden sm:inline">予想・方法・結果・考察を<span class="text-science-700 bg-science-100 px-1 rounded">自分の研究メモ</span>に整理しよう！';
-        }
-
-        const printButton = document.getElementById('print-btn');
-        if (printButton) {
-            printButton.setAttribute('aria-label', '研究メモを印刷');
-            printButton.innerHTML = '<span class="material-symbols-outlined mr-1 text-lg" aria-hidden="true">print</span> 研究メモを印刷';
-        }
-
-        const template = document.getElementById('result-card-template');
-        const actionLabel = template?.content?.querySelector('.text-science-600.font-bold.text-sm');
-        if (actionLabel) {
-            actionLabel.innerHTML = '研究メモを作る <span class="material-symbols-outlined text-lg ml-1" aria-hidden="true">arrow_forward</span>';
-        }
-
-        const helper = document.getElementById('results-container')?.nextElementSibling;
-        if (helper && helper.textContent.includes('計画書')) {
-            helper.textContent = '👆 気になるテーマを選ぶと、予想や方法を書ける「研究メモ」が開くよ！';
-        }
-
-        const planPaper = document.getElementById('plan-paper');
-        if (planPaper) {
-            const planTitle = planPaper.querySelector('h2');
-            const planSubtitle = planTitle?.nextElementSibling;
-            if (planSubtitle) {
-                planSubtitle.textContent = '研究を進めるための下書き・記録用メモです。';
-            }
-
-            if (!document.getElementById('science-school-rule-note')) {
-                const headerBlock = planTitle?.closest('.border-b-4');
-                const note = document.createElement('div');
-                note.id = 'science-school-rule-note';
-                note.className = 'mb-7 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-bold leading-relaxed text-amber-800 print:border-gray-300 print:bg-white print:text-gray-700';
-                note.innerHTML = '📝 これは研究を整理するためのメモです。<strong>提出するときは、学校から指定された用紙・形式・書き方を優先</strong>してください。';
-                headerBlock?.insertAdjacentElement('afterend', note);
-            }
         }
     }
 
@@ -442,12 +397,15 @@
     function init() {
         if (document.documentElement.dataset[SUPPORT_FLAG] === 'true') return;
         document.documentElement.dataset[SUPPORT_FLAG] = 'true';
-        updateStaticCopy();
         setupPreferencePanel();
         createReflectionPanel();
         setupTopicChangeSync();
     }
 
+    if (typeof document === 'undefined') {
+        if (typeof module !== 'undefined' && module.exports) module.exports = { topicMatchesPreference };
+        return;
+    }
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', init, { once: true });
     } else {
