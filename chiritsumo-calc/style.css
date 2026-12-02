@@ -169,6 +169,8 @@ body.dark-mode .bc-other-tool {
 }
 .hero-title {
   font-size: clamp(1.6rem, 4.5vw, 2.2rem);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   font-weight: 850;
   letter-spacing: -0.02em;
   margin-bottom: 0.75rem;
@@ -293,6 +295,8 @@ body.dark-mode .bc-other-tool {
 }
 .expense-name {
   font-size: 0.95rem;
+  text-wrap: balance;
+  line-break: strict;
   font-weight: 750;
   color: var(--c-text);
   word-break: break-word;

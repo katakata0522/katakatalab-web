@@ -196,6 +196,11 @@ html:not(.dark) .doujin-page .text-emerald-600 { color: #047857; }
   }
 }
 
+.change-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
 .choose-price {
   position: absolute;
   inset: 0;
