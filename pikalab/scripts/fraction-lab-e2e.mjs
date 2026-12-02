@@ -280,8 +280,11 @@ async function compareSuite() {
             assert.match(await text(page, '#cmp-status'), new RegExp(sign === 'equal' ? '同じ大きさ' : sign === 'chevron_right' ? '左の分数' : '右の分数'));
             if (n2 > 0) await assertPinkDiagram(page, '#cmp-svg-2', n2, record);
             assert.equal(Math.sign(n1 * d2 - n2 * d1), sign === 'equal' ? 0 : sign === 'chevron_right' ? 1 : -1);
-            assert.equal(await text(page, '#cmp-val-1'), (n1 / d1).toFixed(2));
-            assert.equal(await text(page, '#cmp-val-2'), (n2 / d2).toFixed(2));
+            for (const [selector, n, d] of [['#cmp-val-1', n1, d1], ['#cmp-val-2', n2, d2]]) {
+                const rounded = (n / d).toFixed(2);
+                const exact = Math.round(Number(rounded) * 100) * d === 100 * n;
+                assert.equal(await text(page, selector), exact ? rounded : '約' + rounded);
+            }
             for (const [selector, expected] of [['#cmp-bar-1', n1 / d1 * 100], ['#cmp-bar-2', n2 / d2 * 100]])
                 assert.ok(Math.abs(await page.locator(selector).evaluate(node => parseFloat(node.style.width)) - expected) < 0.001);
         }

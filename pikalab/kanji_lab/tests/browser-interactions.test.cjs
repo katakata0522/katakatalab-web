@@ -133,7 +133,7 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
         await page.locator('[data-part-toolbar="left"] input').fill(kanji);
         await page.locator('[data-part-toolbar="right"] input').fill(kanji);
         await page.locator('#list-p1').getByRole('button', { name: entry.l, exact: true }).click();
-        await page.locator('#list-p2').getByRole('button', { name: entry.r, exact: true }).click();
+        await page.locator('#list-p2').getByRole('button', { name: entry.r === '日匂' ? '日の下に匂' : entry.r, exact: true }).click();
         assert.ok((await page.locator('#result-char').textContent()).startsWith(kanji));
         assert.equal(await page.locator('#display-left').textContent(), entry.l);
         assert.equal(await page.locator('#display-right').textContent(), entry.r);
@@ -163,7 +163,7 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
         }
         await page.locator('#quiz-choices-left').getByRole('button', { name: left, exact: true }).click();
         assert.equal(await page.locator('#quiz-submit-btn').isDisabled(), true, '片方だけでは採点できない');
-        await page.locator('#quiz-choices-right').getByRole('button', { name: entry.r, exact: true }).click();
+        await page.locator('#quiz-choices-right').getByRole('button', { name: entry.r === '日匂' ? '日の下に匂' : entry.r, exact: true }).click();
         assert.equal(await page.locator('#quiz-submit-btn').isDisabled(), false);
         await page.locator('#quiz-submit-btn').click();
         await page.locator('#game-result').waitFor({ state: 'visible' });
@@ -178,8 +178,8 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
         await page.locator('#courses-grid').getByRole('button', { name: new RegExp(courseName) }).click();
         const expectedExposure = courseId === 'all' ? 'full' : 'default';
         assert.equal(await page.evaluate(() => window.KanjiLabExposure.getQuizExposure()), expectedExposure);
-        assert.equal(await page.evaluate(() => window.KanjiLabData.KANJI_ALL.length), 337, '出題プールを絞っても共有カタログは不変');
-        assert.equal(await page.evaluate(() => window.KanjiLabExposure.getPool('all').length), courseId === 'all' ? 337 : 312);
+        assert.equal(await page.evaluate(() => window.KanjiLabData.KANJI_ALL.length), 347, '出題プールを絞っても共有カタログは不変');
+        assert.equal(await page.evaluate(() => window.KanjiLabExposure.getPool('all').length), courseId === 'all' ? 347 : 322);
         const rounds = [];
         for (let index = 1; index <= 10; index++) {
             const counter = (await page.locator('#quiz-num').locator('..').textContent()).replace(/\s+/g, ' ').trim();
@@ -245,8 +245,8 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
                     result.baselineComparison = { status: 'skipped', reason: 'このCI実行では基準ビルドを用意していない' };
                 }
                 result.counts = await page.evaluate(() => window.KanjiLabExposure.getDefaultCounts());
-                assert.equal(result.counts.all, 312);
-                assert.equal(result.counts.full, 337);
+                assert.equal(result.counts.all, 322);
+                assert.equal(result.counts.full, 347);
 
                 await page.locator('#mode-ud').click();
                 const deep = await page.evaluate(() => window.KanjiLabData.KANJI_UD.find(entry => window.KanjiLabRoles.isDeepOnlyPart(window.KanjiLabData.KANJI_UD, 'right', entry.r)));
@@ -365,7 +365,7 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
                 assert.equal(new Set(dailyExpected).size, 5);
                 await page.locator('#start-daily-btn').click();
                 assert.equal(await page.evaluate(() => window.KanjiLabExposure.getQuizExposure()), 'default');
-                assert.equal(await page.evaluate(() => window.KanjiLabData.KANJI_ALL.length), 337);
+                assert.equal(await page.evaluate(() => window.KanjiLabData.KANJI_ALL.length), 347);
                 assert.equal(await page.locator('#quiz-score-container').isVisible(), false);
                 await assertVisible(page.locator('#quiz-time-container-header'));
                 const time = async () => Number(await page.locator('#quiz-current-time').textContent());
@@ -465,7 +465,30 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
         } finally { await context.close(); }
     });
 
-    await t.test('337字の図鑑と25字の深い発見を検索・絞り込みできる', async () => {
+    await t.test('正しい部品・代表読み・たれの位置を合体画面に表示する', async () => {
+        const browserContext = await browser.newContext({ serviceWorkers: 'block' });
+        const page = await browserContext.newPage();
+        try {
+            await ready(page);
+            for (const word of ['組', '借', '昨']) await combine(page, word, 'lr');
+            await combine(page, '指', 'lr');
+            assert.equal(await page.locator('#result-char').textContent(), '指');
+            await combine(page, '諳', 'lr');
+            assert.match(await page.locator('#result-reading').textContent(), /そら（んじる）/);
+            await combine(page, '渇', 'lr');
+            const components = page.locator('#display-right .kanji-stacked-part > span');
+            const day = await components.first().boundingBox();
+            const lower = await components.last().boundingBox();
+            assert.ok(lower.y > day.y && Math.abs(day.x - lower.x) < 1);
+            await combine(page, '屋', 'ud');
+            assert.equal(await page.locator('#vertical-outer-label').textContent(), 'たれ (左上)');
+            assert.equal(await page.locator('#vertical-inner-label').textContent(), 'たれの中');
+        } finally {
+            await browserContext.close();
+        }
+    });
+
+    await t.test('347字の図鑑と25字の深い発見を検索・絞り込みできる', async () => {
         const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', timezoneId: 'UTC' });
         const page = await context.newPage();
         observe(page, report.catalog);
@@ -476,13 +499,13 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
             await ready(page);
             await page.locator('#open-collection-btn').click();
             await waitFocus(page, '#close-collection-btn');
-            assert.equal(await page.locator('#kanji-collection-progress').textContent(), '見つけた 337 / 337');
-            assert.equal(await page.locator('#collection-grid [data-kanji]').count(), 337, '全337字を描画する');
-            assert.equal(await visibleCollectionCount(page), 337);
+            assert.equal(await page.locator('#kanji-collection-progress').textContent(), '見つけた 347 / 347');
+            assert.equal(await page.locator('#collection-grid [data-kanji]').count(), 347, '全347字を描画する');
+            assert.equal(await visibleCollectionCount(page), 347);
             report.catalog.counts = {};
             for (const filter of ['lr', 'ud', 'deep', 'shiny', 'all']) {
                 await page.locator(`[data-collection-filter="${filter}"]`).click();
-                const expected = await page.evaluate(filter => filter === 'lr' ? window.KanjiLabData.KANJI_LR.length : filter === 'ud' ? window.KanjiLabData.KANJI_UD.length : filter === 'deep' ? 25 : filter === 'shiny' ? 1 : 337, filter);
+                const expected = await page.evaluate(filter => filter === 'lr' ? window.KanjiLabData.KANJI_LR.length : filter === 'ud' ? window.KanjiLabData.KANJI_UD.length : filter === 'deep' ? 25 : filter === 'shiny' ? 1 : 347, filter);
                 assert.equal(await visibleCollectionCount(page), expected);
                 assert.equal(await page.locator(`[data-collection-filter="${filter}"]`).getAttribute('aria-pressed'), 'true');
                 report.catalog.counts[filter] = expected;
@@ -502,7 +525,7 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
             assert.equal(await visibleCollectionCount(page), 0);
             await assertVisible(page.locator('#kanji-collection-empty-filter'));
             await page.locator('#kanji-collection-search').fill('');
-            assert.equal(await visibleCollectionCount(page), 337);
+            assert.equal(await visibleCollectionCount(page), 347);
             await page.screenshot({ path: path.join(artifacts, '390-full-catalog.png'), fullPage: true, animations: 'disabled' });
             await escapeModal(page, 'collection-modal', '#open-collection-btn');
             assert.deepEqual(report.catalog.pageErrors, []);

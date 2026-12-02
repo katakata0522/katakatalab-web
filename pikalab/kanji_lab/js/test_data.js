@@ -134,6 +134,13 @@ function checkAuditedStructure() {
         ['LR', '飽', '飠', '包'],
         ['LR', '飼', '飠', '司'],
         ['LR', '餃', '飠', '交'],
+        ['LR', '組', '糸', '且'],
+        ['LR', '借', '亻', '昔'],
+        ['LR', '昨', '日', '乍'],
+        ['LR', '喝', '口', '日匂'],
+        ['LR', '渇', '氵', '日匂'],
+        ['LR', '掲', '扌', '日匂'],
+        ['LR', '謁', '言', '日匂'],
         ['UD', '森', '木', '林'],
         ['UD', '霖', '雨', '林'],
         ['UD', '笨', '竹', '本'],
@@ -265,6 +272,14 @@ function checkDiscoveryPolicy() {
 }
 
 // 単字の読みと送り仮名、意味の対象を辞書と照合した回帰検査。
+for (const entry of data.KANJI_ALL) {
+    const readings = [entry.on, entry.kun].filter(Boolean).flatMap(value => value.split('・'));
+    const inHiragana = value => value.replace(/[（）]/g, '').replace(/[ァ-ヶ]/g,
+        char => String.fromCharCode(char.charCodeAt(0) - 0x60));
+    if (!readings.some(value => inHiragana(value) === entry.y)) {
+        reportError(`${entry.k}: 出題する「${entry.y}」を答えの音訓欄にも表示してください。`);
+    }
+}
 for (const [kanji, key, expected] of [['洞', 'y', 'ほら'], ['志', 'kun', 'こころざし'], ['芯', 'm', '植物の茎などの中心部分']]) {
     if (findKanji(data.KANJI_ALL, kanji)?.[key] !== expected) reportError(`${kanji}: ${key} must be ${expected}`);
 }

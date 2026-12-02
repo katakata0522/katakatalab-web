@@ -16,6 +16,10 @@ const KEYS = {
     highscore: 'typing_dojo_highscore', tutorial: 'typing_dojo_tutorial_seen'
 };
 const NOW = '2026-01-08T12:00:01Z';
+const ACCURACY_COPY = {
+    current: '正確率は、入力したローマ字のうち、正しく打てた文字の割合だよ。書きかけの言葉も数えるよ。',
+    legacy: '以前の記録の正確率は、正解した言葉の数とミスの回数で計算しています。'
+};
 const VIEWPORTS = [
     { width: 320, height: 740 }, { width: 390, height: 844 },
     { width: 667, height: 375 }, { width: 1280, height: 900 }
@@ -270,12 +274,13 @@ async function finish(page) {
     await assertFocused(page, '#retry-btn');
 }
 
-async function layoutSnapshot(page, projectKanaCopy = false) {
+async function layoutSnapshot(page, projectBaselineCopy = false) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.mouse.move(1, 1);
-    return page.evaluate(projectKanaCopy => {
+    return page.evaluate(({ projectBaselineCopy, accuracyCopy }) => {
         const edited = [];
-        if (projectKanaCopy) {
+        const added = [];
+        if (projectBaselineCopy) {
             // 既存の紹介文だけを新しい出題範囲に合わせ、改行を含む期待配置を測る。
             for (const parent of document.querySelectorAll('.subtitle, #tutorial-step-body, #parents-modal p')) {
                 for (const node of parent.childNodes) {
@@ -283,6 +288,21 @@ async function layoutSnapshot(page, projectKanaCopy = false) {
                     edited.push([node, node.data]);
                     node.data = node.data.replace('ひらがなをローマ字で', 'ひらがなやカタカナをローマ字で');
                 }
+            }
+            // 履歴が空の状態から一度プレイした旧版に、追加した説明だけを置いて配置を比較する。
+            const panel = document.querySelector('#result-screen.active .growth-panel');
+            const title = panel?.querySelector(':scope > .growth-title:first-child');
+            const legend = panel?.querySelector(':scope > .growth-legend:last-child');
+            if (title && legend) {
+                const current = document.createElement('p');
+                current.textContent = accuracyCopy.current;
+                const legacy = document.createElement('p');
+                legacy.id = 'legacy-accuracy-note';
+                legacy.textContent = accuracyCopy.legacy;
+                legacy.hidden = true;
+                title.before(current);
+                legend.after(legacy);
+                added.push(current, legacy);
             }
         }
         const round = value => Math.round(value * 100) / 100;
@@ -321,8 +341,9 @@ async function layoutSnapshot(page, projectKanaCopy = false) {
             height: document.documentElement.scrollHeight, text: normalize(document.body.innerText),
             activeElement: document.activeElement?.id || document.activeElement?.tagName, nodes };
         for (const [node, original] of edited) node.data = original;
+        for (const node of added) node.remove();
         return snapshot;
-    }, projectKanaCopy);
+    }, { projectBaselineCopy, accuracyCopy: ACCURACY_COPY });
 }
 
 function contrastRatio(foreground, background) {
@@ -577,7 +598,7 @@ async function inputSuite() {
         await finish(page);
         assert.equal(await number(page, '#result-score'), 1);
         assert.equal(await number(page, '#result-miss'), 1);
-        assert.equal(await page.locator('#result-accuracy').textContent(), '50%');
+        assert.equal(await page.locator('#result-accuracy').textContent(), '90%', '選択して打ち直した1字を含む正入力9字とミス1字');
         assert.equal(await page.locator('#review-section').isVisible(), true);
         assert.equal(await page.locator('#review-count').textContent(), '1');
     }, withSession({}, { hasTouch: false }));
@@ -946,6 +967,28 @@ async function touchSuite() {
 }
 
 async function storageSuite() {
+    const legacyResult = { wpm: 15, accuracy: 50, missRate: 50, score: 1, miss: 1 };
+    const recentResults = Array.from({ length: 8 }, () => ({ ...legacyResult, correctInputChars: 1 }));
+    await runCase('accuracy-explanation-follows-visible-history', async page => {
+        const panel = page.locator('#result-screen .growth-panel');
+        const explanation = panel.getByText(ACCURACY_COPY.current, { exact: true });
+        const legacyNote = panel.locator('#legacy-accuracy-note');
+        await restore(page);
+        await page.keyboard.type('sa');
+        await finish(page);
+        assert.equal(await number(page, '#result-score'), 0, '書きかけの言葉は正解数に加えない');
+        assert.equal(await page.locator('#result-accuracy').textContent(), '100%', '書きかけでも正しい2文字を数える');
+        assert.equal(await explanation.isVisible(), true, '正確率の分母と途中入力の扱いを説明する');
+        assert.equal(await legacyNote.textContent(), ACCURACY_COPY.legacy);
+        assert.equal(await legacyNote.isVisible(), true, '表示中の10件に旧記録がある');
+        await page.locator('#home-btn').click();
+        await start(page);
+        await completeCurrentWord(page);
+        await finish(page);
+        assert.equal(await explanation.isVisible(), true);
+        assert.equal(await legacyNote.isVisible(), false, '直近10件がすべて新しい計算方法なら旧記録の説明を隠す');
+    }, withSession({ timeLeft: 1 }, { storage: { [KEYS.stats]: JSON.stringify({ history: [legacyResult, ...recentResults] }) } }));
+
     const malformed = [
         ['invalid-json', '{broken'], ['null', 'null'], ['array', '[1,2,3]'],
         ['invalid-fields', JSON.stringify({ history: [{ wpm: 'Infinity', accuracy: {}, missRate: -3 }],

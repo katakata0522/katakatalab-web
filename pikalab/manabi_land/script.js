@@ -28,11 +28,15 @@ const APPLE = {n:'りんご', i:'🍎', p:[80,100,120,50]};
 const MANABI_TABS = ['money', 'clock', 'moji'];
 const VALID_COIN_VALUES = new Set([1, 5, 10, 50, 100]);
 const CLOCK_READ_MINUTES = [0, 15, 30, 45];
+function formatClockTime(hour, minute) {
+    if (minute === 0) return `${hour}じ`;
+    return `${hour}じ ${minute}${minute % 10 === 0 ? 'ぷん' : 'ふん'}`;
+}
 const CLOCK_READ_LABELS = (() => {
     const labels = [];
     for (let hour = 1; hour <= 12; hour++) {
         for (const minute of CLOCK_READ_MINUTES) {
-            labels.push(`${hour}じ ${minute === 0 ? '' : minute + 'ふん'}`);
+            labels.push(formatClockTime(hour, minute));
         }
     }
     return labels;
@@ -582,7 +586,7 @@ class ClockGame {
         document.getElementById('clock-question').textContent = "いま なんじ？";
         this.setHands(this.targetHour, this.targetMinute);
         
-        const cor = `${this.targetHour}じ ${this.targetMinute === 0 ? '' : this.targetMinute + 'ふん'}`;
+        const cor = formatClockTime(this.targetHour, this.targetMinute);
         // 候補全体から重複なしで選ぶ。乱数の偏りでもwhileが終わらなくならない。
         const candidates = CLOCK_READ_LABELS.filter(text => text !== cor);
         const list = shuffleChoices([cor, ...shuffleChoices(candidates).slice(0, 3)]);
@@ -614,7 +618,7 @@ class ClockGame {
     initSet() {
         this.targetHour = Math.floor(Math.random() * 12) + 1;
         this.targetMinute = [0, 30][Math.floor(Math.random() * 2)];
-        document.getElementById('clock-question').textContent = `${this.targetHour}じ ${this.targetMinute === 0 ? '' : this.targetMinute + 'ふん'} にして`;
+        document.getElementById('clock-question').textContent = `${formatClockTime(this.targetHour, this.targetMinute)} にして`;
         this.currentHour = Math.floor(Math.random() * 12) + 1;
         this.currentMinute = 0;
         this.setHands(this.currentHour, this.currentMinute);

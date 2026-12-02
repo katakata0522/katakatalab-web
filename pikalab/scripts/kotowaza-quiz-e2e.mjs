@@ -67,7 +67,7 @@ const ITEMS = [
     {"kanji": "身から出た錆", "hiragana": "みからでたさび", "meaning": "自分の悪い行いや不注意が原因で、自分が苦しむこと", "baselineMeaning": "自分の行いの結果", "difficulty": 2, "type": "kotowaza"},
     {"kanji": "焼け石に水", "hiragana": "やけいしにみず", "meaning": "効果がほとんどない", "difficulty": 2, "type": "kotowaza"},
     {"kanji": "渡る世間に鬼はなし", "hiragana": "わたるせけんにおにはなし", "meaning": "世の中には親切な人もいる", "difficulty": 2, "type": "kotowaza"},
-    {"kanji": "井の中の蛙大海を知らず", "hiragana": "いのなかのかわずたいかいをしらず", "meaning": "狭い世界で満足している", "difficulty": 2, "type": "kotowaza"},
+    {"kanji": "井の中の蛙大海を知らず", "hiragana": "いのなかのかわずたいかいをしらず", "meaning": "自分の狭い世界しか知らず、ほかに広い世界があると気づかないこと", "baselineMeaning": "狭い世界で満足している", "difficulty": 2, "type": "kotowaza"},
     {"kanji": "出る杭は打たれる", "hiragana": "でるくいはうたれる", "meaning": "目立つと非難される", "difficulty": 2, "type": "kotowaza"},
     {"kanji": "初心忘るべからず", "hiragana": "しょしんわするべからず", "meaning": "最初の志を忘れるな", "difficulty": 2, "type": "kotowaza"},
     {"kanji": "触らぬ神に祟りなし", "hiragana": "さわらぬかみにたたりなし", "meaning": "関わらなければ問題は起きない", "difficulty": 2, "type": "kotowaza"},
@@ -150,7 +150,7 @@ const ITEMS = [
     {"kanji": "用意周到", "hiragana": "よういしゅうとう", "meaning": "準備が行き届いている", "difficulty": 2, "type": "yojijukugo"},
     {"kanji": "老若男女", "hiragana": "ろうにゃくなんにょ", "meaning": "年齢性別を問わず全ての人", "difficulty": 2, "type": "yojijukugo"},
     {"kanji": "疑心暗鬼", "hiragana": "ぎしんあんき", "meaning": "疑い始めると何でも疑わしく見える", "difficulty": 2, "type": "yojijukugo"},
-    {"kanji": "急転直下", "hiragana": "きゅうてんちょっか", "meaning": "状況が急に変わる", "difficulty": 2, "type": "yojijukugo"},
+    {"kanji": "急転直下", "hiragana": "きゅうてんちょっか", "meaning": "事態が急に動き、解決や結末に向かうこと", "baselineMeaning": "状況が急に変わる", "difficulty": 2, "type": "yojijukugo"},
     {"kanji": "五里霧中", "hiragana": "ごりむちゅう", "meaning": "状況がわからず迷う", "difficulty": 2, "type": "yojijukugo"},
     {"kanji": "自暴自棄", "hiragana": "じぼうじき", "meaning": "やけくそになる", "difficulty": 2, "type": "yojijukugo"},
     {"kanji": "質実剛健", "hiragana": "しつじつごうけん", "meaning": "飾り気がなく誠実で丈夫", "difficulty": 2, "type": "yojijukugo"},
@@ -168,7 +168,7 @@ const ITEMS = [
     {"kanji": "才色兼備", "hiragana": "さいしょくけんび", "meaning": "才能と美しさを兼ね備える", "difficulty": 3, "type": "yojijukugo"},
     {"kanji": "晴耕雨読", "hiragana": "せいこううどく", "meaning": "悠々自適の生活", "difficulty": 3, "type": "yojijukugo"},
     {"kanji": "千載一遇", "hiragana": "せんざいいちぐう", "meaning": "滅多にない良い機会", "difficulty": 3, "type": "yojijukugo"},
-    {"kanji": "朝三暮四", "hiragana": "ちょうさんぼし", "meaning": "目先の利益にとらわれる", "difficulty": 3, "type": "yojijukugo"},
+    {"kanji": "朝三暮四", "hiragana": "ちょうさんぼし", "meaning": "目先の損得にとらわれ、結局は同じだと気づかないこと", "baselineMeaning": "目先の利益にとらわれる", "difficulty": 3, "type": "yojijukugo"},
     {"kanji": "二束三文", "hiragana": "にそくさんもん", "meaning": "非常に安い値段", "difficulty": 3, "type": "yojijukugo"},
     {"kanji": "明鏡止水", "hiragana": "めいきょうしすい", "meaning": "邪念のない澄んだ心", "difficulty": 3, "type": "yojijukugo"},
     {"kanji": "面目躍如", "hiragana": "めんもくやくじょ", "meaning": "評判通りの活躍をする", "difficulty": 3, "type": "yojijukugo"},
@@ -201,7 +201,7 @@ const ITEMS = [
     {"kanji": "同床異夢", "hiragana": "どうしょういむ", "meaning": "同じ立場でも考えが違う", "difficulty": 3, "type": "yojijukugo"}
 ];
 // 別途監査した漢字の区切り・読みをテスト自身の固定期待値にする。
-const EQUIVALENT_GROUPS = [["猿も木から落ちる", "弘法も筆の誤り", "河童の川流れ"], ["一石二鳥", "一挙両得"], ["二兎を追う者は一兎をも得ず", "虻蜂取らず"], ["大同小異", "五十歩百歩"], ["晴耕雨読", "悠悠自適"], ["無我夢中", "一心不乱"], ["馬耳東風", "馬の耳に念仏"], ["五里霧中", "暗中模索"], ["転ばぬ先の杖", "備えあれば憂いなし", "用意周到"], ["空前絶後", "前代未聞"], ["四苦八苦", "七転八倒"], ["危機一髪", "絶体絶命", "一触即発"], ["継続は力なり", "石の上にも三年", "七転び八起き"], ["試行錯誤", "失敗は成功の母", "七転び八起き"], ["十人十色", "同床異夢"], ["以心伝心", "目は口ほどに物を言う"], ["馬の耳に念仏", "焼け石に水"], ["因果応報", "身から出た錆", "情けは人の為ならず"], ["羊頭狗肉", "有名無実"], ["臨機応変", "魚心あれば水心"], ["心機一転", "一念発起"], ["犬も歩けば棒に当たる", "棚から牡丹餅"]];
+const EQUIVALENT_GROUPS = [["勝って兜の緒を締めよ", "油断大敵"], ["猿も木から落ちる", "弘法も筆の誤り", "河童の川流れ"], ["一石二鳥", "一挙両得"], ["二兎を追う者は一兎をも得ず", "虻蜂取らず"], ["大同小異", "五十歩百歩"], ["晴耕雨読", "悠悠自適"], ["無我夢中", "一心不乱"], ["馬耳東風", "馬の耳に念仏"], ["五里霧中", "暗中模索"], ["転ばぬ先の杖", "備えあれば憂いなし", "用意周到"], ["空前絶後", "前代未聞"], ["四苦八苦", "七転八倒"], ["危機一髪", "絶体絶命", "一触即発"], ["継続は力なり", "石の上にも三年", "七転び八起き"], ["試行錯誤", "失敗は成功の母", "七転び八起き"], ["十人十色", "同床異夢"], ["以心伝心", "目は口ほどに物を言う"], ["馬の耳に念仏", "焼け石に水"], ["因果応報", "身から出た錆", "情けは人の為ならず"], ["羊頭狗肉", "有名無実"], ["臨機応変", "魚心あれば水心"], ["心機一転", "一念発起"], ["犬も歩けば棒に当たる", "棚から牡丹餅"]];
 const FILLIN = {
     "いっせきにちょう": {"display": "一石【　　】", "answer": "にちょう"},
     "じゅうにんといろ": {"display": "十人【　　】", "answer": "といろ"},
@@ -637,6 +637,9 @@ async function gameplaySuite() {
                 if (mode === 'fillin') {
                     assert.equal(await text(page, '#question-text'), FILLIN[item.hiragana].display);
                     assert.match(FILLIN[item.hiragana].display, /【　　】/);
+                    if (FILLIN[item.hiragana].display === '意気【　　】') {
+                        assert.ok((await text(page, '#question-label')).includes(item.meaning), '同じ穴でも意味を読めば答えを選べる');
+                    }
                 }
                 coverage.push({ question: item.kanji, display: await text(page, '#question-text'), answer: mode === 'fillin' ? FILLIN[item.hiragana].answer : item.meaning });
                 await answer(page, mode);

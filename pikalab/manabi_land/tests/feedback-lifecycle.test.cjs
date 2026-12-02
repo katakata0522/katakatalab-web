@@ -69,7 +69,7 @@ for (const mode of ['money', 'clock-read', 'clock-set', 'moji']) {
         } else if (mode === 'clock-read') {
             app.clockGame.initRead();
             const { targetHour: h, targetMinute: m } = app.clockGame;
-            const correct = `${h}じ ${m === 0 ? '' : m + 'ふん'}`;
+            const correct = `${h}じ${({ 0: '', 15: ' 15ふん', 30: ' 30ぷん', 45: ' 45ふん' })[m]}`;
             answer = () => document.getElementById('clock-opts').children.find(button => button.textContent === correct).onclick();
         } else if (mode === 'clock-set') {
             app.clockGame.targetHour = app.clockGame.currentHour = 2;

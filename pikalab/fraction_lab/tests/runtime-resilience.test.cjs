@@ -236,12 +236,25 @@ test('エジプト分数のエラー時に前回結果を消し、入力をそ�
     for (const [n, d] of [[4, 4], [1, 0], [0, 4], ['', ''], [1.5, 4], [100, 100], [1, 101]]) {
         setValues(h, { 'egypt-n': 3, 'egypt-d': 4 }); h.get('btn-calc-egypt').click();
         assert.match(h.get('egypt-formula').textContent, /3\/4\s*=\s*1\/2\s*\+\s*1\/4/);
+        assert.match(h.get('egypt-steps').textContent, /1\/2を取ると、残りは1\/4.*1\/4を取ったら、残りは0/);
         setValues(h, { 'egypt-n': n, 'egypt-d': d }); h.get('btn-calc-egypt').click();
         assert.equal(h.get('egypt-n').value, String(n)); assert.equal(h.get('egypt-d').value, String(d));
         assert.equal(h.get('egypt-warning').classList.contains('hidden'), false);
         assert.equal(h.get('egypt-content').classList.contains('hidden'), true);
         assert.notEqual(h.get('egypt-content').style.display, 'flex');
         assert.equal(h.get('egypt-formula').textContent, ''); assert.equal(h.get('egypt-steps').textContent, '');
+    }
+});
+
+test('分数を丸めたときだけ小数と百分率に「約」を付ける', () => {
+    const h = harness();
+    for (const [d, decimal, percent] of [[3, '約0.33', '約33%'], [8, '約0.13', '約13%'], [4, '0.25', '25%']]) {
+        setValues(h, { 'vis-numer': 1, 'vis-denom': d, 'cmp-n1': 1, 'cmp-d1': d });
+        h.get('vis-denom').dispatchEvent(new TestEvent('input'));
+        h.get('cmp-d1').dispatchEvent(new TestEvent('input'));
+        assert.equal(h.get('vis-decimal').textContent, decimal);
+        assert.equal(h.get('vis-percent').textContent, percent);
+        assert.equal(h.get('cmp-val-1').textContent, decimal);
     }
 });
 

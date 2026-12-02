@@ -123,11 +123,18 @@
     <script>
         const categories = [
             { id: 'animals', title: 'どうぶつ', icon: '🦁', color: 'blue', itemIds: ['lion', 'elephant', 'giraffe', 'dog', 'cat', 'rabbit'], anim: 'anim-jump' },
-            { id: 'colors', title: 'いろ', icon: '🎨', color: 'green', itemIds: ['apple', 'circle', 'banana', 'caterpillar', 'butterfly', 'car'], anim: 'anim-pulse' }, 
+            { id: 'colors', title: 'いろ', icon: '🎨', color: 'green', anim: 'anim-pulse', items: [
+                { emoji: '🔴', name: 'あか', desc: 'よく うれた いちごの いろだよ。' },
+                { emoji: '🔵', name: 'あお', desc: 'よく はれた ひの そらの いろだよ。' },
+                { emoji: '🟡', name: 'きいろ', desc: 'たんぽぽの はなの いろだよ。' },
+                { emoji: '🟢', name: 'みどり', desc: 'クローバーの はっぱの いろだよ。' },
+                { emoji: '🟠', name: 'オレンジ', desc: 'みかんの かわの いろだよ。' },
+                { emoji: '🟣', name: 'むらさき', desc: 'なすの かわの いろだよ。' }
+            ] },
             { id: 'vehicles', title: 'のりもの', icon: '🚓', color: 'red', itemIds: ['car', 'fire_engine', 'train', 'bus', 'airplane', 'ship'], anim: 'anim-shake' },
             { id: 'foods', title: 'たべもの', icon: '🍎', color: 'orange', itemIds: ['apple', 'onigiri', 'cake', 'banana', 'strawberry', 'donut'], anim: 'anim-pulse' },
             { id: 'shapes', title: 'かたち', icon: '⭐', color: 'purple', itemIds: ['circle', 'triangle', 'square', 'star', 'heart', 'crescent'], anim: 'anim-spin' },
-            { id: 'bugs', title: 'むし', icon: '🦋', color: 'teal', itemIds: ['butterfly', 'ladybug', 'bee', 'caterpillar', 'ant', 'snail'], anim: 'anim-jump' }
+            { id: 'bugs', title: 'にわの いきもの', icon: '🦋', color: 'teal', itemIds: ['butterfly', 'ladybug', 'bee', 'caterpillar', 'ant', 'snail'], anim: 'anim-jump' }
         ];
 
         let currentCategory = null;
@@ -200,11 +207,15 @@
             }
         }
 
+        function getCategoryItems() {
+            return currentCategory.items || EduData.getItemsByIDs(currentCategory.itemIds);
+        }
+
         function renderGrid() {
             const container = document.getElementById('grid-container');
             container.innerHTML = '';
             
-            const items = EduData.getItemsByIDs(currentCategory.itemIds);
+            const items = getCategoryItems();
             
             items.forEach(item => {
                 const btn = document.createElement('button');
@@ -225,10 +236,10 @@
         }
 
         function startQuiz() {
-            const items = EduData.getItemsByIDs(currentCategory.itemIds);
+            const items = getCategoryItems();
             quizTarget = items[Math.floor(Math.random() * items.length)];
             
-            const isNameQuiz = Math.random() < 0.5;
+            const isNameQuiz = currentCategory.id === 'colors' || Math.random() < 0.5;
             const promptText = isNameQuiz ? `「${quizTarget.name}」は どれかな？` : `「${quizTarget.desc}」は どれかな？`;
 
             document.getElementById('quiz-prompt').classList.remove('hidden');

@@ -211,6 +211,8 @@ export class AlbumManager {
 
         const titleEl = document.getElementById('sea-title');
         const engEl = document.getElementById('sea-eng');
+        const depthLabel = document.getElementById('sea-depth-label');
+        if (depthLabel) depthLabel.textContent = item.depthLabel || '見られる深さ';
         const depthEl = document.getElementById('sea-depth');
         const sizeEl = document.getElementById('sea-size');
         const descEl = document.getElementById('sea-desc');

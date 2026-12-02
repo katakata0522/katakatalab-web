@@ -53,14 +53,37 @@
         return parts.length > 0 ? parts.join('　') : match.y;
     }
 
-    function extractOkurigana(kun) {
-        const matched = kun ? kun.match(/（([^）]+)）/) : null;
-        return matched ? matched[1] : '';
+    function setPartGlyph(element, part) {
+        if (!element) return;
+        // 常用字体「喝」などの右側には、単独で表示できる一字がない。
+        if (part === '日匂') {
+            element.innerHTML = '<span class="kanji-stacked-part" role="img" aria-label="日の下に匂" title="日の下に匂"><span>日</span><span>匂</span></span>';
+        } else {
+            element.textContent = part;
+        }
+    }
+
+    function partName(part) {
+        return part === '日匂' ? '日の下に匂' : part;
+    }
+
+    function answerExplanation(entry) {
+        const notes = {
+            誥: '右の「告」は、書体によって「吿」の形になるよ。',
+            祠: '左のしめすへんは、書体によって「示」の形になるよ。',
+            餃: '左のしょくへんは、書体によって最後の形が変わるよ。',
+            章: '形を見ると「音＋十」とも「立＋早」とも分けられるよ。'
+        };
+        const note = entry.l === '尸' ? '「尸」は上から左へたれる部品で、その内側にもう一つの部品があるよ。'
+            : entry.r === '日匂' ? '今の字では、右は「日」の下に「匂」を置いた形。もとの字の部品「曷」とは下の形がちがうよ。'
+            : notes[entry.k];
+        return note ? entry.m + '　' + note : entry.m;
     }
 
     function renderKanjiWithOkurigana(targetEl, entry, okuriganaSpanClass) {
         if (!targetEl) return false;
-        const okurigana = extractOkurigana(entry.kun);
+        const reading = (entry.kun || '').split('・').find(value => value.replace(/[（）]/g, '') === entry.y);
+        const okurigana = reading?.match(/（([^）]+)）/)?.[1];
         if (okurigana) {
             targetEl.innerHTML = `${entry.k}<span class="${okuriganaSpanClass}">${okurigana}</span>`;
             return true;
@@ -76,7 +99,7 @@
     const COURSES = [
         { id: 'basic', name: '基本コース', desc: '基本のへん・つくり（木・日・言・氵・土・亻・女・口）', parts: ['木', '日', '言', '氵', '土', '亻', '女', '口'], type: 'lr' },
         { id: 'advanced', name: '応用コース', desc: '発展のへん・つくり（魚・金・扌・糸・忄・礻・彳・飠）', parts: ['魚', '金', '扌', '糸', '忄', '礻', '彳', '飠'], type: 'lr' },
-        { id: 'vertical', name: '上下コース', desc: '上下合体の漢字（宀・竹・雨・艹・尸・亡・日）', parts: ['宀', '竹', '雨', '艹', '尸', '亡', '日'], type: 'ud' },
+        { id: 'vertical', name: '上下コース', desc: '上と下、または「たれ」とその中のパーツに分ける漢字', parts: Data.PARTS_L_UD, type: 'ud' },
         { id: 'all', name: '全問コース', desc: 'すべての漢字からランダムに10問出題するよ！', parts: null, type: 'all' }
     ];
 
@@ -1024,8 +1047,8 @@
                 const assistDesc = dom.settingAssistDesc;
                 if (assistDesc) {
                     assistDesc.innerHTML = configFurigana 
-                        ? applyFurigana('合体できる相棒のパーツだけを光らせて教えるよ！') 
-                        : '合体できる相棒のパーツだけを光らせて教えるよ！';
+                        ? applyFurigana('このラボに登録されている組み合わせを光らせるよ。')
+                        : 'このラボに登録されている組み合わせを光らせるよ。';
                 }
                 const furiganaDesc = dom.settingFuriganaDesc;
                 if (furiganaDesc) {
@@ -1057,10 +1080,10 @@
                         : 'text-8xl font-fude text-orange-600 my-2';
                 }
 
-                if (dom.dictDetailPart1) dom.dictDetailPart1.textContent = match.l;
-                if (dom.dictDetailPart2) dom.dictDetailPart2.textContent = match.r;
+                setPartGlyph(dom.dictDetailPart1, match.l);
+                setPartGlyph(dom.dictDetailPart2, match.r);
                 if (dom.dictDetailReading) dom.dictDetailReading.textContent = formatReading(match);
-                if (dom.dictDetailMeaning) dom.dictDetailMeaning.innerHTML = applyFurigana(match.m);
+                if (dom.dictDetailMeaning) dom.dictDetailMeaning.innerHTML = applyFurigana(answerExplanation(match));
 
                 // No. と レア度 (星) の反映
                 const index = catalogIndexByKanji.get(kanji) || 0;
@@ -1163,19 +1186,19 @@
                         parts.className = 'flex flex-col items-center gap-2 transition-all my-4';
                         parts.innerHTML = `
                             <div class="relative flex flex-col items-center justify-center">
-                                <span class="absolute bottom-full mb-1 text-[9px] md:text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap">かんむり (上)</span>
+                                <span class="absolute bottom-full mb-1 text-[9px] md:text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap" id="vertical-outer-label">上・左上のパーツ</span>
                                 <div class="w-24 h-12 md:w-32 md:h-16 border-4 border-dashed border-slate-300 rounded-xl flex items-center justify-center bg-slate-50 text-slate-300 text-3xl md:text-4xl font-fude" id="display-left">?</div>
                             </div>
                             <span class="material-symbols-rounded text-xl md:text-2xl text-orange-300 animate-bounce my-2">add</span>
                             <div class="relative flex flex-col items-center justify-center">
                                 <div class="w-24 h-12 md:w-32 md:h-16 border-4 border-dashed border-slate-300 rounded-xl flex items-center justify-center bg-slate-50 text-slate-300 text-3xl md:text-4xl font-fude" id="display-right">?</div>
-                                <span class="absolute top-full mt-1 text-[9px] md:text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap">あし (下)</span>
+                                <span class="absolute top-full mt-1 text-[9px] md:text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full whitespace-nowrap" id="vertical-inner-label">下・中のパーツ</span>
                             </div>
                         `;
                     }
-                    if (l1) l1.textContent = 'かんむり'; 
+                    if (l1) l1.textContent = '上・左上';
                     if (i1) i1.textContent = 'vertical_align_top';
-                    if (l2) l2.textContent = 'あし'; 
+                    if (l2) l2.textContent = '下・中';
                     if (i2) i2.textContent = 'vertical_align_bottom';
                     if (c1) {
                         const f1 = document.createDocumentFragment();
@@ -1196,7 +1219,7 @@
             createBtn: function (char, side, container) {
                 const btn = document.createElement('button');
                 btn.className = 'bg-white border-b-4 border-slate-200 rounded-xl h-11 md:h-14 text-xl md:text-3xl font-fude hover:bg-orange-50 kanji-part-btn text-slate-700 focus:outline-none';
-                btn.textContent = char;
+                setPartGlyph(btn, char);
                 btn.addEventListener('click', () => App.ui.selectPart(side, char, btn));
                 container.appendChild(btn);
             },
@@ -1211,11 +1234,17 @@
                 const disp = side === 'left'
                     ? (dom.displayLeft || document.getElementById('display-left'))
                     : (dom.displayRight || document.getElementById('display-right'));
-                if (disp) disp.textContent = char;
+                setPartGlyph(disp, char);
                 const clsLR = 'w-24 h-24 md:w-32 md:h-32 border-4 border-solid rounded-3xl flex items-center justify-center bg-white text-6xl md:text-7xl font-fude';
                 const clsUD = 'w-24 h-12 md:w-32 md:h-16 border-4 border-solid rounded-xl flex items-center justify-center bg-white text-3xl md:text-4xl font-fude';
                 if (side === 'left') {
                     selectedL = char;
+                    if (currentLabMode === 'ud') {
+                        const outside = document.getElementById('vertical-outer-label');
+                        const inside = document.getElementById('vertical-inner-label');
+                        if (outside) outside.textContent = char === '尸' ? 'たれ (左上)' : '上のパーツ';
+                        if (inside) inside.textContent = char === '尸' ? 'たれの中' : '下のパーツ';
+                    }
                     if (disp) disp.className = currentLabMode === 'lr' ? `${clsLR} border-blue-200 text-blue-600` : `${clsUD} border-blue-200 text-blue-600`;
                 } else {
                     selectedR = char;
@@ -1367,8 +1396,9 @@
 
                 qL = null; qR = null;
                 const isUD = verticalKanji.has(currentQuiz.k);
-                if (dom.quizLabelLeft) dom.quizLabelLeft.textContent = isUD ? 'かんむり (上)' : 'へん (ひだり)';
-                if (dom.quizLabelRight) dom.quizLabelRight.textContent = isUD ? 'あし (下)' : 'つくり (みぎ)';
+                const tare = currentQuiz.l === '尸';
+                if (dom.quizLabelLeft) dom.quizLabelLeft.textContent = tare ? 'たれ (左上)' : isUD ? '上のパーツ' : 'へん (ひだり)';
+                if (dom.quizLabelRight) dom.quizLabelRight.textContent = tare ? 'たれの中' : isUD ? '下のパーツ' : 'つくり (みぎ)';
 
                 const btn = dom.quizSubmitBtn;
                 if (btn) {
@@ -1392,8 +1422,13 @@
                 }
 
                 const sourcePool = getQuizPool(isUD ? 'ud' : 'lr');
-                const allL = [...new Set(sourcePool.map(d => d.l))];
-                const allR = [...new Set(sourcePool.map(d => d.r))];
+                // 読みと意味から答えるとき、同じ読みの別字を誤答の選択肢で作れないようにする。
+                const allInMode = isUD ? Data.KANJI_UD : Data.KANJI_LR;
+                const sameReading = gameMode === 'combine' ? allInMode.filter(d => d.k !== currentQuiz.k && d.y === currentQuiz.y) : [];
+                const otherRightParts = new Set(sameReading.filter(d => d.r !== currentQuiz.r).map(d => d.r));
+                const otherLeftParts = new Set(sameReading.filter(d => d.r === currentQuiz.r).map(d => d.l));
+                const allL = [...new Set(sourcePool.map(d => d.l))].filter(part => !otherLeftParts.has(part));
+                const allR = [...new Set(sourcePool.map(d => d.r))].filter(part => !otherRightParts.has(part));
                 
                 const choicesL = getSmartChoices(currentQuiz.l, 'left', allL);
                 const choicesR = getSmartChoices(currentQuiz.r, 'right', allR);
@@ -1411,7 +1446,7 @@
                 chars.forEach(c => {
                     const b = document.createElement('button');
                     b.className = 'quiz-choice-btn';
-                    b.textContent = c;
+                    setPartGlyph(b, c);
                     b.addEventListener('click', () => App.ui.selectQuizPart(side, c, b));
                     frag.appendChild(b);
                 });
@@ -1460,11 +1495,11 @@
                 container.className = isUD ? 'flex flex-col items-center gap-2 mt-6' : 'flex justify-center gap-4 mt-8';
 
                 if (sl) {
-                    sl.textContent = qL || '?';
+                    setPartGlyph(sl, qL || '?');
                     sl.className = qL ? `${base} border-solid border-blue-300 bg-blue-50 text-blue-800` : `${base} border-dashed border-slate-300 bg-slate-50 text-slate-300`;
                 }
                 if (sr) {
-                    sr.textContent = qR || '?';
+                    setPartGlyph(sr, qR || '?');
                     sr.className = qR ? `${base} border-solid border-red-300 bg-red-50 text-red-800` : `${base} border-dashed border-slate-300 bg-slate-50 text-slate-300`;
                 }
 
@@ -1732,14 +1767,14 @@
                             } else {
                                 prefix = '✨<b>キラカード解放！</b>✨<br>';
                             }
-                            meaningEl.innerHTML = `${prefix}${applyFurigana(match.m)}`;
+                            meaningEl.innerHTML = `${prefix}${applyFurigana(answerExplanation(match))}`;
                         }
                     } else {
                         if (rb) rb.classList.remove(CLASS_SHINING);
-                        if (meaningEl) meaningEl.innerHTML = applyFurigana(match.m);
+                        if (meaningEl) meaningEl.innerHTML = applyFurigana(answerExplanation(match));
                     }
                     lastMeaningPrefix = prefix;
-                    lastMeaningRaw = match.m;
+                    lastMeaningRaw = answerExplanation(match);
 
                     if (ri) ri.classList.remove('opacity-0');
                     const s = dom.resultSparkle;
@@ -1761,14 +1796,11 @@
                     
                     App.title.checkTitleUnlocks();
                 } else {
-                    Audio.playSound('fail');
                     if (rb) {
                         rb.className = 'w-28 h-28 md:w-32 md:h-32 border-4 border-orange-200 rounded-3xl flex items-center justify-center bg-white shadow-xl transform transition-all';
-                        rb.classList.add('animate-shake');
-                        setTimeout(() => { rb.classList.remove('animate-shake'); }, 500);
                     }
                     if (rc) {
-                        rc.textContent = '×';
+                        rc.textContent = '？';
                         rc.className = 'text-8xl md:text-9xl font-fude text-slate-400';
                     }
 
@@ -1776,9 +1808,9 @@
                     let hintText = '';
                     if (possiblePartnersSet && possiblePartnersSet.size > 0) {
                         const uniquePartners = Array.from(possiblePartnersSet).slice(0, 3);
-                        const listStr = uniquePartners.map(p => `「${p}」`).join(' や ');
+                        const listStr = uniquePartners.map(p => `「${partName(p)}」`).join(' や ');
                         hintText = currentLabMode === 'ud'
-                            ? `ヒント: 上パーツ「${selectedL}」は、下に ${listStr} をあわせると合体できるよ！`
+                            ? `ヒント: 「${selectedL}」の相棒には ${listStr} があるよ。`
                             : `ヒント: 左パーツ「${selectedL}」は、右に ${listStr} をあわせると合体できるよ！`;
                     } else {
                         const possibleLeftsSet = idx.validLByR.get(selectedR);
@@ -1786,15 +1818,15 @@
                             const uniqueLefts = Array.from(possibleLeftsSet).slice(0, 3);
                             const listStr = uniqueLefts.map(p => `「${p}」`).join(' や ');
                             hintText = currentLabMode === 'ud'
-                                ? `ヒント: 下パーツ「${selectedR}」は、上に ${listStr} をあわせると合体できるよ！`
-                                : `ヒント: 右パーツ「${selectedR}」は、左に ${listStr} をあわせると合体できるよ！`;
+                                ? `ヒント: 「${partName(selectedR)}」の相棒には ${listStr} があるよ。`
+                                : `ヒント: 右パーツ「${partName(selectedR)}」は、左に ${listStr} をあわせると合体できるよ！`;
                         } else {
                             hintText = 'このパーツを組み合わせる漢字は登録されていないよ。';
                         }
                     }
 
                     if (readingEl) {
-                        readingEl.textContent = 'がったいならず...';
+                        readingEl.textContent = 'このラボにはまだ登録されていないよ';
                         readingEl.className = 'text-lg font-bold text-slate-400 leading-tight';
                     }
                     
@@ -1960,7 +1992,7 @@
                         }
                     }
                     
-                    if (detail) detail.innerHTML = `${readingText}　意味：${applyFurigana(currentQuiz.m)}`;
+                    if (detail) detail.innerHTML = `${readingText}　意味：${applyFurigana(answerExplanation(currentQuiz))}`;
                     if (btn) btn.textContent = 'つぎへ';
                 } else {
                     Audio.playSound('fail');
@@ -1975,7 +2007,7 @@
                         kanji.className = 'text-6xl font-fude text-slate-600 mb-4 flex items-baseline justify-center w-full';
                     }
                     
-                    if (detail) detail.innerHTML = `正解は [ ${currentQuiz.l} ] + [ ${currentQuiz.r} ] でした (${readingText}　意味：${applyFurigana(currentQuiz.m)})`;
+                    if (detail) detail.innerHTML = `正解は [ ${currentQuiz.l} ] + [ ${partName(currentQuiz.r)} ] でした (${readingText}　意味：${applyFurigana(answerExplanation(currentQuiz))})`;
                     if (btn) btn.textContent = 'つぎへ';
                     
                     currentRunMistakes.push(currentQuiz.k);

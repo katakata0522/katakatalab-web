@@ -206,7 +206,7 @@ function normalizeStatsHistory(history, limit = 10) {
             for (const key of ['date', 'level', 'mode', 'unitMode', 'charTraining']) {
                 if (typeof entry[key] === 'string') normalized[key] = entry[key];
             }
-            for (const key of ['score', 'miss', 'maxCombo']) {
+            for (const key of ['score', 'miss', 'maxCombo', 'correctInputChars']) {
                 if (key in entry) normalized[key] = nonNegativeInteger(entry[key]);
             }
             return normalized;

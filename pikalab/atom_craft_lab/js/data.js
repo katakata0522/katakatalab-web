@@ -125,7 +125,7 @@ export const BALANCE_STAGES = [
         id: 2,
         shortName: '2. 銅の酸化',
         title: 'ステージ2：銅の酸化（銅 ＋ 酸素 → 酸化銅）',
-        desc: '10円玉の銅（Cu）を加熱して黒い酸化銅（CuO）にする反応だよ。',
+        desc: '10円玉にも含まれる銅（Cu）が、酸素と結びついて黒い酸化銅（CuO）になる反応だよ。',
         hint: '右の「CuOパック」を2個にしてOを2個にそろえ、左の「Cu」も2個にしよう！',
         reactants: [
             { formula: 'Cu', name: '銅', atoms: { Cu: 1 }, targetCoeff: 2 },

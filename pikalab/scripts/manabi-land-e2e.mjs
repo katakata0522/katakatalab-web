@@ -464,7 +464,7 @@ async function reachabilitySuite() {
 
             await click('#nav-clock', 'clock-tab');
             const value = await clockValue(page);
-            const answer = `${value.hour}じ${value.minute ? `${value.minute}ふん` : ''}`;
+            const answer = `${value.hour}じ${value.minute ? ({ 15: '15ふん', 30: '30ぷん', 45: '45ふん' })[value.minute] : ''}`;
             const choices = await page.locator('#clock-opts button').allTextContents();
             const wrong = choices.findIndex(text => text.replace(/\s/g, '') !== answer);
             assert.ok(wrong >= 0);
@@ -599,7 +599,7 @@ async function interactionSuite() {
     await runCase('clock-read-set-boundaries', async page => {
         await page.locator('#nav-clock').click();
         const answer = await clockValue(page);
-        const expected = `${answer.hour}じ${answer.minute ? `${answer.minute}ふん` : ''}`;
+        const expected = `${answer.hour}じ${answer.minute ? ({ 15: '15ふん', 30: '30ぷん', 45: '45ふん' })[answer.minute] : ''}`;
         const choices = await page.locator('#clock-opts button').allTextContents();
         assert.equal(new Set(choices.map(value => value.replace(/\s/g, ''))).size, 4, '時計の選択肢は4つで重複しない');
         const correct = choices.findIndex(value => value.replace(/\s/g, '') === expected);
@@ -624,7 +624,7 @@ async function interactionSuite() {
         await page.locator('[data-action="dec-h"]').click();
         assert.deepEqual(await clockValue(page), { hour: 12, minute: 0 });
         const question = await page.locator('#clock-question').textContent();
-        const match = question.match(/(\d+)じ\s*(?:(\d+)ふん)?/);
+        const match = question.match(/^(\d+)じ(?:\s*(30)ぷん)? にして$/);
         const targetHour = Number(match[1]);
         const targetMinute = Number(match[2] || 0);
         await setClock(page, targetHour % 12 + 1, targetMinute);

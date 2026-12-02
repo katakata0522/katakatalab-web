@@ -46,14 +46,14 @@ assert(!!Data, 'data.js must expose window.KanjiLabData');
 assert(!!Roles, 'roles.js must expose window.KanjiLabRoles');
 
 if (Data && Roles) {
-    assert(Data.KANJI_ALL.length === 337, `full catalog must remain 337, got ${Data.KANJI_ALL.length}`);
+    assert(Data.KANJI_ALL.length === 347, `full catalog must remain 347, got ${Data.KANJI_ALL.length}`);
     const tierCounts = Roles.getTierCounts(Data.KANJI_ALL);
-    assert(tierCounts.standard === 267, `standard tier baseline must be 267, got ${tierCounts.standard}`);
+    assert(tierCounts.standard === 277, `standard tier baseline must be 277, got ${tierCounts.standard}`);
     assert(tierCounts.discovery === 45, `discovery tier baseline must be 45, got ${tierCounts.discovery}`);
     assert(tierCounts.deep === 25, `deep tier baseline must be 25, got ${tierCounts.deep}`);
     assert(Roles.DEEP_KANJI.size === 25, `deep tier set must contain 25 entries, got ${Roles.DEEP_KANJI.size}`);
-    assert(Roles.getDefaultQuizPool(Data.KANJI_ALL).length === 312,
-        `default quiz pool must be 312, got ${Roles.getDefaultQuizPool(Data.KANJI_ALL).length}`);
+    assert(Roles.getDefaultQuizPool(Data.KANJI_ALL).length === 322,
+        `default quiz pool must be 322, got ${Roles.getDefaultQuizPool(Data.KANJI_ALL).length}`);
 
     ['笨', '苯', '佚', '銖', '潘', '泪'].forEach(kanji => {
         assert(Roles.getTier(kanji) === 'deep', `${kanji} must remain in deep tier`);
@@ -100,7 +100,7 @@ if (Data && Roles) {
 
     const observations = [];
     function observe(type, extra = {}) {
-        assert(Data.KANJI_ALL.length === 337, 'shared catalog stays complete during every callback');
+        assert(Data.KANJI_ALL.length === 347, 'shared catalog stays complete during every callback');
         observations.push({
             type,
             ...extra,
@@ -157,26 +157,26 @@ if (Data && Roles) {
     const dailyStart = observations.find(item => item.type === 'daily-start');
     const choiceObservations = observations.filter(item => item.type === 'choices');
 
-    assert(basic?.count === 312 && basic.deepPresent === false,
-        `basic course must use 312 non-deep entries; got ${JSON.stringify(basic)}`);
-    assert(all?.count === 337 && all.deepPresent === true,
-        `all course must keep all 337 entries; got ${JSON.stringify(all)}`);
-    assert(dailyStart?.count === 312 && dailyStart.deepPresent === false,
+    assert(basic?.count === 322 && basic.deepPresent === false,
+        `basic course must use 322 non-deep entries; got ${JSON.stringify(basic)}`);
+    assert(all?.count === 347 && all.deepPresent === true,
+        `all course must keep all 347 entries; got ${JSON.stringify(all)}`);
+    assert(dailyStart?.count === 322 && dailyStart.deepPresent === false,
         `daily start must run under default exposure; got ${JSON.stringify(dailyStart)}`);
-    assert(dailyPool?.count === 312 && dailyPool.deepPresent === false,
-        `daily pool must use 312 non-deep entries; got ${JSON.stringify(dailyPool)}`);
+    assert(dailyPool?.count === 322 && dailyPool.deepPresent === false,
+        `daily pool must use 322 non-deep entries; got ${JSON.stringify(dailyPool)}`);
 
     assert(choiceObservations.length === 3,
         `expected choice rendering for basic/all/daily, got ${choiceObservations.length}`);
-    assert(choiceObservations[0]?.count === 312 && choiceObservations[0]?.deepPresent === false,
+    assert(choiceObservations[0]?.count === 322 && choiceObservations[0]?.deepPresent === false,
         `basic choices must exclude deep entries; got ${JSON.stringify(choiceObservations[0])}`);
-    assert(choiceObservations[1]?.count === 337 && choiceObservations[1]?.deepPresent === true,
+    assert(choiceObservations[1]?.count === 347 && choiceObservations[1]?.deepPresent === true,
         `all-course choices must include full catalog; got ${JSON.stringify(choiceObservations[1])}`);
-    assert(choiceObservations[2]?.count === 312 && choiceObservations[2]?.deepPresent === false,
+    assert(choiceObservations[2]?.count === 322 && choiceObservations[2]?.deepPresent === false,
         `daily choices must exclude deep entries; got ${JSON.stringify(choiceObservations[2])}`);
 
     assert(runtimeContext.window.KanjiLabExposure.defaultPool(Data.KANJI_ALL) === runtimeContext.window.KanjiLabExposure.defaultPool(Data.KANJI_ALL), 'default pool is cached for the same catalog');
-    assert(Data.KANJI_ALL.length === 337,
+    assert(Data.KANJI_ALL.length === 347,
         `shared catalog remains complete after calls; got ${Data.KANJI_ALL.length}`);
 }
 

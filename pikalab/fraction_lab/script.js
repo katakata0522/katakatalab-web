@@ -286,6 +286,10 @@ function readBoundedInput(input, min, max, fallback) {
 }
 
 // --- 1. Visual Mode ---
+function approximationLabel(numerator, denominator) {
+    return (100 * numerator) % denominator === 0 ? '' : '約';
+}
+
 function updateVisual() {
     const dInput = getEl('vis-denom');
     const nInput = getEl('vis-numer');
@@ -298,8 +302,9 @@ function updateVisual() {
     getEl('vis-denom-val').innerText = d;
     getEl('vis-numer-val').innerText = n;
     getEl('vis-display').innerText = `${n}/${d}`;
-    getEl('vis-percent').innerText = `${Math.round(pct)}%`;
-    getEl('vis-decimal').innerText = ratio.toFixed(2);
+    const approximation = approximationLabel(n, d);
+    getEl('vis-percent').innerText = `${approximation}${Math.round(pct)}%`;
+    getEl('vis-decimal').innerText = approximation + ratio.toFixed(2);
 
     drawPizza('vis-pizza-svg', n, d, "#0EA5E9");
 
@@ -357,8 +362,8 @@ function updateCompare() {
     // Display
     getEl('cmp-disp-1').innerText = `${n1}/${d1}`;
     getEl('cmp-disp-2').innerText = `${n2}/${d2}`;
-    getEl('cmp-val-1').innerText = v1.toFixed(2);
-    getEl('cmp-val-2').innerText = v2.toFixed(2);
+    getEl('cmp-val-1').innerText = approximationLabel(n1, d1) + v1.toFixed(2);
+    getEl('cmp-val-2').innerText = approximationLabel(n2, d2) + v2.toFixed(2);
 
     const difference = n1 * d2 - n2 * d1;
     const relation = difference === 0 ? '同じ大きさ' : difference > 0 ? '左の分数のほうが大きい' : '右の分数のほうが大きい';
@@ -506,7 +511,12 @@ function calcEgypt() {
 
     const steps = getEl('egypt-steps');
     const stepsFrag = typeof document.createDocumentFragment === 'function' ? document.createDocumentFragment() : steps;
-    [`スタート: ${n}/${d}`, ...decomposition.remainders.map(value => `${value} が残ったよ`)].forEach((text, index) => {
+    const instructions = [`スタート: ${n}/${d}`];
+    for (const [index, term] of decomposition.terms.entries()) {
+        const remaining = decomposition.remainders[index];
+        instructions.push(remaining ? `${term}を取ると、残りは${remaining}` : `${term}を取ったら、残りは0！`);
+    }
+    instructions.forEach((text, index) => {
         if (index > 0) {
             const arrow = document.createElement('span');
             arrow.className = 'text-amber-500'; arrow.textContent = ' → '; stepsFrag.appendChild(arrow);

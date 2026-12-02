@@ -199,11 +199,7 @@
         const help = document.getElementById('help-content');
         if (help) {
             const sections = Array.from(help.querySelectorAll('h3'));
-            const make = sections.find(h => h.textContent.includes('つくるモード'));
             const quiz = sections.find(h => h.textContent.includes('クイズモード'));
-            if (make?.nextElementSibling) {
-                make.nextElementSibling.textContent = '左右・上下の2つのパーツを選ぶと、自動で合体するよ。普段は深い発見専用のパーツを少し畳んでいるけれど、「深いパーツ」からいつでも表示できるよ！';
-            }
             if (quiz?.nextElementSibling) {
                 quiz.nextElementSibling.textContent = `「がったい」と「ぶんかい」の2つのモードで遊べるよ。現在は${Data.KANJI_ALL.length}字の監査済みカタログから出題され、常用外の発見漢字にも出会えるよ！`;
             }
@@ -285,7 +281,7 @@
         if (!button) return;
         setPressed(button, UX_STATE.partnerOnly);
         button.textContent = UX_STATE.partnerOnly ? '✨ 相棒だけ ON' : '👀 相棒だけ OFF';
-        button.setAttribute('aria-label', `最初に選んだパーツと合体できる相棒だけに絞る: ${UX_STATE.partnerOnly ? 'オン' : 'オフ'}`);
+        button.setAttribute('aria-label', `このラボに登録された相棒だけに絞る: ${UX_STATE.partnerOnly ? 'オン' : 'オフ'}`);
     }
 
     function deepOnlyPartCount() {
@@ -489,7 +485,7 @@
             hideMobileResult();
             return;
         }
-        bar.querySelector('.ux-equation').textContent = `${left} ＋ ${right} ＝ ${match.k}`;
+        bar.querySelector('.ux-equation').textContent = `${left} ＋ ${right === '日匂' ? '（日の下に匂）' : right} ＝ ${match.k}`;
         bar.querySelector('.ux-result-reading').textContent = [match.on && `音 ${match.on}`, match.kun && `訓 ${match.kun}`].filter(Boolean).join('　') || match.y;
         bar.querySelector('.ux-result-meaning').textContent = match.m;
         bar.classList.add('is-visible');
@@ -512,7 +508,7 @@
             <div class="kanji-collection-filters" role="group" aria-label="図鑑の絞り込み">
                 <button type="button" class="kanji-ux-filter-chip" data-collection-filter="all" aria-pressed="true">すべて</button>
                 <button type="button" class="kanji-ux-filter-chip" data-collection-filter="lr" aria-pressed="false">左右</button>
-                <button type="button" class="kanji-ux-filter-chip" data-collection-filter="ud" aria-pressed="false">上下</button>
+                <button type="button" class="kanji-ux-filter-chip" data-collection-filter="ud" aria-pressed="false">上下・たれ</button>
                 <button type="button" class="kanji-ux-filter-chip" data-collection-filter="deep" aria-pressed="false" ${Roles ? '' : 'hidden'}>🔭 深い発見</button>
                 <button type="button" class="kanji-ux-filter-chip" data-collection-filter="shiny" aria-pressed="false">✨ キラ</button>
             </div>

@@ -87,7 +87,7 @@ export const PLANETS = [
         distanceFromSun: '太陽から 約2億2800万 km',
         temperature: '平均 約-65度（地表）',
         description: '探査機やローバーが詳しく調べ続けている岩石惑星。赤っぽく見えるのは、地表の土や岩に酸化鉄（鉄のサビの仲間）が多く含まれているからなんだ。',
-        trivia: '太陽系で一番高い山「オリンポス山」があるよ！標高は約2万メートル以上あり、エベレストの約2.5倍の高さがあるんだ。',
+        trivia: '火星には、太陽系で最も高い火山「オリンポス山」があるよ。火星の高さの基準面から、山頂まで約2万2千メートルもあるんだ。',
         factsSourceUrl: 'https://science.nasa.gov/mars/facts/',
         reviewedAt: '2026-10-04',
         image: 'assets/mars.png',
@@ -95,7 +95,7 @@ export const PLANETS = [
         imageCredit: 'NASA / JPL-Caltech / MSSS',
         quizzes: [
             { question: '火星の岩や砂を赤っぽくしているものはどれ？', options: ['氷のつぶ', '鉄のサビ', 'マグマ'], correctIndex: 1, explanation: '火星の岩や砂に含まれる酸化鉄（鉄のサビ）が、表面を赤っぽく見せているんだ。' },
-            { question: '火星にある太陽系一高い山の名前は？', options: ['オリンポス山', 'エベレスト', '富士山'], correctIndex: 0, explanation: '標高が約2万メートル以上（エベレストの約2.5倍）もある巨大な火山「オリンポス山」だよ。' },
+            { question: '火星にある、太陽系で最も高い火山はどれ？', options: ['オリンポス山', 'エベレスト', '富士山'], correctIndex: 0, explanation: 'オリンポス山だよ。火星の高さの基準面から約2万2千メートルのところに山頂があるよ。' },
             { question: '火星の重力は、地球と比べてどう？', options: ['地球と同じ', '地球の約3分の1', '地球の2倍'], correctIndex: 1, explanation: '火星は地球より小さく軽いので、重力は約3分の1（体重が3分の1になる感覚）なんだ。' }
         ]
     },

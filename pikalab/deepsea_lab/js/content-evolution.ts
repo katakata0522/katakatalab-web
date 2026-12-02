@@ -2,7 +2,7 @@ import { ECOLOGY, ECOLOGY_REVIEWED_AT } from './ecology';
 import { deepSeaData, type DeepSeaItem } from './data';
 import { CONFIG } from './core/config';
 
-const REVIEWED_AT = '2026-08-07';
+const REVIEWED_AT = '2026-12-02';
 const REMOVED_CONTENT_IDS = new Set<string>(['golden_oarfish']);
 
 type SourceReference = { label: string; url: string };
@@ -58,6 +58,27 @@ const SOURCE_CATALOG = {
 };
 
 const LEARNING_NOTES: Record<string, LearningNote> = {
+  shipwreck: {
+    status: 'observed',
+    heading: '🚢 海底にできたすみか',
+    text: '沈没船のまわりの泥を調べると、離れた海底とはちがう微生物の集まりが見つかりました。この展示の水深と長さは、特定の沈没船の測定値ではなく、ゲームの中の設定です。',
+    prompt: '🤔 生き物が集まる理由を知るために、船の近くと、船から遠い場所の何を調べてみたい？',
+    sources: [{ label: '米国海洋エネルギー管理局 — 沈没船の調査', url: 'https://www.boem.gov/newsroom/ocean-science-news/shipwreck-study-unearths-microbial-diversity-seafloor' }]
+  },
+  plastic_waste: {
+    status: 'observed',
+    heading: '📷 深海で見つかったごみ',
+    text: 'ここに置いたごみの水深と大きさはゲームの設定です。実際にマリアナ海溝で撮影されたごみは、写真で様子を確かめられます。',
+    prompt: '🤔 写真からわかることと、実物を調べてみないとわからないことは何だろう？',
+    sources: [{ label: 'JAMSTEC — 海底で撮影したごみ（図6）', url: 'https://www.jamstec.go.jp/j/about/press_release/archive/2017/20170403.pdf#page=5' }]
+  },
+  shinkai6500: {
+    status: 'established',
+    heading: '⚙️ 潜水船の記録',
+    text: 'しんかい6500は2017年6月に通算1,500回目の潜航を達成しました。6,500mは潜れる最大の深さで、調査によって潜る深さは変わります。',
+    prompt: '🤔 同じ潜水船で浅い海底と深い海底を調べるとき、どんなちがいが見つかるかな？',
+    sources: [{ label: 'JAMSTEC — 機体のしくみ', url: 'https://www.jamstec.go.jp/shinkai6500/system/' }, { label: 'JAMSTEC — 潜航の記録', url: 'https://www.jamstec.go.jp/shinkai6500/system_history/' }]
+  },
   coelacanth: {
     status: 'observed',
     heading: '🔬 からだのヒミツ',
@@ -105,7 +126,7 @@ const LEARNING_NOTES: Record<string, LearningNote> = {
     heading: '🌋 太陽がなくても生態系？',
     text: '熱水噴出孔は、海水が海底の割れ目から入り、地下で熱せられて再び噴き出す場所です。周りには、太陽光ではなく化学反応からエネルギーを得る微生物を土台にした生態系があります。',
     prompt: '🤔 「生き物には太陽の光が必要」と思っていたら、この場所はどんな驚きをくれる？',
-    sources: [SOURCE_CATALOG.hydrothermalVent]
+    sources: [SOURCE_CATALOG.hydrothermalVent, { label: 'NOAA — 世界の熱水域の観測記録', url: 'https://www.pmel.noaa.gov/eoi/PlumeStudies/global-vents/global-vents-text.html' }]
   },
   vent: {
     status: 'established',
@@ -178,10 +199,11 @@ function addAccurateHydrothermalVent() {
     id: 'hydrothermal_vent',
     title: '熱水噴出孔',
     englishName: 'Hydrothermal Vent',
-    depthRange: '数百m - 約5000m（場所による）',
+    depthLabel: '見つかっている深さ',
+    depthRange: '浅い海から約5,000mの深海まで',
     sizeRange: '場所による',
     description: '海底の割れ目から、地下で熱せられた水が噴き出す場所。黒い煙のように見えるものは、熱水に溶けていた鉱物が冷たい海水に触れて細かな粒になったものです。',
-    fact: '太陽の光が届かなくても、化学反応からエネルギーを得る微生物を土台にして、たくさんの生き物が集まる生態系ができます。',
+    fact: '太陽の光が届かない深海でも、化学反応からエネルギーを得る微生物を土台にして、生き物が集まる生態系ができます。熱水が出る場所は浅い海にもあり、沖縄県の竹富島付近では水深10～23mで記録されています。',
     depth_m: 4700,
     right: '8%',
     size: 160,
@@ -240,6 +262,7 @@ function applyScientificCopyCorrections() {
   patchItem('vent', {
     title: 'チャレンジャー海淵',
     englishName: 'Challenger Deep',
+    depthLabel: '最深部の水深',
     depthRange: '約10,935m（最深部の測定値）',
     sizeRange: '海底地形',
     description: 'マリアナ海溝にある、現在知られている世界の海で最も深い場所。PikaLabでは遊びやすく「10,000m DIVE」をミッションのゴールにしています。画面の光や噴き上がるような演出はゴール演出で、ここに熱水噴出孔があることを示すものではありません。',

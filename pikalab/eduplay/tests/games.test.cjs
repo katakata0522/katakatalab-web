@@ -24,7 +24,11 @@ function loadGame(name) {
             },
             appendChild(child) { this.children.push(child); child.parentNode = this; }
         };
-        Object.defineProperty(value, 'innerHTML', { set() { this.children = []; } });
+        let html = '';
+        Object.defineProperty(value, 'innerHTML', {
+            get() { return html; },
+            set(content) { html = content; this.children = []; }
+        });
         return value;
     }
     const document = {
@@ -77,6 +81,23 @@ test('ひらがなは正解の表示中におすモードへ戻っても古い�
     assert.equal(game.document.getElementById('quiz-prompt').classList.contains('hidden'), true);
     assert.equal(game.document.getElementById('feedback-overlay').classList.contains('hidden'), true);
     assert.equal(game.run('isAnimating'), false);
+});
+
+test('いろの図鑑は6色を名前で出題し、それぞれの色見本を正解にする', () => {
+    const game = loadGame('zukan');
+    const expected = [['あか', '🔴'], ['あお', '🔵'], ['きいろ', '🟡'], ['みどり', '🟢'], ['オレンジ', '🟠'], ['むらさき', '🟣']];
+    game.run("showSection(categories.find(category => category.id === 'colors'))");
+    assert.equal(game.run('getCategoryItems().length'), expected.length);
+    for (const [i, [name, emoji]] of expected.entries()) {
+        game.context.Math.random = () => (i + 0.5) / expected.length;
+        game.run("setMode('quiz')");
+        assert.equal(game.document.getElementById('quiz-prompt').innerText, '「' + name + '」は どれかな？');
+        const options = game.document.getElementById('grid-container').children;
+        const matching = options.filter(button => button.innerHTML.includes(emoji));
+        assert.equal(matching.length, 1);
+        matching[0].onclick();
+        assert.match(game.document.getElementById('feedback-text').innerText, /だいせいかい/);
+    }
 });
 
 test('ずかんは正解の表示中にメニューへ戻っても前の問題を実行しない', () => {
