@@ -63,7 +63,8 @@ body {
 /* --- Skip Link --- */
 .skip-link {
     position: absolute;
-    top: -40px;
+    top: 0;
+    transform: translateY(-100%);
     left: 0;
     background: #000;
     color: #fff;
@@ -75,7 +76,7 @@ body {
 }
 
 .skip-link:focus {
-    top: 0;
+    transform: none;
 }
 
 /* --- Toast Notifications --- */
