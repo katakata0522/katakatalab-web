@@ -567,7 +567,13 @@ async function currentItem(page, mode) {
         : FILLIN[item.hiragana]?.display === rendered && item.difficulty === level);
     assert.equal(candidates.length, 1, `Visible ${mode} question resolves uniquely to independent fixture: ${rendered}`);
     const item = candidates[0];
-    return baselineUrl && page.url().startsWith(baselineUrl) && item.baselineMeaning ? { ...item, meaning: item.baselineMeaning } : item;
+    if (mode === 'meaning' && baselineUrl && page.url().startsWith(baselineUrl) && item.baselineMeaning) {
+        const choices = await page.locator('.choice-btn').allTextContents();
+        const matches = [item.meaning, item.baselineMeaning].filter(meaning => choices.includes(meaning));
+        assert.equal(matches.length, 1, `基準ビルドの既知の語義を一意に照合する: ${item.kanji}`);
+        return { ...item, meaning: matches[0] };
+    }
+    return item;
 }
 async function answer(page, mode, correct = true, { advance = true } = {}) {
     const item = await currentItem(page, mode), before = await counters(page);
@@ -581,6 +587,8 @@ async function answer(page, mode, correct = true, { advance = true } = {}) {
             assert.equal(choices.some(choice => choice !== item.meaning && equivalentMeanings.includes(choice)), false, 'No independently audited equivalent meaning is offered as a wrong answer');
         }
         const index = choices.findIndex(choice => correct ? choice === item.meaning : choice !== item.meaning);
+        // 前問で残ったカーソルを外してから、次の選択肢の中央に移動する。
+        await page.mouse.move(1, 1);
         await page.locator('.choice-btn').nth(index).click();
     } else {
         await page.locator('#fillin-input').fill(correct ? FILLIN[item.hiragana].answer : 'まちがいです');
