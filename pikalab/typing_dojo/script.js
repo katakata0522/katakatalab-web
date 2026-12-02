@@ -372,6 +372,8 @@ let gameState = {
     combo: 0,
     maxCombo: 0,
     typedChars: 0,
+    correctInputChars: 0,
+    acceptedInput: '',
     elapsedSeconds: 0,
     currentWord: '',
     currentWordNormalized: '',
@@ -676,6 +678,8 @@ function renderGrowthChart() {
     if (!elements.growthChart) return;
     const history = Array.isArray(appState.stats.history) ? appState.stats.history : [];
     const data = history.slice(-CONFIG.HISTORY_LIMIT);
+    const legacyNote = document.getElementById('legacy-accuracy-note');
+    if (legacyNote) legacyNote.hidden = !data.some(entry => entry.correctInputChars === undefined);
     if (data.length === 0) {
         elements.growthChart.innerHTML = '';
         return;
@@ -930,6 +934,7 @@ function saveSessionSnapshot(options = {}) {
         combo: gameState.combo,
         maxCombo: gameState.maxCombo,
         typedChars: gameState.typedChars,
+        correctInputChars: gameState.correctInputChars,
         elapsedSeconds: gameState.elapsedSeconds,
         currentWord: gameState.currentWord,
         currentWordNormalized: gameState.currentWordNormalized,
@@ -966,6 +971,7 @@ function canRestoreSession(session) {
     if (normalizeKanaToHiragana(session.currentWord) !== session.currentWordNormalized) return false;
     const counters = ['timeLeft', 'score', 'miss', 'combo', 'maxCombo', 'typedChars', 'elapsedSeconds', 'totalWords', 'dailyGoalProgressAtStart'];
     if (counters.some((key) => !Number.isSafeInteger(session[key]) || session[key] < 0)) return false;
+    if (session.correctInputChars !== undefined && (!Number.isSafeInteger(session.correctInputChars) || session.correctInputChars < 0)) return false;
     return session.timeLeft > 0 && session.timeLeft <= 86400;
 }
 
@@ -1004,6 +1010,8 @@ function restoreSession(session) {
         combo: Math.max(0, Number(session.combo) || 0),
         maxCombo: Math.max(0, Number(session.maxCombo) || 0),
         typedChars: Math.max(0, Number(session.typedChars) || 0),
+        correctInputChars: session.correctInputChars ?? session.typedChars,
+        acceptedInput: '',
         elapsedSeconds: Math.max(0, Number(session.elapsedSeconds) || 0),
         currentWord: String(session.currentWord || ''),
         currentWordNormalized: String(session.currentWordNormalized || ''),
@@ -1060,6 +1068,8 @@ function restoreSession(session) {
     if (elements.input) {
         const restoredInput = sanitizeTypingInput(session.inputValue);
         elements.input.value = gameState.currentMatcher.hasPrefix(restoredInput) && !gameState.currentMatcher.isComplete(restoredInput) ? restoredInput : '';
+        gameState.acceptedInput = elements.input.value;
+        if (session.correctInputChars === undefined) gameState.correctInputChars += gameState.acceptedInput.length;
         elements.input.disabled = false;
     }
 
@@ -1338,6 +1348,7 @@ function setCurrentWord(word, isBonusWord = false) {
     gameState.currentPatternSet = patternCache.patternSet;
     gameState.currentPrefixSet = patternCache.prefixSet;
     gameState.activeRomajiPattern = patternCache.defaultPattern;
+    gameState.acceptedInput = '';
     gameState.hasMissedCurrent = false;
     markBonusWord(isBonusWord);
 
@@ -1414,6 +1425,8 @@ function startGame(level, isReviewMode = false) {
             combo: 0,
             maxCombo: 0,
             typedChars: 0,
+            correctInputChars: 0,
+            acceptedInput: '',
             elapsedSeconds: 0,
             currentWord: '',
             currentWordNormalized: '',
@@ -1575,6 +1588,20 @@ function showBonus(message) {
     elements.bonusPopup.classList.add('show');
 }
 
+// 差し替えや削除では、編集範囲の外に残った文字をもう一度数えない。
+function countInputEdit(previous, input, acceptedLength) {
+    let start = 0;
+    while (start < previous.length && start < input.length && previous[start] === input[start]) start++;
+    let beforeEnd = previous.length;
+    let end = input.length;
+    while (beforeEnd > start && end > start && previous[beforeEnd - 1] === input[end - 1]) {
+        beforeEnd--;
+        end--;
+    }
+    const correct = Math.max(0, Math.min(end, acceptedLength) - start);
+    return { correct, missed: end - start - correct };
+}
+
 function handleInput(event) {
     if (!elements.input || !gameState.isRunning || gameState.isPaused || isPracticeBlocked() || event?.isComposing) return;
     settleGameClock();
@@ -1586,8 +1613,23 @@ function handleInput(event) {
     }
 
     const matchingPattern = findMatchingPattern(input, gameState.currentMatcher || gameState.currentPatterns);
+    let accepted = input;
+    if (input && !matchingPattern) {
+        while (accepted && !(gameState.currentMatcher ? gameState.currentMatcher.hasPrefix(accepted) : gameState.currentPrefixSet.has(accepted))) {
+            accepted = accepted.slice(0, -1);
+        }
+    }
+    const edit = countInputEdit(gameState.acceptedInput, input, accepted.length);
+    gameState.acceptedInput = accepted;
+    gameState.correctInputChars += edit.correct;
     if (input.length > 0 && !matchingPattern) {
-        gameState.miss++;
+        elements.input.value = accepted;
+        if (!edit.missed) {
+            updateRomajiDisplay(accepted);
+            saveSessionSnapshot();
+            return;
+        }
+        gameState.miss += edit.missed;
         gameState.combo = 0;
         gameState.hasMissedCurrent = true;
         recordWrongWord(gameState.currentWord);
@@ -1595,12 +1637,7 @@ function handleInput(event) {
         flashInput('wrong');
         SoundManager.play('wrong');
 
-        let trimmed = input;
-        while (trimmed.length > 0 && !(gameState.currentMatcher ? gameState.currentMatcher.hasPrefix(trimmed) : gameState.currentPrefixSet.has(trimmed))) {
-            trimmed = trimmed.slice(0, -1);
-        }
-        elements.input.value = trimmed;
-        updateRomajiDisplay(trimmed);
+        updateRomajiDisplay(accepted);
         saveSessionSnapshot();
         return;
     }
@@ -1683,6 +1720,7 @@ function endGame() {
         miss: gameState.miss,
         maxCombo: gameState.maxCombo,
         typedChars: gameState.typedChars,
+        correctInputChars: gameState.correctInputChars,
         elapsedSeconds: gameState.elapsedSeconds,
         timeLeft: gameState.timeLeft,
         dailyGoalTarget: gameState.dailyGoalTarget
@@ -1712,9 +1750,9 @@ function endGame() {
         }
     }
 
-    const total = resultState.score + resultState.miss;
-    const accuracy = total > 0 ? Math.round((resultState.score / total) * 100) : 0;
-    const missRate = total > 0 ? Math.round((resultState.miss / total) * 100) : 0;
+    const total = resultState.correctInputChars + resultState.miss;
+    const accuracy = total > 0 ? Math.round((resultState.correctInputChars / total) * 100) : 0;
+    const missRate = total > 0 ? 100 - accuracy : 0;
     const fallbackElapsed = resolveInitialTime(resultState.level, resultState.mode) - resultState.timeLeft;
     const elapsedSeconds = Math.max(1, resultState.elapsedSeconds || fallbackElapsed || 1);
     const wpm = calcWpm(resultState.typedChars, elapsedSeconds);
@@ -1730,6 +1768,7 @@ function endGame() {
             charTraining: resultState.charTraining,
             score: resultState.score,
             miss: resultState.miss,
+            correctInputChars: resultState.correctInputChars,
             accuracy,
             missRate,
             wpm,

@@ -355,6 +355,43 @@ test('正解一語の物理入力・貼り付け・タッチ入力はいずれ�
     }
 });
 
+test('正確率は正しく入力したローマ字とミスを同じ文字単位で数える', () => {
+    const runtime = createRuntime();
+    runtime.start('みどり');
+    for (const key of 'zmidori') runtime.typeKey(key);
+    runtime.api.endGame();
+    assert.equal(runtime.api.elements.resultScore.textContent, '1');
+    assert.equal(runtime.api.elements.resultMiss.textContent, '1');
+    assert.equal(runtime.api.elements.resultAccuracy.textContent, '86%');
+});
+
+test('書きかけの正入力、削除、再入力、まとめて入力したミスを区別する', () => {
+    const runtime = createRuntime();
+    runtime.start('みどり');
+    runtime.input('mi');
+    runtime.input('m', { inputType: 'deleteContentBackward' });
+    runtime.input('mizz', { inputType: 'insertFromPaste' });
+    runtime.api.endGame();
+    assert.equal(runtime.api.elements.resultAccuracy.textContent, '60%');
+    assert.equal(runtime.api.elements.resultMiss.textContent, '2');
+});
+
+test('以前の版で保存した途中の単語も復元後に入力単位で採点する', () => {
+    const original = createRuntime();
+    original.start('みどり');
+    original.typeKey('z');
+    original.input('mi');
+    const saved = original.snapshot();
+    delete saved.correctInputChars;
+    const restored = createRuntime();
+    restored.clock.elapse(5000);
+    assert.equal(restored.api.restoreSession(saved), true);
+    for (const key of 'dori') restored.typeKey(key);
+    restored.api.endGame();
+    assert.equal(restored.api.elements.resultScore.textContent, '1');
+    assert.equal(restored.api.elements.resultAccuracy.textContent, '86%');
+});
+
 test('IME変換中は表示値と成績を変更せず確定後の入力を一度だけ採点する', () => {
     const runtime = createRuntime();
     runtime.start('さ');

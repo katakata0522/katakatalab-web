@@ -25,14 +25,14 @@ const EduData = {
         { id: 'triangle', emoji: "🔺", name: "さんかく", desc: "とんがりが ３つあるね。" },
         { id: 'square', emoji: "🔲", name: "しかく", desc: "かくかく しているね。" },
         { id: 'star', emoji: "⭐", name: "ほし", desc: "おそらで キラキラ！" },
-        { id: 'heart', emoji: "❤️", name: "ハート", desc: "かわいい かたちだね！" },
+        { id: 'heart', emoji: "❤️", name: "ハート", desc: "うえに まるい ふくらみが ふたつ、したが とがっているよ。" },
         { id: 'crescent', emoji: "🌙", name: "みかづき", desc: "おつきさまの かたち！" },
         { id: 'butterfly', emoji: "🦋", name: "ちょうちょ", desc: "ヒラヒラ とんでるよ。" },
         { id: 'ladybug', emoji: "🐞", name: "てんとうむし", desc: "みずたま もようだね。" },
         { id: 'bee', emoji: "🐝", name: "はち", desc: "ブーン！ みつを あつめるよ。" },
         { id: 'caterpillar', emoji: "🐛", name: "あおむし", desc: "はっぱを ムシャムシャ。" },
         { id: 'ant', emoji: "🐜", name: "あり", desc: "ちいさくて ちからもち！" },
-        { id: 'snail', emoji: "🐌", name: "かたつむり", desc: "おうちを せおっているよ。" }
+        { id: 'snail', emoji: "🐌", name: "かたつむり", desc: "からを せおった、かいの なかまだよ。" }
     ],
     // カテゴリごとのアイテム取得ヘルパー
     getItemsByIDs: function(idArray) {

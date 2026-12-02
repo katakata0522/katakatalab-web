@@ -489,6 +489,20 @@ test('大きな負数・非数値も時計の範囲へ正規化する', () => {
     assert.equal(vm.runInContext('JSON.stringify(shiftClockByFiveMinutes(11, 55, "forward"))', h.context), '{"hour":12,"minute":0}');
 });
 
+test('ちょうど・15分・30分・45分の時刻を正しく読み、時刻合わせでも30ぷんと表示する', () => {
+    const h = harness({ random: () => 0.5 });
+    const game = h.app.clockGame;
+    for (let hour = 1; hour <= 12; hour++) {
+        for (const [minute, suffix] of [[0, ''], [15, ' 15ふん'], [30, ' 30ぷん'], [45, ' 45ふん']]) {
+            assert.equal(vm.runInContext(`formatClockTime(${hour}, ${minute})`, h.context), hour + 'じ' + suffix);
+        }
+    }
+    game.initRead();
+    assert.ok(h.document.getElementById('clock-opts').children.some(b => b.textContent === '7じ 30ぷん'));
+    game.initSet();
+    assert.equal(h.document.getElementById('clock-question').textContent, '7じ 30ぷん にして');
+});
+
 test('偏りが極端な乱数でも読時計の選択肢が有限時間で4択になり正解を一つ含む', () => {
     for (const random of [() => 0, () => 0.999999999]) {
         const h = harness({ random });
@@ -496,7 +510,7 @@ test('偏りが極端な乱数でも読時計の選択肢が有限時間で4択�
         vm.runInContext('app.clockGame.initRead()', h.context, { timeout: 250 });
         const game = h.app.clockGame;
         const buttons = h.document.getElementById('clock-opts').children;
-        const correct = `${game.targetHour}じ ${game.targetMinute === 0 ? '' : game.targetMinute + 'ふん'}`;
+        const correct = `${game.targetHour}じ${({ 0: '', 15: ' 15ふん', 30: ' 30ぷん', 45: ' 45ふん' })[game.targetMinute]}`;
         assert.equal(buttons.length, 4);
         assert.equal(new Set(buttons.map(button => button.textContent)).size, 4);
         assert.equal(buttons.filter(button => button.textContent === correct).length, 1);
@@ -512,7 +526,7 @@ test('読時計の選択肢は毎回置き換わり誤答・正解・ロック�
     const previous = [...h.document.getElementById('clock-opts').children];
     game.initRead();
     assert.ok(previous.every(button => !button.isConnected));
-    const correct = `${game.targetHour}じ ${game.targetMinute === 0 ? '' : game.targetMinute + 'ふん'}`;
+    const correct = `${game.targetHour}じ${({ 0: '', 15: ' 15ふん', 30: ' 30ぷん', 45: ' 45ふん' })[game.targetMinute]}`;
     const buttons = h.document.getElementById('clock-opts').children;
     let correctCount = 0;
     h.app.showHanamaru = () => { correctCount++; };

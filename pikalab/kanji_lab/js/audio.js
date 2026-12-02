@@ -166,7 +166,7 @@
         });
     }
 
-    loadScript('./js/roles.js?v=20261003kanji1', 'data-kanji-roles-script', 'Kanji Lab exposure roles failed to load; full catalog remains available.')
-        .then(() => loadScript('./js/ux.js?v=20261003kanji1', 'data-kanji-ux-script', 'Kanji Lab UX layer failed to load; core game remains available.'))
-        .then(() => loadScript('./js/exposure.js?v=20261003kanji1', 'data-kanji-exposure-script', 'Kanji Lab exposure policy failed to load; full catalog remains available.'));
+    loadScript('./js/roles.js?v=20261202kanji1', 'data-kanji-roles-script', 'Kanji Lab exposure roles failed to load; full catalog remains available.')
+        .then(() => loadScript('./js/ux.js?v=20261202kanji1', 'data-kanji-ux-script', 'Kanji Lab UX layer failed to load; core game remains available.'))
+        .then(() => loadScript('./js/exposure.js?v=20261202kanji1', 'data-kanji-exposure-script', 'Kanji Lab exposure policy failed to load; full catalog remains available.'));
 })();

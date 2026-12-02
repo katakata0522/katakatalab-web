@@ -17,7 +17,7 @@ function harness() {
     return context.window;
 }
 
-test('索引のパーツ・相棒・deep分類は全337字の元の全走査結果と一致する', () => {
+test('索引のパーツ・相棒・deep分類は全347字の元の全走査結果と一致する', () => {
     const { KanjiLabData: data, KanjiLabRoles: roles, searchTest } = harness();
     for (const pool of [data.KANJI_LR, data.KANJI_UD]) {
         const index = searchTest.poolIndex(pool);
@@ -33,12 +33,12 @@ test('索引のパーツ・相棒・deep分類は全337字の元の全走査結�
     }
 });
 
-test('10回の同一カタログ検索で本文読み出しを3370回から337回に抑える', () => {
+test('10回の同一カタログ検索で本文読み出しを3470回から347回に抑える', () => {
     const { KanjiLabData: data, searchTest } = harness();
     let reads = 0;
     const entries = data.KANJI_ALL.map(entry => ({ ...entry, get m() { reads++; return entry.m; } }));
     for (let run = 0; run < 10; run++) {
         for (const entry of entries) assert.equal(typeof searchTest.entryHaystack(entry), 'string');
     }
-    assert.equal(reads, 337);
+    assert.equal(reads, 347);
 });

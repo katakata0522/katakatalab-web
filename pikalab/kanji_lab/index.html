@@ -560,6 +560,17 @@
             background-color: #f8fafc;
         }
 
+        .kanji-stacked-part {
+            display: inline-grid;
+            grid-template-rows: repeat(2, .5em);
+            vertical-align: middle;
+            line-height: 1;
+            text-align: center;
+        }
+        .kanji-stacked-part > span {
+            font-size: .55em;
+        }
+
         #theme-selector,
         #tab-lab,
         #tab-game,
@@ -808,7 +819,7 @@
                         id="mode-lr">へん・つくり (左右)</button>
                     <button type="button"
                         class="px-6 py-2 rounded-full text-sm font-bold transition-all text-slate-500 hover:bg-slate-50 focus:outline-none"
-                        id="mode-ud">かんむり・あし (上下)</button>
+                        id="mode-ud">かんむり・たれ (上下)</button>
                 </div>
             </div>
             <!-- Result Area -->
@@ -1118,7 +1129,7 @@
                     <span class="material-symbols-rounded text-3xl text-blue-400">science</span>
                     <div>
                         <h3 class="font-bold text-slate-800">つくるモード</h3>
-                        <p class="text-sm">2つのパーツを選んで「がったい」ボタンを押そう！左右や上下の組み合わせがあるよ！</p>
+                        <p class="text-sm">2つのパーツを選ぶと自動で合体するよ。左右・上下のほか、左上をおおう「たれ」の字もあるよ。「深いパーツ」で、めずらしい字の部品も選べるよ。</p>
                     </div>
                 </div>
                 <div class="flex gap-4">
@@ -1192,7 +1203,7 @@
                         <h3 class="font-bold text-slate-800 flex items-center gap-1.5">
                             <span class="material-symbols-rounded text-orange-500 text-lg">bolt</span> 合体アシスト
                         </h3>
-                        <p id="setting-assist-desc" class="text-xs text-slate-500">合体できる相棒のパーツだけを光らせて教えるよ！</p>
+                        <p id="setting-assist-desc" class="text-xs text-slate-500">このラボに登録されている組み合わせを光らせるよ。</p>
                     </div>
                     <label class="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" id="setting-assist" class="sr-only peer" checked>
@@ -1266,10 +1277,10 @@
     </div>
  
     <!-- 外部スクリプトの読み込み -->
-    <script src="js/data.js?v=20261003kanji1"></script>
-    <script src="js/audio.js?v=20261003kanji1"></script>
-    <script src="js/progress.js?v=20261003kanji1"></script>
-    <script src="js/app.js?v=20261003kanji1"></script>
+    <script src="js/data.js?v=20261202kanji1"></script>
+    <script src="js/audio.js?v=20261202kanji1"></script>
+    <script src="js/progress.js?v=20261202kanji1"></script>
+    <script src="js/app.js?v=20261202kanji1"></script>
 
 
     <!-- Parents Modal -->

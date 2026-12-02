@@ -735,7 +735,7 @@
             startQuizGame();
             recordPlay('quiz');
         } else if (tabId === 'match') {
-            updateNavigator('pan', "おなじ どうぶつカードを めくって、えあわせしよう！");
+            updateNavigator('pan', "おなじ えの カードを めくって、えあわせしよう！");
             initMatchGame();
             recordPlay('match');
         } else if (tabId === 'xylophone') {
@@ -872,22 +872,22 @@
     // --- TAB 1: ひらがなボード ---
     const hiraData_standard = [
         {char: 'あ', word: 'あり', icon: '🐜'}, {char: 'い', word: 'いぬ', icon: '🐶'}, {char: 'う', word: 'うさぎ', icon: '🐰'}, {char: 'え', word: 'えんぴつ', icon: '✏️'}, {char: 'お', word: 'おにぎり', icon: '🍙'},
-        {char: 'か', word: 'かさ', icon: '☂️'}, {char: 'き', word: 'きりん', icon: '🦒'}, {char: 'く', word: 'くるま', icon: '🚗'}, {char: 'け', word: 'けむし', icon: '🐛'}, {char: 'こ', word: 'こま', icon: '🪁'},
-        {char: 'さ', word: 'さかな', icon: '🐟'}, {char: 'し', word: 'しんかんせん', icon: '🚄'}, {char: 'す', word: 'すいか', icon: '🍉'}, {char: 'せ', word: 'せみ', icon: '🐞'}, {char: 'そ', word: 'そら', icon: '☁️'},
-        {char: 'た', word: 'たいこ', icon: '🥁'}, {char: 'ち', word: 'ちゅうりっぷ', icon: '🌷'}, {char: 'つ', word: 'つくえ', icon: '🪑'}, {char: 'て', word: 'てがみ', icon: '✉️'}, {char: 'と', word: 'とまと', icon: '🍅'},
+        {char: 'か', word: 'かさ', icon: '☂️'}, {char: 'き', word: 'きりん', icon: '🦒'}, {char: 'く', word: 'くるま', icon: '🚗'}, {char: 'け', word: 'けむし', icon: '🐛'}, {char: 'こ', word: 'こあら', icon: '🐨'},
+        {char: 'さ', word: 'さかな', icon: '🐟'}, {char: 'し', word: 'しんかんせん', icon: '🚄'}, {char: 'す', word: 'すいか', icon: '🍉'}, {char: 'せ', word: 'せっけん', icon: '🧼'}, {char: 'そ', word: 'そら', icon: '☁️'},
+        {char: 'た', word: 'たいこ', icon: '🥁'}, {char: 'ち', word: 'ちず', icon: '🗺️'}, {char: 'つ', word: 'つき', icon: '🌙'}, {char: 'て', word: 'てがみ', icon: '✉️'}, {char: 'と', word: 'とまと', icon: '🍅'},
         {char: 'な', word: 'なす', icon: '🍆'}, {char: 'に', word: 'にんじん', icon: '🥕'}, {char: 'ぬ', word: 'ぬいぐるみ', icon: '🧸'}, {char: 'ね', word: 'ねこ', icon: '🐱'}, {char: 'の', word: 'のりもの', icon: '🚲'},
         {char: 'は', word: 'はな', icon: '🌸'}, {char: 'ひ', word: 'ひこうき', icon: '✈️'}, {char: 'ふ', word: 'ふうせん', icon: '🎈'}, {char: 'へ', word: 'へび', icon: '🐍'}, {char: 'ほ', word: 'ほし', icon: '⭐'},
         {char: 'ま', word: 'まつり', icon: '🏮'}, {char: 'み', word: 'みかん', icon: '🍊'}, {char: 'む', word: 'むし', icon: '🐝'}, {char: 'め', word: 'めがね', icon: '👓'}, {char: 'も', word: 'もも', icon: '🍑'},
         {char: 'や', word: 'やま', icon: '⛰️'}, {char: '', word: '', icon: ''}, {char: 'ゆ', word: 'ゆき', icon: '❄️'}, {char: '', word: '', icon: ''}, {char: 'よ', word: 'よういどん', icon: '🏃'},
         {char: 'ら', word: 'らいおん', icon: '🦁'}, {char: 'り', word: 'りんご', icon: '🍎'}, {char: 'る', word: 'るすばん', icon: '🏠'}, {char: 'れ', word: 'れもん', icon: '🍋'}, {char: 'ろ', word: 'ろけっと', icon: '🚀'},
-        {char: 'わ', word: 'わたあめ', icon: '☁️'}, {char: '', word: '', icon: ''}, {char: 'を', word: 'ほんをよむ', icon: '📖'}, {char: '', word: '', icon: ''}, {char: 'ん', word: 'にほんご', icon: '🇯🇵'}
+        {char: 'わ', word: 'わに', icon: '🐊'}, {char: '', word: '', icon: ''}, {char: 'を', word: 'ほんをよむ', icon: '📖'}, {char: '', word: '', icon: ''}, {char: 'ん', word: 'にほんご', icon: '🇯🇵'}
     ];
 
     const hiraData_voiced = [
-        {char: 'が', word: 'がらす', icon: '🥛'}, {char: 'ぎ', word: 'ぎゅうにゅう', icon: '🥛'}, {char: 'ぐ', word: 'ぐみの実', icon: '🍒'}, {char: 'げ', word: 'げた', icon: '🪵'}, {char: 'ご', word: 'ごりら', icon: '🦍'},
-        {char: 'ざ', word: 'ざっし', icon: '📖'}, {char: 'じ', word: 'じてんしゃ', icon: '🚲'}, {char: 'ず', word: 'ずぼん', icon: '👖'}, {char: 'ぜ', word: 'ぜりー', icon: '🍮'}, {char: 'ぞ', word: 'ぞう', icon: '🐘'},
-        {char: 'だ', word: 'だんご', icon: '🍡'}, {char: 'ぢ', word: 'はなぢ', icon: '🩸'}, {char: 'づ', word: 'かんづめ', icon: '🥫'}, {char: 'で', word: 'でんしゃ', icon: '🚃'}, {char: 'ど', word: 'どんぐり', icon: '🌰'},
-        {char: 'ば', word: 'ばなな', icon: '🍌'}, {char: 'び', word: 'びん', icon: '🫙'}, {char: 'ぶ', word: 'ぶどう', icon: '🍇'}, {char: 'べ', word: 'べると', icon: '🎗️'}, {char: 'ぼ', word: 'ぼうし', icon: '👒'},
+        {char: 'が', word: 'がっこう', icon: '🏫'}, {char: 'ぎ', word: 'ぎゅうにゅう', icon: '🥛'}, {char: 'ぐ', word: 'ぐんて', icon: '🧤'}, {char: 'げ', word: 'くらげ', icon: '🪼'}, {char: 'ご', word: 'ごりら', icon: '🦍'},
+        {char: 'ざ', word: 'ざっし', icon: '📖'}, {char: 'じ', word: 'じてんしゃ', icon: '🚲'}, {char: 'ず', word: 'ずぼん', icon: '👖'}, {char: 'ぜ', word: 'かぜ', icon: '🌬️'}, {char: 'ぞ', word: 'ぞう', icon: '🐘'},
+        {char: 'だ', word: 'だんご', icon: '🍡'}, {char: 'ぢ', word: 'はなぢ', icon: '🩸'}, {char: 'づ', word: 'かんづめ', icon: '🥫'}, {char: 'で', word: 'でんしゃ', icon: '🚃'}, {char: 'ど', word: 'どーなつ', icon: '🍩'},
+        {char: 'ば', word: 'ばなな', icon: '🍌'}, {char: 'び', word: 'びん', icon: '🫙'}, {char: 'ぶ', word: 'ぶどう', icon: '🍇'}, {char: 'べ', word: 'べんとう', icon: '🍱'}, {char: 'ぼ', word: 'ぼうし', icon: '👒'},
         {char: 'ぱ', word: 'ぱんだ', icon: '🐼'}, {char: 'ぴ', word: 'ぴあの', icon: '🎹'}, {char: 'ぷ', word: 'ぷりん', icon: '🍮'}, {char: 'ぺ', word: 'ぺんぎん', icon: '🐧'}, {char: 'ぽ', word: 'ぽすと', icon: '📮'}
     ];
 
@@ -1509,7 +1509,7 @@
                     firstSelectedCard = null;
                     secondSelectedCard = null;
                     canMatchTap = true;
-                    updateNavigator('pan', "あれれ？ おなじどうぶつは どこかな？");
+                    updateNavigator('pan', "あれれ？ おなじ えは どこかな？");
                 }, 1000);
             }
         }

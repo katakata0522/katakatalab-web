@@ -597,7 +597,28 @@ test('四択は全語で異なる4選択肢を持ち、厳密な正解が必ず�
     }
 });
 
+test('同じ穴の問題は回答前の表示で区別でき、四字熟語には正しい見出しが付く', () => {
+    const runtime = createRuntime();
+    const prompts = new Set();
+    for (const item of AUDITED_SUFFIXES) {
+        runtime.ask(item.kanji);
+        const { questionText, questionLabel } = runtime.api.elements;
+        const prompt = questionText.textContent + questionLabel.textContent;
+        assert.equal(prompts.has(prompt), false, item.kanji);
+        prompts.add(prompt);
+    }
+    for (const [kanji, clue] of [['意気投合', '気持ちがぴったり合う'], ['意気揚揚', '誇らしい']]) {
+        runtime.ask(kanji);
+        assert.ok(runtime.api.elements.questionLabel.textContent.includes(clue), kanji);
+        runtime.ask(kanji, 'meaning');
+        assert.equal(runtime.api.elements.questionLabel.textContent, 'この四字熟語の意味は？');
+    }
+    runtime.ask('花より団子', 'meaning');
+    assert.equal(runtime.api.elements.questionLabel.textContent, 'このことわざの意味は？');
+});
+
 const EQUIVALENT_GROUPS = [
+    ['勝って兜の緒を締めよ', '油断大敵'],
     ['猿も木から落ちる', '弘法も筆の誤り', '河童の川流れ'],
     ['一石二鳥', '一挙両得'],
     ['二兎を追う者は一兎をも得ず', '虻蜂取らず'],

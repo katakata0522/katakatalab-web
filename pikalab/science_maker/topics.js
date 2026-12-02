@@ -45,7 +45,7 @@ const topics = [
 
     { id: '1w_obs_1', title: 'パンのカビ防衛実験', category: 'observe', time: '1week', difficulty: 2, desc: '「手で触ったパン」「触ってないパン」など条件を変えてカビの生え方を観察。条件による違いを調べよう！', materials: '食パン、透明な袋、油性ペン', safety: ['観察は袋を開けずに行い、カビが見えたらにおいをかがないでください。', '実験後は袋を密封したまま廃棄し、手と机をしっかり洗浄してください。'] },
     { id: '1w_obs_2', title: '豆苗の再生栽培', category: 'observe', time: '1week', difficulty: 1, desc: '食べた後の豆苗の根っこを水につけておくと、どこまで伸びる？毎日の成長を定規で測ろう。', materials: '豆苗、容器、水、定規' },
-    { id: '1w_obs_3', title: '水の蒸発調べ', category: 'observe', time: '1week', difficulty: 2, desc: '同じ量の水を入れたコップを「日向」「日陰」「風の当たる場所」に置く。どこが早く減る？', materials: '同じコップ数個、水、油性ペン' },
+    { id: '1w_obs_3', title: '水の蒸発調べ', category: 'observe', time: '1week', difficulty: 2, desc: '同じコップに同じ量の水を入れ、場所ごとに水の減り方を比べよう。場所が変わると、日当たりも風も変わることがあるよ。風の影響を調べるなら、同じ室内で日当たりをそろえ、風を当てるコップと当てないコップを比べよう。', materials: '同じコップ数個、水、油性ペン' },
 
     { id: '1w_inv_1', title: '我が家のゴミ分別調査', category: 'investigate', time: '1week', difficulty: 2, desc: '1週間で家から出るゴミの量を記録。プラごみはどれくらい？減らすアイデアも考えよう。', materials: 'ゴミ袋、はかり、ノート' },
     { id: '1w_inv_2', title: '温度と電気代の関係', category: 'investigate', time: '1week', difficulty: 3, desc: '外の気温と、家のエアコンの設定温度や電気メーターの数字を記録して関係を調べる。', materials: '温度計、電気メーター（親に見てもらう）、ノート', safety: ['電気メーターの確認は保護者の方と行い、設備には触れないでください。'] },

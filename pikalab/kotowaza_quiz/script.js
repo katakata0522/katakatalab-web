@@ -426,6 +426,7 @@ function generateQuestions(count) {
 // 文言が異なっても答えとして成立する意味を、誤答の選択肢に混ぜない。
 // 出典と判断範囲は MAINTENANCE.md に記録する。
 const MEANING_OVERLAP_GROUPS = [
+    ["勝って兜の緒を締めよ", "油断大敵"],
     [
         "猿も木から落ちる",
         "弘法も筆の誤り",
@@ -713,7 +714,7 @@ const YOJIJUKUGO_BLANKS = {
     "絶体絶命": { blank: "ぜつめい", blankKanji: "絶命" },
     "危機一髪": { blank: "いっぱつ", blankKanji: "一髪" },
     "一長一短": { blank: "いったん", blankKanji: "一短" },
-    "意気投合": { blank: "とうごう", blankKanji: "投合" },
+    "意気投合": { blank: "とうごう", blankKanji: "投合", showMeaning: true },
     "一進一退": { blank: "いったい", blankKanji: "一退" },
     "二人三脚": { blank: "さんきゃく", blankKanji: "三脚" },
     "一心不乱": { blank: "ふらん", blankKanji: "不乱" },
@@ -750,7 +751,7 @@ const YOJIJUKUGO_BLANKS = {
     "徹頭徹尾": { blank: "てつび", blankKanji: "徹尾" },
     "天下無敵": { blank: "むてき", blankKanji: "無敵" },
     "一触即発": { blank: "そくはつ", blankKanji: "即発" },
-    "意気揚揚": { blank: "ようよう", blankKanji: "揚揚" },
+    "意気揚揚": { blank: "ようよう", blankKanji: "揚揚", showMeaning: true },
     "威風堂堂": { blank: "どうどう", blankKanji: "堂堂" },
     "有名無実": { blank: "むじつ", blankKanji: "無実" },
     "暗中模索": { blank: "もさく", blankKanji: "模索" },
@@ -800,7 +801,7 @@ function extractBlankInfo(item) {
         const prefix = kanji.endsWith(info.blankKanji)
             ? kanji.slice(0, -info.blankKanji.length)
             : hiragana.slice(0, -info.blank.length);
-        return { displayText: info.displayText || prefix + '【　　】', answer: info.blank, fullText: hiragana };
+        return { displayText: info.displayText || prefix + '【　　】', answer: info.blank, fullText: hiragana, meaningClue: info.showMeaning ? item.meaning : '' };
     }
     // 将来追加する未定義語でも、漢字と読みが食い違う問題を出さない。
     const blankStart = Math.max(0, Math.floor(hiragana.length / 2));
@@ -919,7 +920,7 @@ function showQuestion() {
 
 function showMeaningQuestion(item) {
     // 問題文表示
-    if (elements.questionLabel) elements.questionLabel.textContent = 'このことわざの意味は？';
+    if (elements.questionLabel) elements.questionLabel.textContent = item.type === 'yojijukugo' ? 'この四字熟語の意味は？' : 'このことわざの意味は？';
     if (elements.questionText) elements.questionText.textContent = item.kanji || item.hiragana;
 
     // 選択肢生成
@@ -942,7 +943,11 @@ function showFillinQuestion(item) {
     if (elements.submitBtn) elements.submitBtn.disabled = false;
     if (elements.hintBtn) elements.hintBtn.disabled = false;
 
-    if (elements.questionLabel) elements.questionLabel.textContent = '空欄をひらがなで埋めてね';
+    if (elements.questionLabel) {
+        elements.questionLabel.textContent = blankInfo.meaningClue
+            ? `意味：${blankInfo.meaningClue}。空欄をひらがなで埋めてね`
+            : '空欄をひらがなで埋めてね';
+    }
     const displaySpan = document.createElement('span');
     displaySpan.className = 'display-text';
     displaySpan.textContent = blankInfo.displayText;
