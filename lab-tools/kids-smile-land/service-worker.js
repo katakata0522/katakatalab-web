@@ -5,7 +5,7 @@ const ASSETS = [
   './index.html',
   './style.css?v=20261126-mobile',
   './tailwind-built.css',
-  './app.js?v=20261126-mobile',
+  './app.js?v=20261202-kana',
   './manifest.json',
   './kiwimaru-400.woff2',
   './kiwimaru-500.woff2',

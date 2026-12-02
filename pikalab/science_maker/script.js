@@ -61,17 +61,21 @@
     }
 
     const currentScript = document.currentScript;
-    const baseUrl = currentScript && currentScript.src
-        ? new URL('.', currentScript.src)
-        : new URL('./', window.location.href);
+    const loaderUrl = currentScript?.src ? new URL(currentScript.src) : null;
+    function runtimeAssetUrl(filename) {
+        const url = new URL(filename, loaderUrl || window.location.href);
+        const version = loaderUrl?.searchParams.get('science_rev');
+        if (version) url.searchParams.set('science_rev', version);
+        return url.href;
+    }
 
     const coreScript = document.createElement('script');
-    coreScript.src = new URL('script-core.js', baseUrl).href;
+    coreScript.src = runtimeAssetUrl('script-core.js');
     coreScript.async = false;
 
     coreScript.addEventListener('load', () => {
         const supportScript = document.createElement('script');
-        supportScript.src = new URL('summer-support.js', baseUrl).href;
+        supportScript.src = runtimeAssetUrl('summer-support.js');
         supportScript.async = false;
         supportScript.addEventListener('load', initReflectionPrinting, { once: true });
         document.head.appendChild(supportScript);

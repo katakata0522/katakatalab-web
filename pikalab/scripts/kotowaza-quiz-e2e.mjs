@@ -433,6 +433,17 @@ async function writeAssetManifest(directory, name) {
             if (next.origin === origin) pending.push(next);
         }
     }
+    if (name === 'candidate') {
+        const html = await readFile(path.join(directory, 'kotowaza_quiz/index.html'), 'utf8');
+        const urls = [...html.matchAll(/<script\b[^>]*?\bsrc=["']([^"']+)["']/gi)].map(match => match[1]);
+        const scripts = ['../data/idioms.js', 'script.js'];
+        const expected = scripts.map(script => {
+            const relative = path.posix.join('kotowaza_quiz', script);
+            return script + '?v=' + files.get(relative).sha256.slice(0, 16);
+        });
+        assert.deepEqual(urls.filter(url => scripts.includes(url.split('?')[0])), expected,
+            '辞書→出題処理の順で各ファイルの最終バイトに対応する版を1回ずつ読む');
+    }
     await writeJSON(`${name}-asset-manifest.json`, { entry: 'kotowaza_quiz/index.html', algorithm: 'sha256',
         files: [...files.values()].sort((a, b) => a.path.localeCompare(b.path)) });
 }
