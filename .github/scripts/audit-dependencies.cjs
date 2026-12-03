@@ -1,6 +1,7 @@
 'use strict';
 const { spawnSync } = require('node:child_process');
-const { readFileSync, existsSync } = require('node:fs');
+const { createHash } = require('node:crypto');
+const { readFileSync, readdirSync, existsSync } = require('node:fs');
 const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 const { harden, verifiedFor } = require('../../scripts/picomatch-hardening.cjs');
@@ -85,10 +86,40 @@ function reviewDetailed(report, lock, record, proof, scope) {
     return result;
 }
 
-function readAudit(directory) {
+function verifyQrVendorFiles(directory, manifest, lock) {
+    const vendorDir = path.join(directory, 'vendor');
+    const files = new Set(readdirSync(vendorDir, { withFileTypes: true }).map(entry => {
+        if (!entry.isFile()) throw new Error(`QR同梱資産の種別が不正です: ${entry.name}`);
+        return entry.name;
+    }));
+    const dependencies = Object.entries(manifest.dependencies);
+    const records = manifest.vendoredBrowserFiles;
+    if (!dependencies.length || Object.keys(records).length !== dependencies.length
+        || Object.keys(lock.packages[''].dependencies).length !== dependencies.length) {
+        throw new Error('QR同梱資産の台帳とlockの件数が一致しません');
+    }
+    for (const [name, version] of dependencies) {
+        const record = records[`${name}@${version}`];
+        const locked = lock.packages[`node_modules/${name}`];
+        if (!/^\d+\.\d+\.\d+$/.test(version) || !record || !locked
+            || lock.packages[''].dependencies[name] !== version || locked.version !== version
+            || locked.resolved !== `https://registry.npmjs.org/${name}/-/${name}-${version}.tgz`
+            || !/^sha512-[A-Za-z0-9+/]{86}==$/.test(record.integrity) || locked.integrity !== record.integrity) {
+            throw new Error(`QR同梱資産が公式の固定版と一致しません: ${name}`);
+        }
+        if (!files.delete(record.file)
+            || createHash('sha256').update(readFileSync(path.join(vendorDir, record.file))).digest('hex') !== record.sha256) {
+            throw new Error(`QR同梱JavaScriptが確認済みの配布ファイルと一致しません: ${name}`);
+        }
+    }
+    if (files.size) throw new Error(`台帳にないQR同梱ファイル: ${[...files].join(', ')}`);
+    return dependencies.map(([name, version]) => `${name}@${version}`);
+}
+
+function readAudit(directory, extraOptions = []) {
     const npmCli = process.env.npm_execpath;
     if (!npmCli || !existsSync(npmCli)) throw new Error('npm run audit:dependencies から実行してください');
-    const result = spawnSync(process.execPath, [npmCli, 'audit', '--package-lock-only', '--json', '--ignore-scripts'], {
+    const result = spawnSync(process.execPath, [npmCli, 'audit', '--package-lock-only', '--json', '--ignore-scripts', ...extraOptions], {
         cwd: directory, encoding: 'utf8', timeout: 90_000, maxBuffer: 8 * 1024 * 1024,
     });
     if (result.error || ![0, 1].includes(result.status)) throw new Error('npm監査の実行に失敗しました');
@@ -132,7 +163,13 @@ async function run() {
             console.log(`GHSA-fc5q-39xc-vjpfの固定コピーを限定補修済み: ${patched.join(', ')}。上流勧告は未撤回・正式修正版未公開です。`);
         }
     }
+    const qr = path.join(root, 'qrcode');
+    const qrLock = JSON.parse(readFileSync(path.join(qr, 'package-lock.json'), 'utf8'));
+    const qrManifest = JSON.parse(readFileSync(path.join(qr, 'package.json'), 'utf8'));
+    const vendors = verifyQrVendorFiles(qr, qrManifest, qrLock);
+    reviewDetailed(readAudit(qr, ['--omit=dev', '--registry=https://registry.npmjs.org']), qrLock);
+    console.log(`qrcode: ${vendors.join(', ')} の配布ファイル照合済み。本番依存のnpm警告=0。`);
 }
 
-module.exports = { reviewAudit, reviewDetailed, readCve, WITHDRAWN, REVIEWED, PATCHED };
+module.exports = { reviewAudit, reviewDetailed, readCve, verifyQrVendorFiles, WITHDRAWN, REVIEWED, PATCHED };
 if (require.main === module) run().catch(error => { console.error(error.message); process.exitCode = 1; });

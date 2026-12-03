@@ -4,10 +4,11 @@
  */
 
 import { DOUJIN_CONFIG } from './config.js?v=20261121-tools';
-import { StateStore, withSyncedCost } from './state.js?v=20261121-tools';
-import { UIRenderer } from './renderer.js?v=20261121-tools';
+import { StateStore, withSyncedCost } from './state.js?v=20261203';
+import { createPlanLink } from './plan-link.js?v=20261203';
+import { UIRenderer } from './renderer.js?v=20261203';
 import { DoujinCalculator } from './calculator.js?v=20261121-tools';
-import { LEGAL_TAX_DATA } from './legal-tax-data.js';
+import { LEGAL_TAX_DATA } from './legal-tax-data.js?v=20261203';
 import { Toast } from './toast.js';
 
 class DoujinApp {
@@ -24,8 +25,8 @@ class DoujinApp {
     this.renderer.syncFormValues(this.store.state, this.store.invalidPrice);
     
     // 状態変更の購読
-    this.store.subscribe((state, multiCounter, checklist) => {
-      this.renderer.syncFormValues(state, this.store.invalidPrice);
+    this.store.subscribe((state, multiCounter, checklist, replaceFocusedInput) => {
+      this.renderer.syncFormValues(state, this.store.invalidPrice, replaceFocusedInput);
       this.renderer.renderChecklist(checklist);
       this.renderer.updateCalculations(state, multiCounter, this.store);
     });
@@ -265,6 +266,16 @@ class DoujinApp {
         d.textareaMenuMemo.select();
         document.execCommand('copy');
         Toast.show('📋 お品書きメモをコピーしました！');
+      }
+    });
+
+    d.btnCopyPlanLink?.addEventListener('click', async () => {
+      const link = createPlanLink(this.store.state, window.location);
+      try {
+        await navigator.clipboard.writeText(link);
+        Toast.show('計算条件のリンクをコピーしました');
+      } catch {
+        window.prompt('計算条件のリンクをコピーしてください', link);
       }
     });
 

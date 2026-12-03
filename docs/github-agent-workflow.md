@@ -156,7 +156,7 @@ Actionsの失敗した試行を開き、`completion` や `public-pr-gate` の依
 
 一時的なHTTP応答、タイムアウト、宣言長に満たない転送は、ツールが接続を閉じて最大5回まで試行し、素材パスと理由を記録します。完了した本文のサイズ・SHA-256が異なる場合は、対象コミットの台帳と公開元を照合します。403では公開範囲を確認し、404では台帳に明示した旧URLだけを照合します。ハッシュの自動採用や素材のGit追加は行いません。
 
-`npm run audit:dependencies`はRootとPikaLabのlockを現在の勧告と照合します。未知の警告は重大度を問わず停止し、通信・解析失敗を合格へ代替しません。
+`npm run audit:dependencies`はRoot・PikaLabのlockと、QRツールの本番依存を現在の勧告と照合します。QRツールの同梱ファイルは `qrcode/package.json` の `vendoredBrowserFiles` に固定版・公式npmアーカイブのSHA-512・配布JSのSHA-256を記録します。更新時は公式の固定版アーカイブを照合し、該当JSを比較してから台帳とlockを更新します。未知の警告は重大度を問わず停止し、通信・解析失敗を合格へ代替しません。
 
 2026年11月5日に確認したdeepmergeのGHSA-gcqx-w48m-w2h4は、npmには残っていますが、[公式CVE記録](https://github.com/CVEProject/cvelistV5/blob/790fe3b1147c6f11580e9b00b18abcf2c7534af4/cves/2026/93xxx/CVE-2026-93753.json)で11月2日に却下されています。確認したnode-resolveの使用箇所も、初期化時の固定設定だけの複製です。
 監査はこの通知と確認済み4依存の版だけを区別し、毎回公式CVEの現在状態を取得して`REJECTED`であることを確かめます。同じ依存の新勧告・重大度変更・版変更・CVEの再公開は自動承認しません。警告そのものを0件と表示したり、旧PWAへ強制変更したりしません。

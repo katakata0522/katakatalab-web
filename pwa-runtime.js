@@ -3,7 +3,7 @@
 // 同一オリジンにある複数PWAの通信・保存障害を、各アプリの範囲内で扱う。
 self.PwaRuntime = {
   configure({ cacheName, cachePrefix, assets, fallbackAsset = './index.html',
-    excludedPaths = [], autoUpdate = true, timeoutMs = 4000, versionedPrecache = false }) {
+    excludedPaths = [], autoUpdate = true, timeoutMs = 4000, versionedPrecache = false, precacheOnly = false }) {
     const scope = self.registration.scope;
     const educationScope = /^\/(?:pikalab|usagi-app|kirarin-play-park|lab-tools\/kids-smile-land)(?:\/|$)/i.test(new URL(scope).pathname);
     if (educationScope) {
@@ -106,12 +106,13 @@ self.PwaRuntime = {
       if (url.origin !== self.location.origin) return;
       // 共通ローダーを古いCache Storageから戻さず、HTTPの再検証方針を使う。
       if (/^\/analytics\.js$/i.test(url.pathname)) return;
-      if (excludedPaths.some(path => url.pathname.startsWith(path))) return;
+      if (excludedPaths.some(path => url.pathname.startsWith(path) || path === url.pathname + '/')) return;
       if (/\/(?:sw|service-worker|sw-hardened)\.js$/.test(url.pathname)
         || (url.pathname.endsWith('/pwa-runtime.js') && !coreUrls.has(key))) return;
       const navigation = request.mode === 'navigate';
       const inScope = url.href.startsWith(scope);
       const known = coreUrls.has(key);
+      if (precacheOnly && !known) return;
       if (!inScope && !known) return;
       if (!navigation && !known && !['style', 'script', 'image', 'font', 'manifest'].includes(request.destination)) return;
       let complete;
@@ -123,7 +124,8 @@ self.PwaRuntime = {
         const cached = await safeMatch(cache, key);
         if (cached) { complete(); return cached; }
         try {
-          const response = await fetchBounded(request);
+          // A static-only app never needs incoming query parameters, including those on old share links.
+          const response = await fetchBounded(precacheOnly ? versionedSources.get(key) || key : request);
           if (response.status >= 500 && navigation) throw new Error('サーバーが応答できません');
           store(cache, key, response).finally(complete);
           return response;

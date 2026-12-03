@@ -1,5 +1,7 @@
 'use strict';
 
+const qrScriptBase = document.currentScript?.src || document.baseURI;
+
 document.addEventListener('DOMContentLoaded', () => {
   const els = {
     text: document.getElementById('qrText'),
@@ -122,7 +124,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   const OPTIONAL_LIB_SRC = {
     jszip: 'vendor/jszip.min.js',
-    jspdf: 'vendor/jspdf.umd.min.js'
+    jspdf: 'vendor/jspdf.umd.min.js?v=4.2.1'
   };
   const OPTIONAL_LIB_TIMEOUT_MS = 8000;
   const SOCIAL_BASE_URL = {
@@ -145,6 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const MAX_LOGO_COVERAGE = 0.18;
   const MIN_RECOMMENDED_QUIET_ZONE_MODULES = 4;
   const BULK_PREVIEW_LIMIT = 5;
+  const BULK_CSV_LIMITS = Object.freeze({ bytes: 4 * 1024 * 1024, records: 20000, columns: 256 });
   const SUPPORTED_LANGS = ['ja', 'en'];
   const PRO_ONLY_EXPORT_FORMATS = new Set(['svg', 'pdf']);
   const TEMPLATE_HINT_KEY_BY_TYPE = Object.freeze({
@@ -324,6 +327,7 @@ document.addEventListener('DOMContentLoaded', () => {
         needInput: 'CSVテキストを入力してください。',
         noValidRows: '有効な行が見つかりませんでした。',
         invalidCsv: 'CSVの引用符が正しくありません。引用符の対応と区切りを確認してください。',
+        importLimit: '1回に読み込めるCSVは4 MiB、見出しを含めて20,000行、1行256列までです。分けて読み込んでください。',
         loaded: '{count}件の生成データを読み込みました。',
         fileReadFailed: 'CSVファイルの読み込みに失敗しました。',
         starting: '一括保存を開始します…',
@@ -588,6 +592,7 @@ document.addEventListener('DOMContentLoaded', () => {
         needInput: 'Please enter CSV text.',
         noValidRows: 'No valid rows were found.',
         invalidCsv: 'Invalid CSV quoting. Check matching quotes and delimiters.',
+        importLimit: 'Each CSV can contain up to 4 MiB, 20,000 records including the header, and 256 columns. Split your CSV and try again.',
         loaded: 'Loaded {count} rows for QR generation.',
         fileReadFailed: 'Failed to read the CSV file.',
         starting: 'Starting bulk export...',
@@ -1341,8 +1346,6 @@ document.addEventListener('DOMContentLoaded', () => {
     els.logoSizeValue.textContent = String(getLogoPercent());
   };
 
-  const findExistingScriptBySrc = (src) => Array.from(document.scripts).find((script) => script.getAttribute('src') === src) || null;
-
   const loadOptionalScript = (src, validator) => {
     if (validator()) {
       return Promise.resolve(true);
@@ -1360,10 +1363,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const onLoad = () => done(validator());
       const onError = () => done(false);
 
-      let script = findExistingScriptBySrc(src);
+      const scriptUrl = new URL(src, qrScriptBase).href;
+      let script = Array.from(document.scripts).find((element) => element.src === scriptUrl);
       if (!script) {
         script = document.createElement('script');
-        script.src = src;
+        script.src = scriptUrl;
         script.defer = true;
         script.dataset.optionalLib = 'true';
         document.head.appendChild(script);
@@ -2130,25 +2134,18 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const getContentSlug = () => {
-    let text = els.text.value.trim();
+    const text = els.text.value.trim();
     if (!text) return 'qrcode';
-
-    try {
-      if (text.startsWith('http')) {
-        const url = new URL(text);
-        text = url.hostname.replace('www.', '');
-      }
-    } catch {
-      // URL以外はそのまま使用
+    if (['wifi', 'mailto', 'tel', 'sms', 'vcard'].includes(state.currentDataType)) {
+      return state.currentDataType;
     }
 
-    let safeName = text
-      .replace(/\s+/g, '-')
-      .replace(/[^a-zA-Z0-9_-]/g, '-')
-      .toLowerCase();
-    safeName = safeName.replace(/-+/g, '-').replace(/^-|-$/g, '');
-    if (safeName.length > 24) safeName = safeName.slice(0, 24);
-    return safeName || 'qrcode';
+    if (!/^https?:\/\//i.test(text)) return 'text';
+    try {
+      return new URL(text).hostname.replace(/^www\./i, '')
+        .replace(/[^a-z0-9_-]+/gi, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
+        .toLowerCase().slice(0, 24) || 'qrcode';
+    } catch { return 'text'; }
   };
 
   const generateSmartFileName = () => {
@@ -2176,13 +2173,17 @@ document.addEventListener('DOMContentLoaded', () => {
     let recordStarted = false;
 
     const finishField = () => {
+      if (fields.length >= BULK_CSV_LIMITS.columns) throw new RangeError('CSV column limit');
       fields.push(current.trim());
       current = '';
       afterQuote = false;
     };
     const finishRecord = () => {
       finishField();
-      if (recordStarted) rows.push(fields);
+      if (recordStarted) {
+        if (rows.length >= BULK_CSV_LIMITS.records) throw new RangeError('CSV record limit');
+        rows.push(fields);
+      }
       fields = [];
       recordStarted = false;
     };
@@ -2285,38 +2286,34 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  const rejectBulkInput = (messageKey) => {
+    state.bulkRows = [];
+    els.bulkSummary.textContent = t(messageKey);
+    els.bulkStatus.textContent = '';
+    clearBulkPreview();
+    setBulkDownloadButtonsDisabled(true);
+  };
+
   const parseBulkCsv = () => {
-    const sourceText = String(els.bulkCsvText.value || '').trim();
-    if (!sourceText) {
-      state.bulkRows = [];
-      els.bulkSummary.textContent = t('bulk.needInput');
-      els.bulkStatus.textContent = '';
-      clearBulkPreview();
-      setBulkDownloadButtonsDisabled(true);
-      return;
+    const input = els.bulkCsvText.value || '';
+    if (input.length > BULK_CSV_LIMITS.bytes || new Blob([input]).size > BULK_CSV_LIMITS.bytes) {
+      return rejectBulkInput('bulk.importLimit');
     }
+    const sourceText = input.trim();
+    if (!sourceText) return rejectBulkInput('bulk.needInput');
 
     let parsedRows;
     try {
       parsedRows = parseCsvRecords(sourceText);
     } catch (error) {
-      state.bulkRows = [];
-      els.bulkSummary.textContent = t('bulk.invalidCsv');
-      els.bulkStatus.textContent = '';
-      clearBulkPreview();
-      setBulkDownloadButtonsDisabled(true);
-      return;
+      return rejectBulkInput(error instanceof RangeError ? 'bulk.importLimit' : 'bulk.invalidCsv');
     }
     const normalized = normalizeCsvRows(parsedRows)
       .filter((row) => row.value.length <= MAX_CHARS);
 
     state.bulkRows = normalized;
     if (normalized.length === 0) {
-      els.bulkSummary.textContent = t('bulk.noValidRows');
-      els.bulkStatus.textContent = '';
-      clearBulkPreview();
-      setBulkDownloadButtonsDisabled(true);
-      return;
+      return rejectBulkInput('bulk.noValidRows');
     }
 
     els.bulkSummary.textContent = t('bulk.loaded', { count: normalized.length });
@@ -2338,6 +2335,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const readBulkCsvFile = async (file) => {
     const loadId = invalidateBulkRead();
     if (!file) return;
+    if (file.size > BULK_CSV_LIMITS.bytes) {
+      els.bulkCsvText.value = '';
+      return rejectBulkInput('bulk.importLimit');
+    }
     try {
       const text = await file.text();
       if (loadId !== state.bulkLoadId) return;

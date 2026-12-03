@@ -6,9 +6,54 @@ const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { copyReachableCodeStudio } = require('../../.github/scripts/copy-code-studio-reachable.cjs');
-const { fixTranslationMarkup, prepareCodeStudioRevision, finalizeCodeStudioBuild } = require('../scripts/finalize-code-studio-ui.cjs');
+const { fixTranslationMarkup, previewLibraryUrl, prepareCodeStudioRevision, finalizeCodeStudioBuild } = require('../scripts/finalize-code-studio-ui.cjs');
 
 const projectRoot = path.resolve(__dirname, '..');
+
+test('複数のコード欄を読み込む途中では自動保存せず、次の手入力で変更を保存する', () => {
+    const revision = prepareCodeStudioRevision(projectRoot);
+    const bundle = revision.assets.get(revision.mainModule).toString('utf8');
+    const setter = bundle.match(/setValues\(e\)(\{[^]*?\}),syncState\(e,t\)/)[1];
+    const listener = bundle.match(/let r=(\(\)=>\{[^}]*\});this\.instances\.html\.onDidChangeModelContent\(r\)/)[1];
+    const restore = vm.runInNewContext('(function(e)' + setter + ')');
+    const register = vm.runInNewContext('(function(e){ return ' + listener + ' })');
+    const project = { html: '<h1>test</h1>', css: 'h1{color:green}', js: 'document.title="updated"', json: '{}', php: 'source' };
+    const fields = { ...project };
+    let saves = 0;
+    const editor = { instances: {} };
+    const changed = register.call(editor, () => {
+        saves++;
+        for (const key of Object.keys(fields)) fields[key] = editor.instances[key].value;
+    });
+    for (const key of Object.keys(fields)) {
+        editor.instances[key] = { value: '', setValue(value) { this.value = value; changed(); } };
+    }
+    restore.call(editor, fields);
+    assert.equal(saves, 0);
+    assert.deepEqual(fields, project);
+    editor.instances.css.setValue('h1{color:blue}');
+    assert.equal(saves, 1);
+    assert.deepEqual(fields, { ...project, css: 'h1{color:blue}' });
+});
+
+test('ZIP生成とLucideは同じ配信版の資産を読み、プレビューには外部のカスタムURLを埋め込まない', () => {
+    const revision = prepareCodeStudioRevision(projectRoot);
+    const bundle = revision.assets.get(revision.mainModule).toString('utf8');
+    for (const [name, vendor] of [['jszip.min.js', 'qrcode/vendor'], ['lucide.min.js', 'doujin-calc/js']]) {
+        const original = fs.readFileSync(path.resolve(projectRoot, '..', vendor, name));
+        assert.deepEqual(revision.assets.get('assets/' + name), original);
+        assert.ok(bundle.includes('new URL("./' + name + '",import.meta.url).href'));
+    }
+    assert.doesNotMatch(bundle, /cdnjs\.cloudflare\.com\/ajax\/libs\/jszip/);
+    assert.match(revision.html, /data-i18n="preview_library_help"/);
+    assert.ok(revision.html.includes('./' + revision.directory + '/third-party-notices.txt'));
+    assert.match(revision.assets.get('assets/third-party-notices.txt').toString('utf8'), /Lucide Icons 0\.469\.0[\s\S]*JSZip 3\.10\.1/);
+    assert.ok(bundle.includes(previewLibraryUrl.toString()));
+    const editor = 'https://katakatalab.com/pikalab/code-studio/';
+    assert.equal(previewLibraryUrl('assets/example.css?mode=1&size=2', editor), editor + 'assets/example.css?mode=1&amp;size=2');
+    assert.equal(previewLibraryUrl('https://cdn.example.com/library.js', editor), '');
+    assert.equal(previewLibraryUrl('http://katakatalab.com/library.js', editor), '');
+});
 
 test('組み込み説明文を日本語・英語へ繰り返し切り替えても改行と強調を丸ごと更新し、他のアイコンを保つ', () => {
     const revision = prepareCodeStudioRevision(projectRoot);

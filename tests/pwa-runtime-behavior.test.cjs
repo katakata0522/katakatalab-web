@@ -121,6 +121,22 @@ test('動的資産の異なるquery版を同じcacheへ混ぜない', async () =
   assert.equal((await app.fetch('./dynamic.js?v=new', { destination: 'script', mode: 'cors' })).label, 'fresh');
 });
 
+test('同人計算の公開資産だけを保存し、旧共有URLは条件を送信・保存せずに開く', async () => {
+  const root = runtime('sw.js');
+  assert.equal(await root.fetch('/doujin-calc?n=120'), undefined);
+  const app = runtime('doujin-calc/sw.js');
+  assert.equal((await app.fetch('./?n=120&c=24680')).label, 'fresh');
+  await Promise.all(app.background);
+  assert.deepEqual(app.fetches, [app.scope]);
+  assert.deepEqual([...app.entries.keys()], [app.scope]);
+  assert.equal(await app.fetch('./other.html'), undefined);
+  assert.equal(await app.fetch('https://example.org/'), undefined);
+  await app.install();
+  assert.equal((await app.fetch('./index.html?n=250')).label, app.scope);
+  assert.ok(app.entries.has(new URL('./js/plan-link.js', app.scope).href));
+  assert.ok([...app.entries.keys()].every(url => !new URL(url).search));
+});
+
 test('対象のSWはバージョン付き資産で更新し、オフラインでは従来のキーでも同じ内容を返す', async () => {
   for (const file of ['sw.js', 'qrcode/sw.js', 'password-generator/sw.js']) {
     const app = runtime(file, { network: pending });

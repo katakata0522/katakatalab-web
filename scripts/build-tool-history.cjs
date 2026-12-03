@@ -4,8 +4,8 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const catalog = require('../data/tool-history.json');
 const labels = {
-  ja: { title: 'ツール別の更新履歴', all: 'すべてのツール', site: 'サイト全体の更新履歴', open: 'ツールを開く', older: '以前の更新', directory: '使っているツールを選ぶ', home: 'KatakataLab トップ', output: 'guides/tool-updates.html' },
-  en: { title: 'Tool release notes', all: 'All tools', site: 'Site updates (Japanese)', open: 'Open tool', older: 'Earlier updates', directory: 'Choose a tool', home: 'KatakataLab English', output: 'en/tool-updates.html' },
+  ja: { title: 'ツール別の更新履歴', description: 'KatakataLabのツールや教材で追加した機能と使い方の変更を、ツールごとに日付順で読めます。', all: 'すべてのツール', site: 'サイト全体の更新履歴', open: 'ツールを開く', older: '以前の更新', directory: '使っているツールを選ぶ', home: 'KatakataLab トップ', output: 'guides/tool-updates.html' },
+  en: { title: 'Tool release notes', description: 'Choose a KatakataLab tool to see when new features were added and how its controls have changed.', all: 'All tools', site: 'Site updates (Japanese)', open: 'Open tool', older: 'Earlier updates', directory: 'Choose a tool', home: 'KatakataLab English', output: 'en/tool-updates.html' },
 };
 
 function escape(value) {
@@ -20,6 +20,8 @@ function entryHtml(entry, language) {
 
 function generate(language) {
   const i18n = labels[language];
+  const title = `${i18n.title} | KatakataLab`;
+  const canonical = `https://katakatalab.com/${i18n.output}`;
   const cards = [];
   const directories = [];
   const ids = new Set();
@@ -57,7 +59,16 @@ function generate(language) {
 <html lang="${language}"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, follow">
-  <title>${i18n.title} | KatakataLab</title>
+  <title>${title}</title>
+  <meta name="description" content="${i18n.description}">
+  <link rel="canonical" href="${canonical}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${title}">
+  <meta property="og:description" content="${i18n.description}">
+  <meta property="og:url" content="${canonical}">
+  <meta property="og:image" content="https://katakatalab.com/ogp.png">
+  <meta property="og:locale" content="${language === 'ja' ? 'ja_JP' : 'en_US'}">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../guides/tool-updates.css">
 </head><body>
