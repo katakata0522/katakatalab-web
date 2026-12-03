@@ -326,3 +326,7 @@ input[type="range"].atlas-slider::-moz-range-thumb {
   content-visibility: auto;
   contain-intrinsic-size: auto 460px;
 }
+
+.exercise-examples .atlas-card-perf {
+  content-visibility: visible;
+}

@@ -35,7 +35,7 @@ export const CAROUSEL_PATTERNS: MotionPattern[] = [
     buildPrompt: (params, targetNote) =>
       buildStructuredPrompt({
         name: 'ピタッと吸い付く横スクロール列（CSS Scroll Snap）',
-        goal: 'カードやサムネイルが横一列に並び、指スワイプ・マウスホイール・左右矢印のどれで送っても 1 枚の区切りでピタッと止まるカルーセルを作る。',
+        goal: 'カードやサムネイルが横一列に並び、指スワイプ・横スクロール対応のホイール・左右矢印のどれで送っても 1 枚の区切りでピタッと止まるカルーセルを作る。',
         mechanism: 'CSS Scroll Snap（scroll-snap-type: x mandatory / scroll-snap-align: start）と、左右ボタンの smooth scrollBy を併用。',
         requirements: [
           'スマホのタッチスワイプと PC マウスの左右矢印ボタンの両方が気持ちよく動くようにする',
@@ -140,6 +140,8 @@ export const CAROUSEL_PATTERNS: MotionPattern[] = [
     <div class="peek-slide">03. 第三のスライド</div>
   </div>
 </div>
+<button type="button" id="peekPrev">‹ 前へ</button>
+<div id="peekPages" aria-label="スライドを選択"></div>
 <button type="button" id="peekNext">次へ進む ›</button>
 
 <style>
@@ -161,14 +163,22 @@ export const CAROUSEL_PATTERNS: MotionPattern[] = [
 <script>
 (() => {
   const track = document.getElementById('peekTrack');
-  const nextBtn = document.getElementById('peekNext');
-  if (!track || !nextBtn) return;
+  const dots = document.getElementById('peekPages');
   let index = 0;
-  const total = track.children.length;
-  nextBtn.addEventListener('click', () => {
-    index = (index + 1) % total;
-    track.style.transform = \`translateX(-\${index * 74}%)\`;
+  const show = (value) => {
+    index = (value + track.children.length) % track.children.length;
+    const offset = track.children[index].offsetLeft - track.children[0].offsetLeft;
+    track.style.transform = 'translateX(-' + offset + 'px)';
+    Array.from(dots.children).forEach((dot, i) => dot.setAttribute('aria-pressed', String(i === index)));
+  };
+  Array.from(track.children).forEach((_, i) => {
+    const dot = document.createElement('button');
+    dot.type = 'button'; dot.textContent = '●'; dot.setAttribute('aria-label', (i + 1) + '枚目');
+    dot.addEventListener('click', () => show(i)); dots.appendChild(dot);
   });
+  document.getElementById('peekPrev').addEventListener('click', () => show(index - 1));
+  document.getElementById('peekNext').addEventListener('click', () => show(index + 1));
+  show(0);
 })();
 </script>`;
     }
@@ -209,6 +219,7 @@ export const CAROUSEL_PATTERNS: MotionPattern[] = [
         goal: '上部にメイン表示、下部に複数の小さな四角サムネイルを並べ、クリック／タップしたサムネイルに応じてメイン表示を即時切り替えする。',
         mechanism: '共有する activeIndex 状態によってメイン側の内容を更新し、選択中サムネイルボタンへ aria-pressed="true" と強調枠を付与。',
         requirements: [
+          '画像を使う場合は実際の画像URLと、その画像に合う代替テキストを用意する',
           'サムネイルにはキーボードでも移動しやすいよう <button type="button"> と代替テキストを設定する',
           '現在選択中のサムネイルは青枠などで明確にハイライトする'
         ],
@@ -318,7 +329,9 @@ export const CAROUSEL_PATTERNS: MotionPattern[] = [
 
 <dialog id="lbDialog" class="lb-dialog">
   <p id="lbCaption"></p>
-  <button type="button" id="lbClose">閉じる</button>
+  <button type="button" data-step="-1">前へ</button>
+  <button type="button" data-step="1">次へ</button>
+  <button type="button" data-close id="lbClose">閉じる</button>
 </dialog>
 
 <style>
@@ -350,6 +363,17 @@ export const CAROUSEL_PATTERNS: MotionPattern[] = [
   });
   closeBtn.addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+})();
+</script>
+<script>
+(() => {
+  const dialog = document.getElementById('lbDialog');
+  const caption = dialog.querySelector('#lbCaption');
+  const captions = Array.from(document.querySelectorAll('.lb-thumb'), b => b.dataset.caption);
+  dialog.querySelectorAll('[data-step]').forEach(button => button.addEventListener('click', () => {
+    const index = Math.max(0, captions.indexOf(caption.textContent));
+    caption.textContent = captions[(index + Number(button.dataset.step) + captions.length) % captions.length];
+  }));
 })();
 </script>`;
     }

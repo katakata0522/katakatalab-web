@@ -52,6 +52,7 @@ export interface MotionPattern {
   mechanismTag: string;
   xRayCaption: string;
   interactiveHint?: string;
+  durationLabel?: string;
   defaultDuration: number;
   durationRange: {
     min: number;
@@ -65,7 +66,7 @@ export interface MotionPattern {
   hasViewportToggle?: boolean;
   steps: MechanismStep[];
   keywords: string[];
-  buildPrompt: (params: PatternControls, targetNote: string) => string;
+  buildPrompt: (params: PatternControls, targetNote: string, choice?: { mode: 'pages' | 'more'; reason: string }) => string;
   buildCode: (params: PatternControls) => string;
 }
 

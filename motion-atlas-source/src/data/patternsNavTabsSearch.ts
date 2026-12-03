@@ -61,9 +61,9 @@ export const NAV_TABS_SEARCH_PATTERNS: MotionPattern[] = [
     buildCode: (params) => {
       const ease = EASING_OPTIONS[params.easing].css;
       return `<div id="drawerRoot">
-  <button id="menuBtn" type="button" aria-expanded="false" aria-controls="drawerNav">メニュー</button>
+  <button id="menuBtn" type="button" aria-expanded="false" aria-controls="drawerNav" aria-label="メニュー">☰</button>
   <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
-  <nav id="drawerNav" class="drawer-panel" aria-hidden="true">
+  <nav inert id="drawerNav" class="drawer-panel" aria-hidden="true">
     <a href="#about">概要</a>
     <a href="#works">実績</a>
     <a href="#contact">お問い合わせ</a>
@@ -116,10 +116,13 @@ export const NAV_TABS_SEARCH_PATTERNS: MotionPattern[] = [
   function setOpen(next) {
     root.classList.toggle('is-open', next);
     btn.setAttribute('aria-expanded', String(next));
+    nav.inert = !next;
+    btn.textContent = next ? '×' : '☰';
     nav.setAttribute('aria-hidden', String(!next));
   }
 
   btn.addEventListener('click', () => setOpen(!root.classList.contains('is-open')));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !nav.inert) { setOpen(false); btn.focus(); } });
   backdrop.addEventListener('click', () => setOpen(false));
 })();
 </script>`;
@@ -257,7 +260,7 @@ export const NAV_TABS_SEARCH_PATTERNS: MotionPattern[] = [
           'JSで高さを計算する代わりに CSS Grid の grid-template-rows: 0fr（閉）から 1fr（開）への transition を利用し、内側の要素に min-height: 0; overflow: hidden を設定します。',
         requirements: [
           'メニューの項目数が変わっても壊れないよう固定 px 高さは使わず 0fr / 1fr 方式で実装してください',
-          '開閉ボタンに aria-expanded と aria-controls を連動させ、閉じている間は aria-hidden="true" や inert で誤フォーカスを防いでください'
+          '開閉ボタンに aria-expanded と aria-controls を連動させ、閉じている間は inert で誤フォーカスを防いでください'
         ],
         params,
         targetNote
@@ -265,7 +268,7 @@ export const NAV_TABS_SEARCH_PATTERNS: MotionPattern[] = [
     buildCode: (params) => {
       const ease = EASING_OPTIONS[params.easing].css;
       return `<button id="dropBtn" type="button" aria-expanded="false" aria-controls="dropMenu">メニュー ▼</button>
-<div class="dropdown-wrap" id="dropMenu" aria-hidden="true">
+<div class="dropdown-wrap" inert id="dropMenu" aria-hidden="true">
   <div class="dropdown-inner">
     <a href="#">ホーム</a>
     <a href="#">機能一覧</a>
@@ -301,6 +304,7 @@ export const NAV_TABS_SEARCH_PATTERNS: MotionPattern[] = [
   dropBtn.addEventListener('click', () => {
     const open = dropMenu.classList.toggle('is-open');
     dropBtn.setAttribute('aria-expanded', String(open));
+    dropMenu.inert = !open;
     dropMenu.setAttribute('aria-hidden', String(!open));
   });
 })();
@@ -664,6 +668,7 @@ export const NAV_TABS_SEARCH_PATTERNS: MotionPattern[] = [
         mechanism:
           '表示窓を overflow: hidden にし、内部に flex で各パネル（flex: 0 0 100%）を横並びに配置して、アクティブ番号に応じてコンテナを translateX(calc(index * -100%)) で移動させます。',
         requirements: [
+          '非表示パネルに入力欄やリンクを置く場合は、閉じたパネルをinertにしてフォーカスが入らないようにする',
           '各パネルの高さが大きく異なる場合に不自然な余白が出ないよう設計してください',
           '非表示のタブ内要素にフォーカスが飛ばないよう inert 属性または tabIndex 管理を行ってください'
         ],
@@ -942,6 +947,7 @@ export const NAV_TABS_SEARCH_PATTERNS: MotionPattern[] = [
   const input = document.getElementById('searchExpandInput');
   if (!box || !toggleBtn || !input) return;
 
+  input.addEventListener('blur', e => { if (!input.value && e.relatedTarget !== toggleBtn) { box.classList.remove('is-open'); toggleBtn.setAttribute('aria-expanded','false'); } });
   toggleBtn.addEventListener('click', () => {
     const open = box.classList.toggle('is-open');
     toggleBtn.setAttribute('aria-expanded', String(open));
@@ -1120,6 +1126,7 @@ export const NAV_TABS_SEARCH_PATTERNS: MotionPattern[] = [
   backdrop-filter: blur(8px);
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
 }
+@keyframes fadeUp { from {opacity:0; transform:translateY(12px)} to {opacity:1; transform:translateY(0)} }
 </style>`;
     }
   },
@@ -1214,6 +1221,8 @@ export const NAV_TABS_SEARCH_PATTERNS: MotionPattern[] = [
   });
   window.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      const focusedCopy = e.target.closest?.('[data-motion-example="search-command-modal"]');
+      if (e.defaultPrevented || (focusedCopy && !focusedCopy.contains(dialog))) return;
       e.preventDefault();
       dialog.open ? dialog.close() : dialog.showModal();
     }

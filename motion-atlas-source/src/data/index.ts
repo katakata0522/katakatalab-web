@@ -1,3 +1,5 @@
+import { instanceCode } from './snippetInstance';
+import { withReducedMotion } from './reducedMotion';
 import { TEXT_AND_REVEAL_PATTERNS } from './patternsTextAndReveal';
 import { NAV_TABS_SEARCH_PATTERNS } from './patternsNavTabsSearch';
 import { MICRO_AND_LAYOUT_PATTERNS } from './patternsMicroAndLayout';
@@ -21,4 +23,10 @@ export const ALL_PATTERNS: readonly MotionPattern[] = Object.freeze([
   ...HEADER_FOOTER_EXTENDED_PATTERNS,
   ...TEXT_NAV_EXTENDED_PATTERNS,
   ...MONETIZE_GUIDES_EXTENDED_PATTERNS
-]);
+].map(pattern => ({
+  ...pattern,
+  buildCode: (params: Parameters<MotionPattern['buildCode']>[0]) => {
+    const code = instanceCode(pattern.id, pattern.buildCode(params));
+    return pattern.hasPlayback === false ? code : withReducedMotion(pattern.id, code);
+  }
+})));

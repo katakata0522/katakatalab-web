@@ -6,7 +6,7 @@ export const CONVERSION_UI_PATTERNS: MotionPattern[] = [
     id: 'conv-pricing-static',
     category: 'pricing',
     title: '王道3列料金プラン表（おすすめ列を浮かせる視線誘導）',
-    subtitle: 'マネタイズページの基本構成。真ん中の「一番選ばれているプラン」だけを色枠＋影で浮かせて決断を助けます',
+    subtitle: '3つのプランを並べ、中央のおすすめプランに色枠と影を付けます。価格と用途の違いを見比べてください。',
     mechanismTag: '3列比較Grid + 主役プラン強調階層（静的配置）',
     xRayCaption: '3つとも同じ見た目にするのではなく、推奨プランだけに「濃い枠線・人気ラベル・青いボタン」を集中させています',
     interactiveHint: '右上の「PC / スマホ」で狭い画面幅での縦1列並びを確認できます',
@@ -19,7 +19,7 @@ export const CONVERSION_UI_PATTERNS: MotionPattern[] = [
     steps: [
       {
         title: '① プランは多くても 3 列までに絞る',
-        detail: '選択肢が多すぎると人が迷って離脱するため、松・竹・梅の 3 プラン構成が鉄板です。',
+        detail: 'この例は3プランです。列ごとに対象者と価格を並べて、違いを比較できるようにします。',
         codeHint: 'grid-template-columns: repeat(3, 1fr)'
       },
       {
@@ -97,7 +97,7 @@ export const CONVERSION_UI_PATTERNS: MotionPattern[] = [
     id: 'conv-billing-toggle',
     category: 'pricing',
     title: '月額 ⇄ 年額（割引）の切り替えスイッチ＆価格表示',
-    subtitle: 'サブスク登録ページでおなじみの切り替えボタン。「年額なら20%お得」と一目で納得して選べます',
+    subtitle: 'サブスク登録ページでおなじみの切り替えボタン。「年額なら約20%お得」と一目で納得して選べます',
     mechanismTag: 'ピル型スイッチ + 連動価格テキスト（tabular-nums）',
     xRayCaption: '上のトグル状態（月額／年額）が下の金額カードとお得額メッセージを同時に差し替えています',
     interactiveHint: '「再生」または「月額払い / 年額払い」ボタンを直接クリックして比較できます',
@@ -108,7 +108,7 @@ export const CONVERSION_UI_PATTERNS: MotionPattern[] = [
     steps: [
       {
         title: '① 月額と年額を同じピル枠に並べる',
-        detail: '年額側に「20%お得」と一言添えておくと、切り替えたくなるモチベーションが生まれます。',
+        detail: '年額側に「約20%お得」と一言添えておくと、切り替えたくなるモチベーションが生まれます。',
         codeHint: 'aria-pressed="true" + 角丸トレイ'
       },
       {
@@ -138,7 +138,7 @@ export const CONVERSION_UI_PATTERNS: MotionPattern[] = [
     buildCode: (params) => `<div class="billing-box">
   <div class="billing-switch" role="group" aria-label="お支払い間隔">
     <button type="button" class="bill-btn is-active" data-mode="monthly" aria-pressed="true">月額払い</button>
-    <button type="button" class="bill-btn" data-mode="yearly" aria-pressed="false">年額払い（20%お得）</button>
+    <button type="button" class="bill-btn" data-mode="yearly" aria-pressed="false">年額払い（約20%お得）</button>
   </div>
   <div class="price-panel">
     <strong id="planPrice" class="plan-price">¥980</strong><span> / 月</span>
@@ -185,7 +185,7 @@ export const CONVERSION_UI_PATTERNS: MotionPattern[] = [
     subtitle: '登録・保存ボタンを押したあと「いま送ってるよ」「無事に終わったよ✓」を同じボタンの上で迷わず伝える安心UI',
     mechanismTag: '3状態遷移（idle → loading＋無効化 → success）',
     xRayCaption: 'loading 中はボタンを disabled にして連打による二重送信を防ぎつつ、完了後に緑色へ変化させます',
-    interactiveHint: '「再生」または「申し込む」ボタンそのものをクリックして一連の流れを見られます',
+    interactiveHint: '「再生」または「申し込む」を押すと、送信中から完了までの表示を試せます。このデモでは送信されません。',
     defaultDuration: 0.9,
     durationRange: { min: 0.4, max: 2.5, step: 0.1 },
     defaultEasing: 'smooth',
@@ -214,13 +214,15 @@ export const CONVERSION_UI_PATTERNS: MotionPattern[] = [
         goal: 'クリック後「送信しています...（無効化＋スピナー）」→「保存・送信が完了しました ✓（緑背景）」へ滑らかに変化する安心感の高いボタンを作る。',
         mechanism: 'idle / loading / success の3状態ステート管理と、min-width 固定・disabled 二重送信防御の組み合わせ。',
         requirements: [
+          'サンプルは通信しない操作デモと明記する。本番ではサーバーの成功応答を待って完了を表示し、失敗時には再試行できるようにする',
           'loading 中は必ず disabled にして二重クリックを防ぐ',
           '状態変化によるボタン幅のガタつきを抑えるため min-width を指定する'
         ],
         params,
         targetNote
       }),
-    buildCode: (params) => `<button type="button" id="submitDemo" class="state-btn">申し込む（送信ボタン）</button>
+    buildCode: (params) => `<small>操作デモ。入力内容は送信されません。</small>
+<button type="button" id="submitDemo" class="state-btn">申し込む（送信ボタン）</button>
 
 <style>
 .state-btn {
@@ -249,7 +251,7 @@ export const CONVERSION_UI_PATTERNS: MotionPattern[] = [
     btn.textContent = '送信しています...';
     setTimeout(() => {
       btn.className = 'state-btn is-success';
-      btn.textContent = '✓ 保存・送信が完了しました';
+      btn.textContent = '✓ 送信デモ完了（送信なし）';
       setTimeout(() => {
         btn.disabled = false;
         btn.className = 'state-btn';
@@ -394,7 +396,7 @@ export const CONVERSION_UI_PATTERNS: MotionPattern[] = [
   overflow: hidden;
   transition: max-height ${params.duration.toFixed(2)}s ease;
 }
-.read-box.is-open { max-height: 240px; }
+.read-box.is-open { max-height: none; }
 .read-fade {
   position: absolute;
   inset: auto 0 0 0;
@@ -439,8 +441,8 @@ export const CONVERSION_UI_PATTERNS: MotionPattern[] = [
       },
       {
         title: '② スクロール量がしきい値を超えたらクラスを付ける',
-        detail: '1画面ぶんほど下に読んだ頃（例：300px）からスッと浮き上がらせると邪魔になりません。',
-        codeHint: 'btn.classList.toggle("is-visible", window.scrollY > 300)'
+        detail: '1画面ぶんほど下に読んだ頃（この例では240px）からスッと浮き上がらせると邪魔になりません。',
+        codeHint: 'btn.classList.toggle("is-visible", window.scrollY > 240)'
       },
       {
         title: '③ クリックしたら滑らかに 0px へ戻す',
@@ -479,7 +481,7 @@ export const CONVERSION_UI_PATTERNS: MotionPattern[] = [
   opacity: 0;
   pointer-events: none;
   transform: translateY(16px);
-  transition: opacity 0.25s ease, transform 0.25s ${ease};
+  transition: opacity ${params.duration}s ease, transform ${params.duration}s ${ease};
   cursor: pointer;
 }
 .btt-btn.is-visible {

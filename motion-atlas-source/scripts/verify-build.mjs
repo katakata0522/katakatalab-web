@@ -1,3 +1,4 @@
+import { loadTsGraph } from './load-ts-graph.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -120,7 +121,8 @@ if (!standalone.includes('<style>') || !standalone.includes('動きの仕組み�
   } else {
     const scriptBody = scriptMatches[0][1];
     try {
-      new vm.Script(scriptBody.replace(/<\\\/script/gi, '</script'));
+      // Parse the exact JavaScript the browser runs, including escaped regex delimiters.
+      new vm.Script(scriptBody);
       const actualHash = crypto.createHash('sha256').update(scriptBody, 'utf8').digest('base64');
       const standaloneCsp = getCspScriptSrc(standalone);
       if (
@@ -320,26 +322,6 @@ if (missingTailwind.length > 0) {
 // 8. 全 100 パターン AIプロンプト / HTML+CSS / Tailwind パラメータ整合検査
 // ---------------------------------------------------------------------------
 try {
-  const tsCache = new Map();
-  const baseReq = createRequire(import.meta.url);
-  const loadTsGraph = (entryPath) => {
-    let full = path.resolve(entryPath);
-    if (!full.endsWith('.ts') && fs.existsSync(full + '.ts')) full += '.ts';
-    if (tsCache.has(full)) return tsCache.get(full);
-    const src = fs.readFileSync(full, 'utf-8');
-    const out = ts.transpileModule(src, {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
-    }).outputText;
-    const mod = { exports: {} };
-    tsCache.set(full, mod.exports);
-    const localReq = (id) =>
-      id.startsWith('.') ? loadTsGraph(path.resolve(path.dirname(full), id)) : baseReq(id);
-    const fn = new vm.Script(`(function(exports, require, module){${out}\n})`).runInThisContext();
-    fn(mod.exports, localReq, mod);
-    tsCache.set(full, mod.exports);
-    return mod.exports;
-  };
-
   const { ALL_PATTERNS } = loadTsGraph(path.join(dataDir, 'index.ts'));
   const { TAILWIND_REGISTRY, renderTailwindCode } = loadTsGraph(
     path.join(dataDir, 'tailwindRegistry.ts')
@@ -367,6 +349,32 @@ try {
     const twDef = renderTailwindCode(pat, defParams);
     const twMod = renderTailwindCode(pat, modParams);
 
+    if (pat.secondarySlider) {
+      const { min, max } = pat.secondarySlider;
+      const low = { ...defParams, distance: min };
+      const high = { ...defParams, distance: max };
+      if (pat.buildCode(low) === pat.buildCode(high) ||
+          renderTailwindCode(pat, low) === renderTailwindCode(pat, high)) {
+        parityFailures.push(`${pat.id}: 追加スライダー単独の変更がコードに未反映`);
+      }
+    }
+    if (pat.id === 'text-stagger-chars' || pat.id === 'reveal-stagger-grid') {
+      for (const ms of [pat.secondarySlider.min, pat.secondarySlider.max]) {
+        const code = renderTailwindCode(pat, { ...defParams, distance: ms });
+        if (!code.includes(`delay-[${ms}ms]`) || !code.includes(`delay-[${ms * 2}ms]`)) {
+          parityFailures.push(`${pat.id}: 2番目と3番目の要素に設定した時間差が反映されない`);
+        }
+      }
+    }
+    if (pat.id === 'text-circular-badge') {
+      const controls = { ...defParams, duration: 12 };
+      const prompt = pat.buildPrompt(controls, '');
+      if (prompt.includes('cubic-bezier') || !prompt.includes('12.00秒') ||
+          !pat.buildCode(controls).includes('12.0s linear infinite') ||
+          !renderTailwindCode(pat, controls).includes('12s_linear_infinite')) {
+        parityFailures.push('回転スタンプの周期・等速指定が指示文とコードで一致しない');
+      }
+    }
     if (!TAILWIND_REGISTRY[pat.id]) {
       parityFailures.push(`${pat.id}: Tailwind レジストリフォールバック発生`);
     }

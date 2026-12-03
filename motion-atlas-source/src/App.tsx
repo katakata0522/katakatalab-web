@@ -5,20 +5,33 @@ import { formatSerialCode, getPatternSerial, matchSerialScore } from './data/ser
 import { useFavorites } from './hooks/useFavorites';
 import { usePrefersReducedMotion } from './hooks/useReducedMotion';
 import { CATEGORIES } from './utils/motionHelpers';
-import { POPULAR_SEARCH_CHIPS, expandSearchTokens } from './utils/searchHelpers';
+import { POPULAR_SEARCH_CHIPS, expandSearchTokens, searchHints } from './utils/searchHelpers';
 import {
   MAX_SEARCH_QUERY_LENGTH,
   MAX_TARGET_NOTE_LENGTH,
   sanitizePlainText
 } from './utils/security';
+import { ExerciseBook } from './components/ExerciseBook';
+import { readCardLink, readSettings, type CardSettings } from './utils/cardSettings';
 import { MotionCard, type CodeFormat } from './components/MotionCard';
 import { CategoryNavList, type NavFilterMode } from './components/CategoryNavList';
 import type { MotionPattern } from './types/motion';
+
+const backToTopChoices = [
+  { id: 'conv-back-to-top', use: '途中から先頭に戻る', description: '文字付きの「TOPへ戻る」が右下に現れます。初めて訪れる人にも行き先が伝わります。' },
+  { id: 'guide-btt-minimal-arrow', use: '写真や本文の上を広く空ける', description: 'スクロールすると小さな矢印が現れます。追従ボタンが占める面積を抑えたいページ向けです。' },
+  { id: 'guide-btt-progress-ring', use: '長い記事で読んだ位置も知る', description: '戻るボタンの周りのリングが、ページのどこまで進んだかを示します。' },
+  { id: 'guide-btt-static-footer', use: '読み終えてから先頭に戻る', description: 'リンクをフッターに置きます。途中で写真や本文にボタンが重なることはありません。' }
+];
 
 function filterAndRankPatterns(rawQuery: string): MotionPattern[] {
   const tokens = expandSearchTokens(rawQuery);
   if (tokens.length === 0) return [];
 
+  const hints = searchHints(rawQuery);
+  if (hints.includes('トップへ戻る')) {
+    return ALL_PATTERNS.filter(pattern => backToTopChoices.some(choice => choice.id === pattern.id));
+  }
   const scored = ALL_PATTERNS.map((p) => {
     const serial = getPatternSerial(p.id);
     const serialScore = matchSerialScore(serial, rawQuery);
@@ -35,7 +48,15 @@ function filterAndRankPatterns(rawQuery: string): MotionPattern[] {
   }).filter((item) => item.matched);
 
   scored.sort((a, b) => b.serialScore - a.serialScore);
-  return scored.map((item) => item.pattern);
+  if (scored.length) return scored.map(item => item.pattern);
+  if (!hints.length) return [];
+  const ranked = ALL_PATTERNS.map(pattern => {
+    const text = [pattern.title, pattern.subtitle, ...pattern.keywords].join(' ');
+    const rank = hints.reduce((score, hint) => score + Number(text.includes(hint)), 0);
+    return { pattern, rank };
+  });
+  const bestRank = Math.max(0, ...ranked.map(item => item.rank));
+  return bestRank ? ranked.filter(item => item.rank === bestRank).map(item => item.pattern) : [];
 }
 
 export const App: React.FC = () => {
@@ -48,8 +69,37 @@ export const App: React.FC = () => {
   const [searchActiveIdx, setSearchActiveIdx] = useState(-1);
 
   const prefersReducedMotion = usePrefersReducedMotion();
-  const validPatternIds = useMemo(() => new Set(ALL_PATTERNS.map((p) => p.id)), []);
-  const { favoriteSet, favoriteCount, toggleFavorite } = useFavorites(validPatternIds);
+  const { saved, favoriteSet, favoriteCount, toggleFavorite, updateFavorite } = useFavorites(ALL_PATTERNS);
+  const [drafts, setDrafts] = useState<Record<string, Partial<CardSettings>>>({});
+  const configure = useCallback((id: string, draft: Partial<CardSettings>, snapshot: CardSettings) => {
+    setDrafts(prev => ({ ...prev, [id]: draft }));
+    updateFavorite(id, snapshot);
+  }, [updateFavorite]);
+  const mobileDialog = useRef<HTMLDialogElement>(null);
+  const [linkedId, setLinkedId] = useState('');
+  useEffect(() => {
+    const follow = () => {
+      const link = readCardLink(ALL_PATTERNS, window.location.hash);
+      setLinkedId(link?.pattern.id ?? '');
+      if (link) {
+        setSearchQuery('');
+        setActiveCategory(link.pattern.category);
+        if (link.settings) {
+          const { pattern, settings } = link;
+          setDrafts(prev => ({ ...prev, [pattern.id]: settings }));
+        }
+      } else if (window.location.hash === '#exercises') {
+        setSearchQuery('');
+        setActiveCategory('exercises');
+      } else if (!window.location.hash || window.location.hash === '#top') {
+        setSearchQuery('');
+        setActiveCategory('text');
+      }
+    };
+    follow();
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
 
   const mobileMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
@@ -97,13 +147,22 @@ export const App: React.FC = () => {
     return ALL_PATTERNS.filter((p) => p.category === activeCategory);
   }, [activeCategory, deferredQuery, favoriteSet]);
 
+  useEffect(() => {
+    if (!linkedId) return;
+    const frame = requestAnimationFrame(() => document.getElementById(linkedId)?.scrollIntoView({ block: 'start' }));
+    return () => cancelAnimationFrame(frame);
+  }, [linkedId, visiblePatterns]);
+
+  const firstBackToTop = visiblePatterns.find(pattern => backToTopChoices.some(choice => choice.id === pattern.id));
+  const allBackToTopVisible = backToTopChoices.every(choice => visiblePatterns.some(pattern => pattern.id === choice.id));
+
   const currentCategoryMeta = useMemo(
     () => CATEGORIES.find((c) => c.id === activeCategory),
     [activeCategory]
   );
 
   const nextCategory = useMemo(() => {
-    if (activeCategory === 'all' || activeCategory === 'favorites' || deferredQuery) return null;
+    if (activeCategory === 'all' || activeCategory === 'favorites' || activeCategory === 'exercises' || deferredQuery) return null;
     const idx = CATEGORIES.findIndex((c) => c.id === activeCategory);
     if (idx === -1 || idx === CATEGORIES.length - 1) return CATEGORIES[0] ?? null;
     return CATEGORIES[idx + 1] ?? null;
@@ -127,29 +186,51 @@ export const App: React.FC = () => {
   // モバイルドロワー展開時はEscapeで閉じ、背景スクロールをロックする
   useEffect(() => {
     if (!mobileMenuOpen) return;
+    const dialog = mobileDialog.current;
+    if (!dialog) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        closeMobileDrawer();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-
+    dialog.showModal();
+    dialog.querySelector<HTMLButtonElement>('button')?.focus();
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const onResize = () => { if (wide.matches) closeMobileDrawer(); };
+    wide.addEventListener('change', onResize);
     return () => {
+      wide.removeEventListener('change', onResize);
+      dialog.close();
       document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKeyDown);
     };
   }, [mobileMenuOpen, closeMobileDrawer]);
 
   const selectCategory = useCallback((cat: NavFilterMode) => {
     setActiveCategory(cat);
+    setLinkedId('');
     setSearchQuery('');
-    setMobileMenuOpen(false);
+    if (mobileDialog.current?.open) closeMobileDrawer();
+    const address = new URL(location.href);
+    address.hash = cat === 'exercises' ? 'exercises' : '';
+    if (address.href !== location.href) history.replaceState(history.state, '', address);
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-  }, []);
+  }, [closeMobileDrawer]);
+
+  const changeSearch = (value: string) => {
+    if (linkedId || location.hash === '#exercises') {
+      setLinkedId('');
+      history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    setSearchQuery(value);
+  };
+  const saveCard = useCallback((id: string, settings: CardSettings) => {
+    if (!favoriteSet.has(id)) setDrafts(prev => ({ ...prev, [id]: settings }));
+    toggleFavorite(id, settings);
+  }, [favoriteSet, toggleFavorite]);
+  const renderCard = (pattern: MotionPattern) => (
+    <MotionCard key={pattern.id} pattern={pattern} serialCode={formatSerialCode(getPatternSerial(pattern.id))}
+      isFavorite={favoriteSet.has(pattern.id)} onToggleFavorite={saveCard} onConfigure={configure}
+      settings={drafts[pattern.id] ?? saved[pattern.id] ?? undefined} globalTargetNote={deferredTargetNote}
+      prefersReducedMotion={prefersReducedMotion} codeFormat={codeFormat} onChangeCodeFormat={setCodeFormat} />
+  );
 
   return (
     <div id="top" className="page-dot-grid min-h-screen text-zinc-900">
@@ -234,7 +315,7 @@ export const App: React.FC = () => {
                 onFocus={() => setSearchFocused(true)}
                 onChange={(e) => {
                   const query = sanitizePlainText(e.target.value, MAX_SEARCH_QUERY_LENGTH);
-                  setSearchQuery(query);
+                  changeSearch(query);
                   setSearchFocused(Boolean(query.trim()));
                   setSearchActiveIdx(-1);
                 }}
@@ -255,14 +336,14 @@ export const App: React.FC = () => {
                     if (trimmedQuery) {
                       const chosen = searchSuggestions[searchActiveIdx];
                       if (chosen) {
-                        setSearchQuery(formatSerialCode(getPatternSerial(chosen.id)));
+                        changeSearch(formatSerialCode(getPatternSerial(chosen.id)));
                         setSearchFocused(false);
                         setSearchActiveIdx(-1);
                       }
                     } else {
                       const chip = POPULAR_SEARCH_CHIPS[searchActiveIdx];
                       if (chip) {
-                        setSearchQuery(chip.query);
+                        changeSearch(chip.query);
                         setSearchFocused(false);
                         setSearchActiveIdx(-1);
                       }
@@ -282,7 +363,7 @@ export const App: React.FC = () => {
                   type="button"
                   aria-label="検索をクリア"
                   onClick={() => {
-                    setSearchQuery('');
+                    changeSearch('');
                     setSearchActiveIdx(-1);
                     searchInputRef.current?.focus();
                     setSearchFocused(false);
@@ -312,7 +393,7 @@ export const App: React.FC = () => {
                           key={chip.label}
                           type="button"
                           onClick={() => {
-                            setSearchQuery(chip.query);
+                            changeSearch(chip.query);
                             setSearchFocused(false);
                             setSearchActiveIdx(-1);
                           }}
@@ -336,7 +417,7 @@ export const App: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => {
-                              setSearchQuery(code);
+                              changeSearch(code);
                               setSearchFocused(false);
                               setSearchActiveIdx(-1);
                             }}
@@ -393,6 +474,9 @@ export const App: React.FC = () => {
               <Star className="h-3 w-3 fill-current" />
               <span>お気に入り ({favoriteCount})</span>
             </button>
+            <button type="button" onClick={() => selectCategory('exercises')}
+              aria-pressed={activeCategory === 'exercises' && !trimmedQuery}
+              className="shrink-0 rounded-full border border-blue-200 px-3 py-1 text-xs font-semibold text-blue-700">演習集</button>
             {CATEGORIES.map((cat) => {
               const active = !trimmedQuery && activeCategory === cat.id;
               return (
@@ -421,7 +505,16 @@ export const App: React.FC = () => {
 
       {/* モバイル用 ハンバーガードロワー */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="カテゴリメニュー">
+        <dialog ref={mobileDialog} aria-label="カテゴリメニュー"
+          className="fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 lg:hidden"
+          onCancel={event => { event.preventDefault(); closeMobileDrawer(); }}
+          onKeyDown={event => {
+            if (event.key !== 'Tab') return;
+            const controls = event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), a[href]');
+            const first = controls[0], last = controls[controls.length - 1];
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+            if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+          }}>
           <div
             className="absolute inset-0 bg-zinc-900/30 backdrop-blur-[1px]"
             onClick={closeMobileDrawer}
@@ -471,7 +564,7 @@ export const App: React.FC = () => {
               </div>
             </div>
           </aside>
-        </div>
+        </dialog>
       )}
 
       {/* メインワークスペース（左カテゴリナビ ＋ 右ステージ一覧） */}
@@ -558,6 +651,9 @@ export const App: React.FC = () => {
                   「{searchQuery}」の検索結果（{visiblePatterns.length}件）
                 </h1>
               </div>
+            ) : activeCategory === 'exercises' ? (
+              <div><h1 className="text-xl font-bold">作例で学ぶ演習集</h1>
+                <p className="mt-1 text-sm text-zinc-600">作例を試して答えを選びましょう。選んだ理由を書いたら、解答例と見比べてください。</p></div>
             ) : currentCategoryMeta ? (
               <div>
                 <div className="text-xs font-mono text-blue-600">
@@ -577,7 +673,7 @@ export const App: React.FC = () => {
                   お気に入りに保存した表現（{visiblePatterns.length}件）
                 </h1>
                 <p className="mt-1 text-xs sm:text-sm text-zinc-500">
-                  右上の★ボタンで保存したお気に入りをまとめて見比べ・AIコピーできます
+                  ★を押した作例は、調整値と用途メモもこのブラウザーに保存されます。別の人に渡すときは「この設定を共有」を使えます。
                 </p>
               </div>
             ) : (
@@ -593,20 +689,43 @@ export const App: React.FC = () => {
             )}
           </div>
 
-          {visiblePatterns.length > 0 ? (
+          {activeCategory === 'exercises' && !trimmedQuery ? (
+            <ExerciseBook onUsePagination={(mode, reason) => {
+              const id = 'guide-pagination-vs-more';
+              const setup = readSettings(ALL_PATTERNS.find(pattern => pattern.id === id)!, {
+                note: globalTargetNote, format: codeFormat, ...saved[id], ...drafts[id], mode, reason
+              });
+              configure(id, setup, setup);
+              window.location.hash = id;
+            }} renderCard={id => {
+              const pattern = ALL_PATTERNS.find(item => item.id === id);
+              return pattern ? renderCard(pattern) : null;
+            }} />
+          ) : visiblePatterns.length > 0 ? (
             <div className="space-y-5">
               {visiblePatterns.map((pattern) => (
-                <MotionCard
-                  key={pattern.id}
-                  pattern={pattern}
-                  serialCode={formatSerialCode(getPatternSerial(pattern.id))}
-                  isFavorite={favoriteSet.has(pattern.id)}
-                  onToggleFavorite={toggleFavorite}
-                  globalTargetNote={deferredTargetNote}
-                  prefersReducedMotion={prefersReducedMotion}
-                  codeFormat={codeFormat}
-                  onChangeCodeFormat={setCodeFormat}
-                />
+                <React.Fragment key={pattern.id}>
+                  {pattern.id === firstBackToTop?.id && (
+                    <section aria-label="トップへ戻るボタンの使い分け" className="rounded-2xl border border-blue-200 bg-blue-50/40 p-4 sm:p-5">
+                      <h2 className="text-base font-bold text-zinc-900">トップへ戻るボタンは、どこで使う？</h2>
+                      {allBackToTopVisible ? (
+                        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                          {backToTopChoices.map(choice => (
+                            <li key={choice.id}>
+                              <a href={`#${choice.id}`} className="block h-full rounded-lg border border-zinc-200 bg-white p-3 hover:border-blue-500 focus-visible:outline-blue-600">
+                                <span className="block text-sm font-bold text-blue-800">{formatSerialCode(getPatternSerial(choice.id))}　{choice.use}</span>
+                                <span className="mt-1 block text-xs leading-relaxed text-zinc-600">{choice.description}</span>
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <button type="button" onClick={() => selectCategory('guides')} className="mt-2 text-sm font-semibold text-blue-700 underline">4つの用途を見比べる</button>
+                      )}
+                    </section>
+                  )}
+                  {renderCard(pattern)}
+                </React.Fragment>
               ))}
             </div>
           ) : activeCategory === 'favorites' && !trimmedQuery ? (
@@ -631,11 +750,16 @@ export const App: React.FC = () => {
                 一致するアニメーション・番号が見つかりませんでした
               </p>
               <p className="mt-1 text-xs text-zinc-500">
-                「左から」「ヘッダー」「#014」「038」などの言葉や通し番号でお試しください
+                「下から」「文字」のように短い言葉や、作例の番号で探してみてください。
               </p>
+              <div className="mt-3 flex flex-wrap justify-center gap-2">
+                {[...new Set([...searchHints(searchQuery), '下から', '文字', 'メニュー', 'フォーム'])].slice(0, 4).map(word =>
+                  <button key={word} type="button" onClick={() => changeSearch(word)}
+                    className="rounded-full border border-blue-200 px-3 py-1.5 text-xs text-blue-700">{word}</button>)}
+              </div>
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
+                onClick={() => changeSearch('')}
                 className="mt-4 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 cursor-pointer"
               >
                 検索をリセット
@@ -663,7 +787,34 @@ export const App: React.FC = () => {
           )}
 
           <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/80 pt-5 text-xs text-zinc-500">
-            <span>© 2026 KatakataLab / はじっこぐらし（掲載コードは個人・商用利用・改変・コピペ自由／MIT準拠）</span>
+            <div id="snippet-license">
+              <span>© 2026 KatakataLab / はじっこぐらし</span>
+              <details className="mt-1">
+                <summary className="cursor-pointer underline">コピー用サンプルコードの利用条件（MIT License）</summary>
+                <p className="my-2">図鑑のコピーボタンで取得したHTML・Tailwindのサンプルコードは、個人・商用を問わず利用・改変できます。コードの全部または重要な部分を配布するときは、次の著作権表示と許諾表示を同梱してください。</p>
+                <pre lang="en" className="max-w-prose whitespace-pre-wrap">{`MIT License
+
+Copyright (c) 2026 KatakataLab
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.`}</pre>
+              </details>
+            </div>
             <span>動きの仕組み図鑑（Motion Atlas）</span>
           </footer>
         </main>

@@ -99,6 +99,7 @@ export const CREATIVE_CRAFT_PATTERNS: MotionPattern[] = [
     mechanismTag: '同位置重ね + clip-path: inset(切り抜き%)',
     xRayCaption: '幅（width）を縮めると中身が潰れるため、幅は 100% のまま clip-path で見える範囲だけ切り抜いています',
     interactiveHint: '「再生」で自動比較、または青いつまみを左右にドラッグして見比べられます',
+    durationLabel: 'デモの再生時間',
     defaultDuration: 1.6,
     durationRange: { min: 0.5, max: 4.0, step: 0.1 },
     secondarySlider: {
@@ -140,6 +141,7 @@ export const CREATIVE_CRAFT_PATTERNS: MotionPattern[] = [
           'マウス操作とスマホの指ドラッグの両方が動くよう pointer 系イベントと touch-action: none を使う',
           '上下の文字やボタンが比較中に横幅圧縮されないよう width 変更ではなく clip-path で切り抜く'
         ],
+        timing: 'preview',
         params,
         targetNote
       }),
@@ -238,7 +240,7 @@ export const CREATIVE_CRAFT_PATTERNS: MotionPattern[] = [
         secondaryLabel: '最大傾き角',
         secondaryUnit: '度',
         requirements: [
-          '傾けすぎるとテキストが歪むため最大傾きは 10〜14度 以内に抑える',
+          '傾けすぎるとテキストが歪むため選択した最大傾きの範囲で動かす',
           'ポインターがないタッチ端末や reduced-motion 時は過度な傾きを動かさない'
         ],
         params,
@@ -261,7 +263,7 @@ export const CREATIVE_CRAFT_PATTERNS: MotionPattern[] = [
   padding: 24px;
   background: #18181b;
   color: #ffffff;
-  transition: transform 0.2s ease-out;
+  transition: transform ${params.duration}s ${EASING_OPTIONS[params.easing].css};
 }
 .tilt-shine {
   position: absolute;
@@ -280,6 +282,7 @@ export const CREATIVE_CRAFT_PATTERNS: MotionPattern[] = [
   const maxDeg = ${params.distance};
 
   wrap.addEventListener('mousemove', (e) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const r = wrap.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return;
     const nx = (e.clientX - r.left) / r.width;
@@ -304,7 +307,7 @@ export const CREATIVE_CRAFT_PATTERNS: MotionPattern[] = [
     defaultDuration: 1.4,
     durationRange: { min: 0.4, max: 3.5, step: 0.1 },
     defaultEasing: 'smooth',
-    hasEasingControl: true,
+    hasEasingControl: false,
     steps: [
       {
         title: '① 必ず font-variant-numeric: tabular-nums を付ける',
@@ -329,9 +332,10 @@ export const CREATIVE_CRAFT_PATTERNS: MotionPattern[] = [
         goal: '実績数値や統計データを 0 から目標数値へ滑らかにカウントアップさせ、ゴール手前で減速して着地させる。',
         mechanism: 'requestAnimationFrame で進行度 t を 1 - Math.pow(1 - t, 3) でイージングし、CSS の tabular-nums で横揺れをゼロにする。',
         requirements: [
-          '数字要素に必ず font-variant-numeric: tabular-nums を設定し、桁変化時のブレを完全に防ぐ',
+          '等幅数字を使い、最終値の桁数が入る幅を確保する',
           'カウント完了後は目標の厳密な数値文字列（小数点やカンマ含む）で確定させる'
         ],
+        timing: 'cubic-out',
         params,
         targetNote
       }),
@@ -344,7 +348,7 @@ export const CREATIVE_CRAFT_PATTERNS: MotionPattern[] = [
 .stat-num {
   font-size: 36px;
   font-weight: 800;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums; display: inline-block; min-width: 2ch;
 }
 </style>
 
@@ -354,6 +358,8 @@ export const CREATIVE_CRAFT_PATTERNS: MotionPattern[] = [
   if (!el) return;
   const target = Number(el.dataset.target || 0);
   const duration = ${Math.round(params.duration * 1000)};
+  el.style.minWidth = String(target).length + 'ch';
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = String(target); return; }
   const start = performance.now();
 
   function tick(now) {
@@ -439,7 +445,9 @@ export const CREATIVE_CRAFT_PATTERNS: MotionPattern[] = [
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
       links.forEach((link) => {
-        link.classList.toggle('is-active', link.getAttribute('href') === '#' + entry.target.id);
+        const active = link.getAttribute('href') === '#' + entry.target.id;
+        link.classList.toggle('is-active', active);
+        if (active) link.setAttribute('aria-current', 'location'); else link.removeAttribute('aria-current');
       });
     }
   }, { rootMargin: '-20% 0px -70% 0px' });

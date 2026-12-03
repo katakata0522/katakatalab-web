@@ -28,6 +28,9 @@ npm run build
 # ビルド済みファイルの検証
 npm test
 
+# コピーした各作例を2つ並べて検査（リポジトリ直下で npm ci と npx playwright install chromium を実行してから）
+npm run test:instances
+
 # ビルド結果のプレビュー
 npm run start
 ```

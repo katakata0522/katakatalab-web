@@ -100,6 +100,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
         goal: 'ヘッダー項目にホバーまたは選択（現在地）すると、底辺に 2px のアンダーラインが左からスッと伸びて現在地を示すナビにする。',
         mechanism: '::after 疑似要素に scaleX(0 → 1) + transform-origin: left を指定し、aria-current="page" 時は表示維持。',
         requirements: [
+          '最初に開いたページのURLからも現在地を判定する',
           '現在のページ項目には aria-current="page" を付けて下線を固定表示する',
           '幅の変更ではなく ::after の transform: scaleX() を使い周辺レイアウトの再計算を起こさないようにする'
         ],
@@ -189,6 +190,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
         goal: 'ヘッダーのリンク群を薄いグレーの角丸トレイに入れ、非選択リンクは薄グレー文字に抑えて現在選択中のリンクだけを濃い角丸ピルで囲む。',
         mechanism: 'トレイ枠と角丸ボタン群により、色コントラストだけで現在地と待機中を明確に区別。',
         requirements: [
+          '直接アクセスした場合やブラウザーで戻った場合も表示中のページに現在地を合わせる',
           '現在のページ項目には aria-current="page" を付与して背景色を濃くする',
           '横幅が狭い画面でもピル内テキストが折り返されないよう white-space: nowrap と適切な横スクロール余白を確保する'
         ],
@@ -276,6 +278,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
         mechanism: '上段の細帯お知らせバー（背景コントラスト強め）＋下段の通常ナビゲーションバーを縦積み。',
         isStatic: true,
         requirements: [
+          '告知の内容と日付は実際に配信するお知らせに差し替える',
           'お知らせバー右端に「×（閉じる）」ボタンを置き、閉じられるようにする',
           '高さを抑えてファーストビューを圧迫しないようにする'
         ],
@@ -351,6 +354,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
         goal: '画面最上部では透明＋白文字でメインビジュアルに溶け込み、一定量スクロールすると白背景＋黒文字＋細線ボーダーへ滑らかに切り替わる固定ヘッダーを作る。',
         mechanism: 'window.scrollY > 60 を判定し、is-solid クラスの ON/OFF で background-color / color / border-color をトランジション切り替え。',
         requirements: [
+          '実際の背景画像を使い、透明状態でもリンクを読める文字色を選ぶ',
           '透明時は写真と文字のコントラストが落ちないよう背景に暗いグラデーションを重ねる',
           '文字色・ボタン色のコントラストも白背景後に合わせて同時切り替えする'
         ],
@@ -439,6 +443,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
         targetNote
       }),
     buildCode: () => `<div class="shell">
+  <details class="mobile-rail"><summary>メニュー</summary><nav><a href="#s1">概要</a> · <a href="#s2">仕組み</a> · <a href="#s3">設定</a></nav></details>
   <aside class="side-rail">
     <strong>SideRail</strong>
     <nav><a href="#s1" class="is-active">01 概要</a><a href="#s2">02 仕組み</a><a href="#s3">03 設定</a></nav>
@@ -456,9 +461,11 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
 .side-rail a { padding: 8px 10px; border-radius: 8px; text-decoration: none; color: #52525b; font-size: 13px; }
 .side-rail a.is-active { background: #ffffff; color: #1d4ed8; font-weight: 700; }
 .main-canvas { padding: 28px; }
-@media (max-width: 767px) {
+.mobile-rail {display:none}
+@media (max-width: 1023px) {
   .shell { grid-template-columns: 1fr; }
-  .side-rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid #e4e4e7; }
+  .mobile-rail {display:block}
+  .side-rail { display:none; position: static; height: auto; border-right: 0; border-bottom: 1px solid #e4e4e7; }
 }
 </style>`
   },
@@ -511,7 +518,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
   <div class="cta-banner">
     <div>
       <h3>今すぐ無料で試してみませんか？</h3>
-      <p>登録は1分・いつでも解約できます</p>
+      <p>登録前にプランの利用条件をご確認ください</p>
     </div>
     <a href="#start" class="cta-white-btn">無料で始める</a>
   </div>
@@ -575,6 +582,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
         mechanism: 'clamp() によるレスポンシブ巨大文字サイズ＋引き締めた tracking（-0.04em）と line-height。',
         isStatic: true,
         requirements: [
+          'ロゴを自分のサイト名に置き換えたら、狭い画面での改行と切れ方を確認する',
           'スマホ幅でも横はみ出し（横スクロール）が絶対に出ないよう clamp() と overflow-hidden を設定する',
           '装飾用の巨大ロゴ文字列には aria-hidden="true" を付与し、支援技術での重複読み上げを防ぐ'
         ],
@@ -616,7 +624,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
     subtitle: '記事サイトやニュースサービスで定番の、「読んだ勢いのままメールアドレスを1行で登録できる」実用フッター',
     mechanismTag: 'インライン入力フォーム + 送信済みフィードバック',
     xRayCaption: '説明文の横に [メールアドレス欄 ＋ 登録ボタン] を 1 セットで並べ、ページ移動なしで登録完了します',
-    interactiveHint: '「PC / スマホ」切替や、枠内のメールアドレス入力＆「登録」ボタンを試せます',
+    interactiveHint: 'テスト用のアドレスで登録後の表示を試せます。このデモではアドレスを送信・登録しません。',
     hasPlayback: false,
     hasViewportToggle: true,
     defaultDuration: 0.35,
@@ -631,7 +639,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
       },
       {
         title: '② 「何が届くのか」を 1 行で約束する',
-        detail: '入力欄の横に「新機能の追加時のみお知らせ」と安心感を添えると登録率が上がります。',
+        detail: '入力欄の横に「新機能の追加時のみお知らせ」と配信内容を添えると、登録する前に届くメールの内容が分かります。',
         codeHint: 'flex: justify-between'
       },
       {
@@ -648,6 +656,8 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
         mechanism: 'Flex 配置のインライン <form>＋クライアントサニタイズ＋送信時ステータス反転。',
         isStatic: true,
         requirements: [
+          '使う配信サービス［　］・登録先リスト［　］を確認してください。未定なら実際に送信する前に私に質問してください',
+          'サンプルは通信しない操作デモと明記する。本番ではサーバーの成功応答を待って完了を表示し、失敗時には再試行できるようにする',
           'ラベル（aria-label）とメールアドレス形式チェックを必ず設ける',
           'モバイル幅では説明と入力フォームが縦2段に綺麗に折り返すようにする'
         ],
@@ -660,7 +670,8 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
       <strong>更新メールを受け取る</strong>
       <p>新しい表現の追加情報を月1〜2回お届けします。</p>
     </div>
-    <form id="newsForm" class="news-form">
+    <small>操作デモ。入力内容は送信されません。</small>
+<form id="newsForm" class="news-form">
       <input id="newsEmail" type="email" required maxlength="80" placeholder="you@example.com" aria-label="メールアドレス" />
       <button type="submit" id="newsBtn">登録</button>
     </form>
@@ -682,7 +693,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
   if (!form || !btn) return;
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    btn.textContent = '✓ 登録済み';
+    btn.textContent = '✓ 登録デモ完了（送信なし）';
   });
 })();
 </script>`
@@ -726,6 +737,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
         mechanism: '1行Flexbox 配置と淡色ピルステータス表示（スマホ時は左寄せ縦積み）。',
         isStatic: true,
         requirements: [
+          '「正常稼働」は見本の表示。本番では監視データと最終更新時刻を結び付ける',
           'ステータス色の点滅アニメーション（pulse）を使う場合も控えめにして視覚負担を掛けない',
           '色ドットだけに頼らず「正常稼働」などの明確な状態テキストを併記し、色覚特性に関わらず把握できるようにする'
         ],
@@ -733,7 +745,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
         targetNote
       }),
     buildCode: () => `<footer class="util-footer">
-  <span class="status-pill"><i class="dot" aria-hidden="true"></i>すべてのシステム正常稼働</span>
+  <span class="status-pill"><i class="dot" aria-hidden="true"></i>稼働状況の表示例：正常</span>
   <div class="util-right">
     <span>日本語 (JP)</span>
     <a href="#x">X</a>

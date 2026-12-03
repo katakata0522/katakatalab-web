@@ -1,3 +1,5 @@
+import { buildPagination } from './pagination';
+import { buildFileDropzone } from './fileDropzone';
 import type { MotionPattern } from '../types/motion';
 import { EASING_OPTIONS, buildStructuredPrompt } from '../utils/motionHelpers';
 
@@ -147,7 +149,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
         name: '人数連動・リアルタイム料金見積りスライダー',
         goal: '利用人数スライダーを動かすだけで月額の合計金額を即計算し、一定人数以上で割引バッジが点灯する納得型見積りUIを作りたいです。',
         mechanism:
-          'range input の値から単価（例: 10名以上で単価割引）と合計金額を計算し、font-variant-numeric: tabular-nums で金額表示を更新します。',
+          'range input の値から単価（この例では10名以上で全員分の単価を980円から780円に変更）と合計金額を計算し、font-variant-numeric: tabular-nums で金額表示を更新します。',
         requirements: [
           '単価ルールや通貨フォーマットを純粋関数で計算し、常に有限数値（Number.isFinite）で検証する',
           'スライダー操作中に数字の横幅がガタつかないよう font-variant-numeric: tabular-nums を必ず適用する'
@@ -157,6 +159,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
       }),
     buildCode: (params) => `<div class="estimator">
   <label>人数：<span id="seatOut">5</span>名</label>
+  <span hidden id="seatDiscount">10名以上：全員に割引単価を適用</span>
   <input id="seatRange" type="range" min="1" max="20" value="5" />
   <div class="total">¥<span id="priceOut">4,900</span>/月</div>
 </div>
@@ -174,6 +177,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
   range.addEventListener('input', () => {
     const n = Math.min(20, Math.max(1, Number(range.value) || 1));
     const unit = n >= 10 ? 780 : 980;
+    document.getElementById('seatDiscount').hidden = n < 10;
     seatOut.textContent = String(n);
     priceOut.textContent = (n * unit).toLocaleString('ja-JP');
   });
@@ -186,7 +190,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
     title: '購入ボタン直下の安心マイクロコピー＆即確認FAQ（静的設計）',
     subtitle: '申し込む直前に「勝手に課金されない？」「すぐやめられる？」という不安をその場で解消する誠実な配置',
     mechanismTag: '主CTA + 不安解消2行コピー + 折りたたみFAQ（静的）',
-    xRayCaption: '派手な煽りや偽のカウントダウンを排し、「1クリック解約」「事前通知」と1クリックFAQを直下に置いています',
+    xRayCaption: '派手な煽りや偽のカウントダウンを排し、解約方法、課金日、開閉できるFAQを直下に置いています',
     interactiveHint: 'FAQ行をクリックしてその場での疑問解消動作を確認できます',
     hasPlayback: false,
     hasViewportToggle: true,
@@ -197,12 +201,12 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
     steps: [
       {
         title: '① 不安がよぎる「ボタンの真下」に事実を短く書く',
-        detail: '画面一番下の利用規約に隠さず、登録ボタンの直下に「いつでも解約可」を置きます。',
-        codeHint: '<button>開始</button><small>1クリックで解約可能</small>'
+        detail: '画面一番下の利用規約に隠さず、登録ボタンの直下に、利用者が解約方法を確認できる説明を置きます。',
+        codeHint: '<button>開始</button><small>［解約手続きの案内］</small>'
       },
       {
         title: '② 「自動課金の前にお知らせ」など誠実な約束を明記',
-        detail: 'こっそり請求しないことを明言する方が長期的な信頼と継続率につながります。',
+        detail: '課金前に通知を送るサービスなら、いつ、どの方法で知らせるかを記載します。',
         codeHint: '安心アイコン + 短文2項目まで'
       },
       {
@@ -220,6 +224,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
           'CTA ボタン直下にアイコン付きの短い安心コピーを 2 つ横並びで配置し、直下にネイティブ開閉可能な 1 問 FAQ を添えます。',
         isStatic: true,
         requirements: [
+          '無料期間、解約方法、請求日、事前通知の有無は販売者に確認し、確定した項目だけを表示する',
           '過剰な緊急性（偽の残り時間タイマー等）を使わず事実だけを落ち着いた表現で伝える',
           '解約条件のミニ FAQ には標準の <details> / <summary> を使い、スクリプトなしでも展開可能にする'
         ],
@@ -227,11 +232,11 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
         targetNote
       }),
     buildCode: () => `<div class="cta-trust">
-  <button type="button" class="cta-btn">14日間の無料トライアルを始める</button>
-  <p class="trust-note">✓ いつでも1クリック解約　•　✓ 自動課金前にメールでお知らせ</p>
+  <button type="button" class="cta-btn">プランの条件を確認する</button>
+  <p class="trust-note">✓ 解約方法：［手続き先］　•　✓ 課金日：［実際の請求日］</p>
   <details class="trust-faq">
     <summary>Q. 無料期間中に解約すると請求されますか？</summary>
-    <p>いいえ。期間内にワンクリックで解約すれば請求は一切発生しません。</p>
+    <p>［無料期間と、解約した場合の請求条件を記入］</p>
   </details>
 </div>
 
@@ -339,7 +344,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
     subtitle: '文字数や英数字記号の混在に合わせて 3 本のバーが赤→黄→緑へ伸び、打ち間違い確認用の表示ボタンも付きます',
     mechanismTag: '3段階ゲージ + password/text type 切替',
     xRayCaption: '打鍵ごとに制御文字を除去した上で複雑度（0〜3点）を算出し、3本ゲージの色と幅を切り替えています',
-    interactiveHint: '「再生」の自動入力や、自分で文字・数字・記号を打ってゲージ上昇を試せます',
+    interactiveHint: 'テスト用の文字列でゲージを試せます。最低文字数、英数字の組み合わせ、記号を必須にするかは、自分のサイトに合わせて決めてください。',
     defaultDuration: 0.3,
     durationRange: { min: 0.15, max: 0.8, step: 0.05 },
     defaultEasing: 'smooth',
@@ -369,6 +374,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
         mechanism:
           '文字数・英数字混在・記号有無の 3 軸で強度スコアを計算して 3 本の色付きバーを更新し、目のアイコン押下で input の type 属性を切り替えます。',
         requirements: [
+          'この判定は設定例です。私のサイトで使う条件を先に確認してください。最低文字数［　］文字、英字と数字の組み合わせ［必須／任意］、記号［必須／任意］。入力した条件に合わせて判定と説明文をそろえてください',
           'パスワード文字列のコピー送信やログ出力をせず、クライアント内の強度表示だけに使用する',
           'ゲージ色だけでなく「文字数・英数字・記号」など具体的な強度理由テキストと表示切替ボタンを添える'
         ],
@@ -381,6 +387,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
     <button type="button" id="pwToggle" aria-label="表示切替">表示</button>
   </div>
   <div class="pw-bars"><span id="b1"></span><span id="b2"></span><span id="b3"></span></div>
+  <small>判定条件は設定例です。最低文字数や記号の要否は、自分のサイトに合わせて変更してください。</small>
   <small id="pwLabel">未入力</small>
 </div>
 
@@ -507,10 +514,12 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
     dots.forEach((d, i) => {
       d.classList.toggle('is-done', i < cur);
       d.classList.toggle('is-current', i === cur);
+      if (i === cur) d.setAttribute('aria-current','step'); else d.removeAttribute('aria-current');
       const badge = d.querySelector('span');
       if (badge) badge.textContent = i < cur ? '✓' : String(i + 1);
     });
   };
+  sync(0);
   dots.forEach((d, i) => d.addEventListener('click', () => sync(i)));
   if (next) next.addEventListener('click', () => sync((cur + 1) % 3));
 })();
@@ -521,28 +530,28 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
     id: 'form-file-dropzone',
     category: 'forms',
     title: '点線ドロップ枠（ドラッグ接近で青くハイライト・添付解除）',
-    subtitle: '画像やPDFを枠の上へ持ってきた瞬間に点線と背景が青く反応し、「ここに落とせる」と手触りで伝えます',
+    subtitle: 'ファイルを枠に重ねると破線が青くなります。ドロップして名前とサイズを確かめ、×で取り消してみてください。',
     mechanismTag: 'dragover 点線反転 + 添付ファイルチップ表示',
     xRayCaption: 'dragover イベント時に青枠・微小拡大し、ドロップ後はファイル名をサニタイズした添付カードへ切り替えます',
-    interactiveHint: '「再生」や「テストファイルを選ぶ」または実際のファイルドラッグでも試せます',
+    interactiveHint: '「ファイルを選ぶ」かドロップで添付し、×で取り消せます。「再生」ではサンプルで試せます。',
     defaultDuration: 0.25,
     durationRange: { min: 0.1, max: 0.8, step: 0.05 },
     defaultEasing: 'snappy',
     hasEasingControl: false,
     steps: [
       {
-        title: '① ドロップ予定地の定石は「2px 破線枠」',
-        detail: '実線カードと一目で区別できるため、世界共通で「ファイルを置ける場所」と認識されます。',
+        title: '① 破線で囲み、ここに置けると伝える',
+        detail: '枠の中に「ファイルをドロップ」と書きます。ドラッグが難しいときは、同じ場所からファイルを選べます。',
         codeHint: 'border: 2px dashed #d4d4d8'
       },
       {
         title: '② dragover 中だけ青色＋背景色＋scale(1.01) で迎える',
-        detail: 'ファイルの吸い付き感を出すため e.preventDefault() を忘れずに書きます。',
+        detail: 'dragover で preventDefault() を呼ぶと、枠がドロップを受け付けます。青い枠と拡大は別の処理で、ファイルを置けることを知らせます。',
         codeHint: 'onDragOver={(e) => { e.preventDefault(); setOver(true); }}'
       },
       {
         title: '③ 添付ファイル名もサニタイズして安全表示＋×ボタンで削除可',
-        detail: 'ファイル名に制御文字が含まれる場合に備え、サニタイズし取り消しボタンを付けます。',
+        detail: '名前とサイズを表示します。削除したら選択も空に戻し、同じファイルをもう一度選べるようにします。',
         codeHint: 'sanitizePlainText(file.name, 40)'
       }
     ],
@@ -560,26 +569,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
         params,
         targetNote
       }),
-    buildCode: (params) => `<div id="dropZone" class="drop-zone">ここにファイルをドロップ</div>
-
-<style>
-.drop-zone { border: 2px dashed #d4d4d8; border-radius: 12px; padding: 24px; text-align: center; transition: all ${params.duration.toFixed(2)}s ease; }
-.drop-zone.is-over { border-color: #2563eb; background: #eff6ff; transform: scale(1.01); }
-</style>
-
-<script>
-(() => {
-  const z = document.getElementById('dropZone');
-  if (!z) return;
-  z.addEventListener('dragover', (e) => { e.preventDefault(); z.classList.add('is-over'); });
-  z.addEventListener('dragleave', () => z.classList.remove('is-over'));
-  z.addEventListener('drop', (e) => {
-    e.preventDefault(); z.classList.remove('is-over');
-    const file = e.dataTransfer && e.dataTransfer.files[0];
-    if (file) z.textContent = '添付済み：' + file.name;
-  });
-})();
-</script>`
+    buildCode: (params) => buildFileDropzone(params, 'html')
   },
 
   // =========================================================================
@@ -588,7 +578,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
   {
     id: 'guide-btt-minimal-arrow',
     category: 'guides',
-    title: '戻るボタン形態②：スクロール後半だけ浮く控えめ矢印アイコン',
+    title: '戻るボタン形態②：スクロールすると浮く小さな矢印',
     subtitle: '一番上では隠しておき、少し下へ読み進めた時だけ右下に丸い ↑ ボタンをすっと浮かび上がらせます',
     mechanismTag: 'scroll > 閾値 監視 + フェード＆微小スライド浮上',
     xRayCaption: 'ページ最上部では pointer-events: none で隠れ、52px 以上スクロールすると右下に浮かびます',
@@ -623,7 +613,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
           'scroll 位置が閾値を超えたときだけ is-visible クラスで opacity: 1 / translateY(0) にし、非表示時は pointer-events: none で誤タップを防ぎます。',
         requirements: [
           '非表示状態ではタップできないよう pointer-events: none と aria-hidden を適切に切り替える',
-          'ページ上端付近（scrollY <= 300px）では非表示にして本文やヒーロー視認性を妨げないようにする'
+          'ページ上端付近（scrollY <= 240px）では非表示にして本文やヒーロー視認性を妨げないようにする'
         ],
         params,
         targetNote
@@ -643,17 +633,17 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
   const btn = document.getElementById('minTopBtn');
   if (!btn) return;
   window.addEventListener('scroll', () => btn.classList.toggle('is-shown', window.scrollY > 240), { passive: true });
-  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 })();
 </script>`
   },
   {
     id: 'guide-btt-progress-ring',
     category: 'guides',
-    title: '戻るボタン形態③：読了ゲージ円リング付きトップへ戻る',
-    subtitle: '戻るボタンの外周が円グラフになっており、「今この記事の何%まで読んだか」をリアルタイムに示します',
+    title: '戻るボタン形態③：スクロール進捗リング付きトップへ戻る',
+    subtitle: '戻るボタンの外周が円グラフになっており、「ページ全体の何%までスクロールしたか」をリアルタイムに示します',
     mechanismTag: 'SVG circle stroke-dashoffset + 戻るボタン統合',
-    xRayCaption: '円の周長 circumference × (1 - 読了率) を SVG の stroke-dashoffset へ代入しています',
+    xRayCaption: '円の周長 circumference × (1 - スクロール進捗率) を SVG の stroke-dashoffset へ代入しています',
     interactiveHint: '「再生」または中身の文書を上下にスクロールすると青いリングの伸び縮みを見られます',
     defaultDuration: 0.5,
     durationRange: { min: 0.25, max: 1.4, step: 0.05 },
@@ -676,11 +666,11 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
         codeHint: '-rotate-90 で真上12時位置からスタート'
       }
     ],
-    keywords: ['読了ゲージ', 'プログレスリング', '円形メーター', 'ページトップ', '戻る', 'SVG'],
+    keywords: ['スクロール進捗ゲージ', 'プログレスリング', '円形メーター', 'ページトップ', '戻る', 'SVG'],
     buildPrompt: (params, targetNote) =>
       buildStructuredPrompt({
-        name: '読了プログレスリング一体型の先頭へ戻るボタン',
-        goal: '長文記事や図鑑ページで、ページの読了割合を外周の青い円リングで示しつつクリックで先頭へ戻れる丸ボタンを右下に置きたいです。',
+        name: 'スクロール進捗プログレスリング一体型の先頭へ戻るボタン',
+        goal: '長文記事や図鑑ページで、ページのスクロールした割合を外周の青い円リングで示しつつクリックで先頭へ戻れる丸ボタンを右下に置きたいです。',
         mechanism:
           'scroll 進捗（0〜1）から 2πr × (1 - progress) を求め、戻るボタン背景の SVG <circle> の stroke-dashoffset をリアルタイム更新します。',
         requirements: [
@@ -719,7 +709,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
     btn.classList.toggle('is-visible', window.scrollY > 180);
   };
   window.addEventListener('scroll', sync, { passive: true });
-  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
   sync();
 })();
 </script>`
@@ -778,7 +768,8 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
 <style>
 .static-footer { display: flex; justify-content: space-between; align-items: center; padding: 16px; border-top: 1px solid #e4e4e7; }
 .back-top-anchor { font-size: 12px; font-weight: 700; color: #3f3f46; text-decoration: none; }
-</style>`
+</style>
+<style>@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }</style>`
   },
   {
     id: 'guide-dismissible-banner',
@@ -817,6 +808,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
         mechanism:
           '閉じるボタンで表示フラグを false にしてレイアウトから安全に取り除き、実運用では状態またはストレージへ閉じた記録を残します。',
         requirements: [
+          'サンプルでは再読み込みすると再表示する。閉じた状態を次の訪問にも引き継ぐ場合は、お知らせのIDと一緒に保存する',
           'モバイル画面でも文字が画面外にはみ出さないようフレックス折り返し・文字省略を行う',
           '閉じるボタンには分かりやすい aria-label を付け、消える際は不透明度変化で唐突さを抑える'
         ],
@@ -884,6 +876,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
         mechanism:
           'トリガー要素を基準（position: relative）にして真上に吹き出し要素（bottom: 100%）と三角矢印を重ね、hover とクリック両方で開閉します。',
         requirements: [
+          '同じページに複数設置するときは、説明とトリガーの組ごとに異なるIDを使う',
           'role="tooltip" と aria-describedby を紐づけてアクセシビリティにも対応する',
           'マウスホバーだけでなくクリック／タップや :focus-visible フォーカスでも補足を読めるようにする'
         ],
@@ -973,7 +966,8 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
   <div class="empty-icon" aria-hidden="true">📥</div>
   <p class="empty-title">一致する項目がありません</p>
   <p class="empty-sub">条件をリセットするとすべての項目を再表示できます。</p>
-  <button type="button" class="empty-cta">条件をリセットして戻る</button>
+  <button id="resetDemoHtml" type="button" class="empty-cta">条件をリセットして戻る</button>
+  <ul hidden aria-label="サンプルの一覧"><li>マスク・スライドアップ</li><li>文字のスタガー</li></ul>
 </div>
 
 <style>
@@ -982,15 +976,24 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
 .empty-title { margin: 0; font-size: 13px; font-weight: 700; color: #18181b; }
 .empty-sub { margin: 4px 0 12px; font-size: 12px; color: #71717a; }
 .empty-cta { border: none; border-radius: 8px; padding: 7px 14px; background: #18181b; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
-</style>`
+</style>
+<script>
+(() => {
+  const button = document.getElementById('resetDemoHtml');
+  button.addEventListener('click', () => {
+    const box = button.parentElement;
+    Array.from(box.children).forEach(child => { child.hidden = child.tagName !== 'UL'; });
+  });
+})();
+</script>`
   },
   {
     id: 'guide-pagination-vs-more',
     category: 'guides',
     title: 'ページ送り「1・2・3」vs「もっと見る追加」の使い分け（静的）',
-    subtitle: '戻りたい場所を覚えられる番号式と、気軽に見続けられる追加式をスイッチして役割の違いを体験できます',
+    subtitle: '昨日見た青いペンは3ページ目にありました。もう一度探すなら、ページ番号と「もっと見る」のどちらを選びますか？',
     mechanismTag: 'ページ分割番号 vs 追記スライス読み込み（静的配置）',
-    xRayCaption: '資料・図鑑・検索には「番号」、SNS・画像ギャラリーには「もっと見る」が向く違いを並べて試せます',
+    xRayCaption: 'ページ番号なら3ページ目に直接戻れます。「もっと見る」なら、それまでの項目を残したまま次の項目を読み足せます。',
     interactiveHint: '上の切り替えタブで「ページ番号」と「もっと見る」の両方の動きを試せます',
     hasPlayback: false,
     hasViewportToggle: true,
@@ -1016,51 +1019,25 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
       }
     ],
     keywords: ['ページネーション', 'ページ送り', 'もっと見る', '一覧読み込み', '比較', '静的'],
-    buildPrompt: (params, targetNote) =>
+    buildPrompt: (params, targetNote, choice = { mode: 'pages', reason: '' }) =>
       buildStructuredPrompt({
         name: '用途別ページング比較（ページ番号 vs もっと見る）',
-        goal: '大量の一覧データを見せるとき、場所を記憶しやすい「1・2・3 番号式」とテンポ良く増やせる「もっと見る追加式」を要件に合わせて作り分けたいです。',
-        mechanism:
-          '配列の切り出しを page 指定の slice 制御（ページ番号）または表示件数上限加算制御（もっと見る）で安全に行います。',
+        goal: choice.mode === 'pages'
+          ? '商品一覧をページ番号で切り替え、前に見た商品と同じページをもう一度開けるようにしてください。'
+          : '「もっと見る」を押すと、表示中の商品を残したまま次の商品を末尾に追加してください。',
+        mechanism: choice.mode === 'pages' ? 'ページ番号と1ページの件数から表示範囲を求めます。'
+          : 'ボタンを押すたびに表示件数の上限を増やします。',
         isStatic: true,
         requirements: [
-          '全件表示に達したら「もっと見る」ボタンを非表示または完了状態へ切り替える',
-          '選択中のページ番号には aria-current="page" を付け、切り替え後の総件数も読み上げ可能にする'
+          choice.mode === 'pages' ? '選択中の番号に aria-current="page" を付ける'
+            : '全件表示したら追加ボタンを完了表示に切り替える',
+          '切り替えた後の表示件数を読み上げられるようにする',
+          ...(choice.reason.trim() ? [`この方式を選んだ理由：${choice.reason.trim()}`] : [])
         ],
         params,
         targetNote
       }),
-    buildCode: () => `<div class="paging-box">
-  <!-- パターンA：ページ番号式 -->
-  <nav aria-label="ページ送り" class="pager">
-    <button type="button" class="is-active" aria-current="page">1</button>
-    <button type="button">2</button>
-    <button type="button">3</button>
-  </nav>
-  <!-- パターンB：追記「もっと見る」式 -->
-  <button type="button" id="loadMoreBtn" class="more-btn">＋ 次の項目を読み込む（<span id="shownCnt">2</span>/6件）</button>
-</div>
-
-<style>
-.paging-box { display: grid; gap: 10px; max-width: 340px; }
-.pager { display: flex; gap: 6px; }
-.pager button { width: 28px; height: 28px; border-radius: 6px; border: 1px solid #e4e4e7; background: #fff; font-weight: 700; cursor: pointer; }
-.pager button.is-active { background: #2563eb; border-color: #2563eb; color: #fff; }
-.more-btn { border: 1px solid #d4d4d8; border-radius: 10px; padding: 8px 12px; background: #fafafa; font-size: 12px; font-weight: 700; cursor: pointer; }
-</style>
-
-<script>
-(() => {
-  const btn = document.getElementById('loadMoreBtn');
-  const cnt = document.getElementById('shownCnt');
-  if (!btn || !cnt) return;
-  let total = 2;
-  btn.addEventListener('click', () => {
-    total = total >= 6 ? 2 : total + 2;
-    cnt.textContent = String(total);
-  });
-})();
-</script>`
+    buildCode: () => buildPagination('html')
   },
   {
     id: 'guide-inline-confirm',
@@ -1099,6 +1076,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
         mechanism:
           'idle / ask / done の状態に応じてボタン領域の内容をインラインで切り替え、視線移動ゼロで二重確認を行います。',
         requirements: [
+          'サンプルは確認と取消の表示を試すもの。実際の削除ではサーバーが成功を返した時点で完了を表示し、失敗時は元の項目を残す',
           '展開直後にボタン位置が急激にズレて誤爆しないよう十分な間隔・色差を持たせる',
           'モーダルを出さずにその場で確定・取消へ戻る際もコンテナ高（min-height）を一定に保ち周囲を動かさない'
         ],

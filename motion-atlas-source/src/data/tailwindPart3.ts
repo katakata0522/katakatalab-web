@@ -1,3 +1,5 @@
+import { buildPagination } from './pagination';
+import { buildFileDropzone } from './fileDropzone';
 import { TailwindBuilder, twTransition } from './tailwindHelpers';
 
 export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
@@ -5,19 +7,30 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   'hf-classic-header': () => `<!-- Tailwind CSS: Classic 3-Column Header -->
 <header class="flex items-center justify-between border-b border-zinc-200 bg-white px-5 py-3">
   <a href="#top" class="text-sm font-extrabold text-zinc-900">BrandLogo</a>
+  <details id="mobileMenu" class="md:hidden relative"><summary>メニュー</summary><div class="absolute z-10 min-w-40 bg-white p-3 shadow"><nav><a href="#features">特徴</a> · <a href="#pricing">料金</a> · <a href="#faq">FAQ</a></nav></div></details>
   <nav class="hidden gap-6 text-xs font-medium text-zinc-600 md:flex">
     <a href="#features" class="hover:text-zinc-900">特徴</a>
     <a href="#pricing" class="hover:text-zinc-900">料金</a>
     <a href="#faq" class="hover:text-zinc-900">FAQ</a>
   </nav>
   <a href="#start" class="rounded-full bg-zinc-900 px-4 py-1.5 text-xs font-bold text-white hover:bg-zinc-700">はじめる</a>
-</header>`,
+</header>
+<script>
+(() => {
+  const menu = document.getElementById('mobileMenu');
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+  });
+})();
+</script>`,
 
   'hf-centered-brand': () => `<!-- Tailwind CSS: Centered Wordmark Header -->
 <header class="grid grid-cols-3 items-center border-b border-zinc-200 bg-white px-5 py-3 text-xs font-medium text-zinc-600">
-  <div class="flex gap-4"><a href="#shop">Shop</a><a href="#journal">Journal</a></div>
+  <details class="md:hidden relative"><summary>メニュー</summary><div class="absolute z-10 min-w-40 bg-white p-3 shadow"><nav><a href="#shop">Shop</a> · <a href="#journal">Journal</a> · <a href="#cart">Cart</a></nav></div></details>
+  <div class="hidden gap-4 md:flex"><a href="#shop">Shop</a><a href="#journal">Journal</a></div>
   <a href="#top" class="text-center font-serif text-base font-bold tracking-widest text-zinc-900">ATELIER</a>
-  <div class="flex justify-end gap-4"><a href="#search">Search</a><a href="#cart">Cart</a></div>
+  <div class="hidden md:flex justify-end gap-4"><a href="#search">Search</a><a href="#cart">Cart</a></div>
+  <a class="md:hidden text-right" href="#search" aria-label="検索">🔍</a>
 </header>`,
 
   'hf-floating-pill': (p) => `<!-- Tailwind CSS + Safe JS: Floating Pill Smart Header -->
@@ -33,8 +46,8 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   let lastY = window.scrollY;
   window.addEventListener('scroll', () => {
     const y = window.scrollY;
-    hdr.classList.toggle('-translate-y-20', y > 120 && y > lastY);
-    hdr.classList.toggle('opacity-0', y > 120 && y > lastY);
+    hdr.classList.toggle('-translate-y-20', y > 80 && y > lastY);
+    hdr.classList.toggle('opacity-0', y > 80 && y > lastY);
     lastY = y;
   }, { passive: true });
 })();
@@ -63,13 +76,22 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
     btn.setAttribute('aria-expanded', String(next));
   });
 })();
+</script>
+<script>
+(() => {
+  const btn = document.getElementById('twMegaBtn');
+  const panel = document.getElementById('twMegaPanel');
+  const close = () => { if (btn.getAttribute('aria-expanded') === 'true') btn.click(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') { close(); btn.focus(); } });
+  document.addEventListener('click', e => { if (!panel.contains(e.target) && !btn.contains(e.target)) close(); });
+})();
 </script>`,
 
   'hdr-link-hover-grow': (p) => `<!-- Tailwind CSS: Nav Link Scale & Color Lift -->
 <nav class="flex gap-4 border-b border-zinc-200 bg-white px-5 py-3 text-xs font-semibold text-zinc-500">
-  <a href="#a" class="${twTransition(p)} hover:scale-105 hover:text-zinc-950">概要</a>
-  <a href="#b" class="${twTransition(p)} hover:scale-105 hover:text-zinc-950">特徴</a>
-  <a href="#c" class="${twTransition(p)} hover:scale-105 hover:text-zinc-950">料金</a>
+  <a href="#a" class="${twTransition(p)} hover:scale-105 hover:text-zinc-950 focus-visible:scale-105 focus-visible:text-zinc-950">概要</a>
+  <a href="#b" class="${twTransition(p)} hover:scale-105 hover:text-zinc-950 focus-visible:scale-105 focus-visible:text-zinc-950">特徴</a>
+  <a href="#c" class="${twTransition(p)} hover:scale-105 hover:text-zinc-950 focus-visible:scale-105 focus-visible:text-zinc-950">料金</a>
 </nav>`,
 
   'hdr-link-underline': (p) => `<!-- Tailwind CSS + Safe JS: Active Bottom Underline -->
@@ -152,8 +174,9 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
 </script>`,
 
   'hdr-rail-sidebar': () => `<!-- Tailwind CSS: Sticky 2-Pane Navigation Rail -->
-<div class="grid min-h-[140px] grid-cols-[150px_1fr] overflow-hidden rounded-xl border border-zinc-200 bg-white">
-  <aside class="border-r border-zinc-200 bg-zinc-50 p-3 text-xs">
+<div class="grid min-h-[140px] lg:grid-cols-[150px_1fr] overflow-hidden rounded-xl border border-zinc-200 bg-white">
+  <details class="lg:hidden relative"><summary>メニュー</summary><div class="absolute z-10 min-w-40 bg-white p-3 shadow"><nav><a href="#s1">概要</a> · <a href="#s2">仕組み</a> · <a href="#s3">設定</a></nav></div></details>
+  <aside class="hidden lg:block border-r border-zinc-200 bg-zinc-50 p-3 text-xs">
     <div class="mb-2 font-bold text-zinc-900">カテゴリ</div>
     <ul class="space-y-1 text-zinc-600"><li class="rounded bg-blue-50 px-2 py-1 font-bold text-blue-700">01 文字</li><li class="px-2 py-1">02 出現</li></ul>
   </aside>
@@ -164,21 +187,21 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   'hf-sitemap-footer': () => `<!-- Tailwind CSS: 3-Column Sitemap Footer -->
 <footer class="border-t border-zinc-200 bg-zinc-50 px-6 py-8 text-xs text-zinc-600">
   <div class="grid grid-cols-2 gap-6 md:grid-cols-3">
-    <div><h4 class="mb-2 font-bold text-zinc-900">製品</h4><ul class="space-y-1"><li>特徴</li><li>料金</li></ul></div>
-    <div><h4 class="mb-2 font-bold text-zinc-900">資料</h4><ul class="space-y-1"><li>導入ガイド</li><li>FAQ</li></ul></div>
-    <div><h4 class="mb-2 font-bold text-zinc-900">規約</h4><ul class="space-y-1"><li>利用規約</li><li>プライバシー</li></ul></div>
+    <div><h4 class="mb-2 font-bold text-zinc-900">製品</h4><ul class="space-y-1"><li><a href="#features">特徴</a></li><li><a href="#pricing">料金</a></li></ul></div>
+    <div><h4 class="mb-2 font-bold text-zinc-900">資料</h4><ul class="space-y-1"><li><a href="#guide">導入ガイド</a></li><li><a href="#faq">FAQ</a></li></ul></div>
+    <div><h4 class="mb-2 font-bold text-zinc-900">規約</h4><ul class="space-y-1"><li><a href="#terms">利用規約</a></li><li><a href="#privacy">プライバシー</a></li></ul></div>
   </div>
 </footer>`,
 
   'hf-minimal-footer': () => `<!-- Tailwind CSS: Single-Line Minimal Footer -->
-<footer class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 px-5 py-4 text-xs text-zinc-500">
+<footer class="flex flex-col text-center sm:flex-row sm:text-left items-center justify-between gap-3 border-t border-zinc-200 px-5 py-4 text-xs text-zinc-500">
   <span>© 2026 KatakataLab</span>
   <div class="flex gap-4"><a href="#terms" class="hover:text-zinc-900">規約</a><a href="#contact" class="hover:text-zinc-900">お問合せ</a></div>
 </footer>`,
 
   'hf-curtain-reveal-footer': (p) => `<!-- Tailwind CSS: Sticky Curtain Reveal Footer -->
-<div class="relative z-10 bg-white p-6 shadow-sm ${twTransition(p, 'transition-transform')}">メイン本文エリア（重なり z-10）</div>
-<footer class="bg-zinc-950 px-6 py-8 text-xs text-zinc-300 md:sticky md:bottom-0 md:z-0">
+<div class="relative z-10 md:mb-32 bg-white p-6 shadow-sm ${twTransition(p, 'transition-transform')}">メイン本文エリア（重なり z-10）</div>
+<footer class="bg-zinc-950 px-6 py-8 text-xs text-zinc-300 md:fixed md:inset-x-0 md:bottom-0 md:z-0">
   <p class="font-bold text-white">末尾に固定されたリビール・フッター</p>
 </footer>`,
 
@@ -199,7 +222,8 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   'ftr-newsletter-form': () => `<!-- Tailwind CSS + Safe JS: Footer Newsletter Subscribe Row -->
 <footer class="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-200 bg-zinc-50 px-5 py-5 text-xs">
   <span class="font-bold text-zinc-900">新着UIの更新を受け取る</span>
-  <form id="twNewsForm" class="flex items-center gap-2">
+  <small>操作デモ。入力内容は送信されません。</small>
+<form id="twNewsForm" class="flex items-center gap-2">
     <input id="twNewsMail" type="email" required placeholder="you@example.com" class="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-blue-500" />
     <button type="submit" class="rounded-lg bg-zinc-900 px-4 py-1.5 font-bold text-white hover:bg-zinc-700">登録</button>
     <span id="twNewsMsg" class="text-[11px] font-semibold text-emerald-700" role="status"></span>
@@ -214,7 +238,7 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!mail.value.includes('@')) return;
-    msg.textContent = '✓ 登録を受け付けました';
+    msg.textContent = '✓ 登録デモ完了（送信なし）';
     mail.value = '';
   });
 })();
@@ -222,7 +246,7 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
 
   'ftr-compact-utility': () => `<!-- Tailwind CSS: Status Indicator & Language Switch Footer -->
 <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 bg-white px-5 py-3 text-xs text-zinc-600">
-  <span class="inline-flex items-center gap-1.5 font-medium"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>All systems operational</span>
+  <span class="inline-flex items-center gap-1.5 font-medium"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>稼働状況の表示例：正常</span>
   <select aria-label="表示言語" class="rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs">
     <option>日本語</option><option>English</option>
   </select>
@@ -252,7 +276,7 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   const btns = grp.querySelectorAll('button');
   btns.forEach((b) => b.addEventListener('click', () => {
     const yearly = b.dataset.mode === 'yearly';
-    out.textContent = yearly ? '¥960' : '¥1,200';
+    out.textContent = yearly ? '¥960（月換算・年額11,520円）' : '¥1,200';
     btns.forEach((x) => {
       const on = x === b;
       x.setAttribute('aria-pressed', String(on));
@@ -267,13 +291,14 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   'price-matrix-table': () => `<!-- Tailwind CSS + Safe JS: Comparison Matrix + Mobile Plan Tabs -->
 <div class="max-w-md space-y-2">
   <table class="hidden w-full border-collapse text-xs sm:table">
-    <thead><tr class="border-b border-zinc-200 text-zinc-500"><th scope="col" class="py-2 text-left">機能</th><th scope="col">無料</th><th scope="col" class="bg-blue-50/70 font-bold text-blue-700">Pro</th></tr></thead>
-    <tbody class="divide-y divide-zinc-100"><tr><td class="py-2 font-medium">商用利用</td><td class="text-center">○</td><td class="bg-blue-50/70 text-center font-bold text-blue-700">◎ 優先</td></tr></tbody>
+    <thead><tr class="border-b border-zinc-200 text-zinc-500"><th scope="col" class="py-2 text-left">機能</th><th scope="col">ライト</th><th scope="col" class="bg-blue-50/70 font-bold text-blue-700">スタンダード</th><th scope="col">プロ</th></tr></thead>
+    <tbody class="divide-y divide-zinc-100"><tr><td class="py-2 font-medium">商用利用</td><td class="text-center">○</td><td class="bg-blue-50/70 text-center font-bold text-blue-700">◎ 優先</td><td class="text-center">◎ チーム対応</td></tr></tbody>
   </table>
   <div class="rounded-xl border border-zinc-200 bg-white p-3 text-center sm:hidden">
-    <div id="twMatTabs" class="grid grid-cols-2 gap-1 rounded-lg bg-zinc-100 p-1 text-xs font-bold">
-      <button type="button" data-spec="¥0 / 商用○" class="rounded bg-white py-1 text-blue-700">無料</button>
-      <button type="button" data-spec="¥980 / 商用◎優先" class="rounded py-1 text-zinc-600">Pro</button>
+    <div id="twMatTabs" class="grid grid-cols-3 gap-1 rounded-lg bg-zinc-100 p-1 text-xs font-bold">
+      <button type="button" data-spec="¥0 / 商用○" class="rounded bg-white py-1 text-blue-700">ライト</button>
+      <button type="button" data-spec="¥980 / 商用◎優先" class="rounded py-1 text-zinc-600">スタンダード</button>
+      <button type="button" data-spec="プロ ¥2,480 / チーム対応" class="rounded py-1">プロ</button>
     </div>
     <p id="twMatSpec" class="mt-2 text-xs text-zinc-700">¥0 / 商用○</p>
   </div>
@@ -292,6 +317,7 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   'price-usage-estimator': (p) => `<!-- Tailwind CSS + Safe JS: Seat Slider Price Calculator -->
 <div class="max-w-xs space-y-2 rounded-xl border border-zinc-200 bg-white p-4">
   <div class="flex justify-between text-xs font-semibold"><span>人数: <strong id="twSeatN">5</strong>名</span><span id="twSeatTotal" class="font-extrabold text-blue-700 tabular-nums ${twTransition(p)}">¥4,900/月</span></div>
+  <span hidden id="twDiscount">10名以上：全員に割引単価を適用</span>
   <input id="twSeatRange" type="range" min="1" max="20" value="5" class="w-full accent-blue-600" aria-label="人数" />
 </div>
 <script>
@@ -302,6 +328,7 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   if (!rng || !nEl || !totEl) return;
   rng.addEventListener('input', () => {
     const n = Math.min(20, Math.max(1, Number(rng.value) || 1));
+    document.getElementById('twDiscount').hidden = n < 10;
     nEl.textContent = String(n);
     totEl.textContent = '¥' + (n * (n >= 10 ? 780 : 980)).toLocaleString('ja-JP') + '/月';
   });
@@ -310,16 +337,17 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
 
   'price-trust-assurance': () => `<!-- Tailwind CSS: Trust Microcopy & 1-Question FAQ -->
 <div class="max-w-sm rounded-2xl border border-zinc-200 bg-white p-4">
-  <button type="button" class="w-full rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700">14日間の無料トライアルを始める</button>
-  <p class="mt-2 text-center text-[11px] text-zinc-500">✓ いつでも1クリック解約 • ✓ 請求前にお知らせ</p>
+  <button type="button" class="w-full rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white hover:bg-blue-700">プランの条件を確認する</button>
+  <p class="mt-2 text-center text-[11px] text-zinc-500">✓ 解約方法：［手続き先］ • ✓ 事前通知：［有無と時期］</p>
   <details class="mt-2.5 border-t border-zinc-100 pt-2 text-xs">
     <summary class="cursor-pointer font-semibold text-zinc-700">Q. 無料期間中に解約すると請求されますか？</summary>
-    <p class="mt-1 text-[11px] text-zinc-500">いいえ。期間内にワンクリックで解約すれば請求は発生しません。</p>
+    <p class="mt-1 text-[11px] text-zinc-500">［無料期間と、解約した場合の請求条件を記入］</p>
   </details>
 </div>`,
 
   // === 12. Forms & Feedback (7) ===
   'conv-submit-feedback': (p) => `<!-- Tailwind CSS + Safe JS: Submit Loading to ✓ Success -->
+<small>操作デモ。入力内容は送信されません。</small>
 <button id="twSubmitBtn" type="button" class="min-w-[160px] rounded-xl bg-zinc-900 px-5 py-2 text-xs font-bold text-white ${twTransition(p)}">
   送信する
 </button>
@@ -335,7 +363,7 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
     timer = setTimeout(() => {
       btn.disabled = false;
       btn.className = 'min-w-[160px] rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white ${twTransition(p)}';
-      btn.textContent = '✓ 送信完了！';
+      btn.textContent = '✓ 送信デモ完了（送信なし）';
     }, ${Math.max(400, Math.round(p.duration * 1000))});
   });
 })();
@@ -384,6 +412,7 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
     e.preventDefault();
     const ok = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(inp.value.trim());
     err.hidden = ok;
+    if (!ok && !matchMedia('(prefers-reduced-motion: reduce)').matches) inp.animate([0,-5,5,-3,3,0].map(x => ({transform:'translateX(' + x + 'px)'})), {duration:${Math.round(p.duration * 1000)}});
     inp.setAttribute('aria-invalid', String(!ok));
     inp.classList.toggle('border-rose-500', !ok);
     inp.classList.toggle('bg-rose-50', !ok);
@@ -395,6 +424,7 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
 <div class="max-w-xs space-y-1.5">
   <input id="twPw" type="password" placeholder="パスワードを入力" class="w-full rounded-xl border border-zinc-300 px-3 py-1.5 text-xs outline-none focus:border-blue-500" />
   <div class="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200"><div id="twPwBar" class="h-full w-0 bg-rose-500 ${twTransition(p)}"></div></div>
+  <small>判定条件は設定例です。最低文字数や記号の要否は、自分のサイトに合わせて変更してください。</small>
   <small id="twPwLbl" class="block text-[11px] text-zinc-500">未入力</small>
 </div>
 <script>
@@ -419,10 +449,11 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   'form-step-progress': (p) => `<!-- Tailwind CSS + Safe JS: Multi-Step Progress Header -->
 <div class="max-w-sm space-y-2">
   <div class="flex items-center justify-between text-[11px] font-bold text-zinc-700">
-    <span id="twStepTxt">ステップ 1 / 3</span>
-    <span id="twStepPct" class="text-blue-600">33%</span>
+    <span id="twStepTxt" aria-live="polite">ステップ 1 / 3</span>
+    <span id="twStepPct" class="text-blue-600">0%</span>
   </div>
-  <div class="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200"><div id="twStepBar" class="h-full w-1/3 rounded-full bg-blue-600 ${twTransition(p)}"></div></div>
+  <div class="h-1.5 w-full overflow-hidden rounded-full bg-zinc-200"><div id="twStepBar" class="h-full w-0 rounded-full bg-blue-600 ${twTransition(p)}"></div></div>
+  <ol id="twStepList" class="flex gap-2 text-xs"><li>基本情報</li><li>プラン選択</li><li>確認</li></ol>
   <div class="flex gap-2">
     <button id="twStepPrev" type="button" class="rounded border border-zinc-200 px-2.5 py-1 text-[11px] font-semibold">戻る</button>
     <button id="twStepNext" type="button" class="rounded bg-zinc-900 px-2.5 py-1 text-[11px] font-bold text-white">次へ</button>
@@ -438,38 +469,23 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   if (!txt || !pct || !bar || !prev || !next) return;
   let step = 1;
   const sync = () => {
-    const p = Math.round((step / 3) * 100);
+    const p = Math.round(((step - 1) / 2) * 100);
+    Array.from(document.getElementById('twStepList').children).forEach((item, i) => {
+      const label = ['基本情報', 'プラン選択', '確認'][i];
+      item.textContent = (i + 1 < step ? '✓ ' : '') + label;
+      if (i + 1 === step) item.setAttribute('aria-current', 'step'); else item.removeAttribute('aria-current');
+    });
     txt.textContent = \`ステップ \${step} / 3\`;
     pct.textContent = p + '%';
     bar.style.width = p + '%';
   };
+  sync();
   prev.addEventListener('click', () => { step = Math.max(1, step - 1); sync(); });
   next.addEventListener('click', () => { step = Math.min(3, step + 1); sync(); });
 })();
 </script>`,
 
-  'form-file-dropzone': (p) => `<!-- Tailwind CSS + Safe JS: Interactive File Dropzone -->
-<label id="twDropZone" class="flex max-w-sm cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50 p-5 text-center text-xs text-zinc-600 hover:border-blue-400 hover:bg-blue-50/50 ${twTransition(p)}">
-  <input id="twDropInput" type="file" class="sr-only" />
-  <span id="twDropLabel" class="font-bold text-zinc-800">ファイルをドロップまたはクリックして選択</span>
-  <span class="mt-0.5 text-[11px] text-zinc-400">PNG / SVG / PDF 対応</span>
-</label>
-<script>
-(() => {
-  const z = document.getElementById('twDropZone');
-  const inp = document.getElementById('twDropInput');
-  const lbl = document.getElementById('twDropLabel');
-  if (!z || !inp || !lbl) return;
-  z.addEventListener('dragover', (e) => { e.preventDefault(); z.classList.add('border-blue-500', 'bg-blue-50'); });
-  z.addEventListener('dragleave', () => z.classList.remove('border-blue-500', 'bg-blue-50'));
-  z.addEventListener('drop', (e) => {
-    e.preventDefault(); z.classList.remove('border-blue-500', 'bg-blue-50');
-    const file = e.dataTransfer && e.dataTransfer.files[0];
-    if (file) lbl.textContent = '添付済み：' + file.name;
-  });
-  inp.addEventListener('change', () => { if (inp.files && inp.files[0]) lbl.textContent = '添付済み：' + inp.files[0].name; });
-})();
-</script>`,
+  'form-file-dropzone': (p) => buildFileDropzone(p, 'tailwind'),
 
   // === 13. Guides & Navigation Helpers (10) ===
   'conv-back-to-top': (p) => `<!-- Tailwind CSS + Safe JS: Back-to-Top Floating Pill -->
@@ -480,7 +496,7 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   if (!btn) return;
   const sync = () => { btn.dataset.show = String(window.scrollY > 220); };
   window.addEventListener('scroll', sync, { passive: true });
-  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 })();
 </script>`,
 
@@ -492,7 +508,7 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   if (!btn) return;
   const sync = () => { btn.dataset.show = String(window.scrollY > 240); };
   window.addEventListener('scroll', sync, { passive: true });
-  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 })();
 </script>`,
 
@@ -517,7 +533,7 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
     btn.dataset.show = String(window.scrollY > 180);
   };
   window.addEventListener('scroll', sync, { passive: true });
-  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 })();
 </script>`,
 
@@ -525,7 +541,8 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
 <footer class="flex items-center justify-between border-t border-zinc-200 px-5 py-4 text-xs text-zinc-500">
   <span>© KatakataLab</span>
   <a href="#top" class="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 font-bold text-zinc-700 hover:bg-zinc-50">↑ 先頭へ戻る</a>
-</footer>`,
+</footer>
+<style>@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }</style>`,
 
   'guide-dismissible-banner': (p) => `<!-- Tailwind CSS + Safe JS: Dismissible Top Notice Banner -->
 <div id="twNoticeBar" class="flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs text-blue-900 ${twTransition(p)}">
@@ -566,43 +583,20 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
 <div class="flex max-w-sm flex-col items-center rounded-2xl border border-dashed border-zinc-300 bg-zinc-50/70 p-6 text-center">
   <div class="text-sm font-bold text-zinc-900">まだ項目がありません</div>
   <p class="mt-1 text-xs text-zinc-500">よく使う動きを保存するとここに追加されます。</p>
-  <button type="button" class="mt-3 rounded-lg bg-zinc-900 px-3.5 py-1.5 text-xs font-bold text-white">一覧を見る</button>
-</div>`,
-
-  'guide-pagination-vs-more': (p) => `<!-- Tailwind CSS + Safe JS: Numbered Pagination + Load More -->
-<div class="max-w-xs space-y-2.5">
-  <nav id="twPager" class="inline-flex items-center gap-1" aria-label="ページ送り">
-    <button type="button" aria-current="page" class="h-8 w-8 rounded-lg bg-zinc-900 text-xs font-bold text-white ${twTransition(p)}">1</button>
-    <button type="button" class="h-8 w-8 rounded-lg border border-zinc-200 bg-white text-xs font-semibold text-zinc-700 hover:bg-zinc-50 ${twTransition(p)}">2</button>
-    <button type="button" class="h-8 w-8 rounded-lg border border-zinc-200 bg-white text-xs font-semibold text-zinc-700 hover:bg-zinc-50 ${twTransition(p)}">3</button>
-  </nav>
-  <button id="twLoadMore" type="button" class="block w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-bold text-zinc-700 ${twTransition(p)}">＋ もっと見る（2/6件）</button>
+  <button id="resetDemoTw" type="button" class="mt-3 rounded-lg bg-zinc-900 px-3.5 py-1.5 text-xs font-bold text-white">一覧を見る</button>
+  <ul hidden aria-label="サンプルの一覧"><li>マスク・スライドアップ</li><li>文字のスタガー</li></ul>
 </div>
 <script>
 (() => {
-  const nav = document.getElementById('twPager');
-  const more = document.getElementById('twLoadMore');
-  if (nav) {
-    const btns = nav.querySelectorAll('button');
-    btns.forEach((b) => b.addEventListener('click', () => {
-      btns.forEach((x) => {
-        const on = x === b;
-        on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current');
-        x.className = on
-          ? 'h-8 w-8 rounded-lg bg-zinc-900 text-xs font-bold text-white ${twTransition(p)}'
-          : 'h-8 w-8 rounded-lg border border-zinc-200 bg-white text-xs font-semibold text-zinc-700 hover:bg-zinc-50 ${twTransition(p)}';
-      });
-    }));
-  }
-  if (more) {
-    let n = 2;
-    more.addEventListener('click', () => {
-      n = n >= 6 ? 2 : n + 2;
-      more.textContent = n >= 6 ? '✓ 全6件を表示中（戻す）' : \`＋ もっと見る（\${n}/6件）\`;
-    });
-  }
+  const button = document.getElementById('resetDemoTw');
+  button.addEventListener('click', () => {
+    const box = button.parentElement;
+    Array.from(box.children).forEach(child => { child.hidden = child.tagName !== 'UL'; });
+  });
 })();
 </script>`,
+
+  'guide-pagination-vs-more': () => buildPagination('tailwind'),
 
   'guide-inline-confirm': (p) => `<!-- Tailwind CSS + Safe JS: Modal-free Inline 2-Step Confirm -->
 <div id="twInlineBox" class="inline-flex min-h-9 items-center gap-2"></div>

@@ -133,6 +133,7 @@ export interface PromptSpec {
   secondaryUnit?: string;
   targetNote?: string;
   isStatic?: boolean;
+  timing?: 'linear' | 'cubic-out' | 'preview';
 }
 
 export function buildStructuredPrompt(spec: PromptSpec): string {
@@ -144,15 +145,17 @@ export function buildStructuredPrompt(spec: PromptSpec): string {
 
   const paramLines: string[] = [];
   if (!spec.isStatic) {
-    paramLines.push(`- 所要時間: ${spec.params.duration.toFixed(2)}秒`);
+    paramLines.push(spec.timing === 'preview' ? `- 図鑑の自動再生時間: ${spec.params.duration.toFixed(2)}秒（図鑑内の見本を再生する時間）` : `- 所要時間: ${spec.params.duration.toFixed(2)}秒`);
   } else {
     paramLines.push('- 動きの有無: なし（静的配置・レスポンシブ構造重視）');
   }
   if (spec.secondaryLabel) {
     paramLines.push(`- ${spec.secondaryLabel}: ${spec.params.distance}${spec.secondaryUnit ?? ''}`);
   }
-  if (!spec.isStatic) {
-    paramLines.push(`- 動きの質感: ${ease.label}（CSS: ${ease.css}）`);
+  if (!spec.isStatic && spec.timing !== 'preview') {
+    paramLines.push(spec.timing === 'cubic-out' ? '- 数字の進み方: 1 − (1 − t)³ で減速（t は経過時間の割合）' : spec.timing === 'linear'
+      ? '- 動きの速さ: 最初から最後まで一定（CSS: linear）'
+      : `- 動きの質感: ${ease.label}（CSS: ${ease.css}）`);
   }
 
   return [

@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Code2,
   Copy,
+  Link2,
   Eye,
   Gauge,
   Monitor,
@@ -26,13 +27,17 @@ import { ErrorBoundary } from './ErrorBoundary';
 import { StageDispatcher } from './stages/StageDispatcher';
 import { SliderWithNumberInput } from './SliderWithNumberInput';
 
+import { cardLink, type CardSettings } from '../utils/cardSettings';
+
 export type CodeFormat = 'html' | 'tailwind';
 
 interface MotionCardProps {
   pattern: MotionPattern;
   serialCode: string;
   isFavorite: boolean;
-  onToggleFavorite: (patternId: string) => void;
+  onToggleFavorite: (patternId: string, settings: CardSettings) => void;
+  settings?: Partial<CardSettings>;
+  onConfigure: (id: string, draft: Partial<CardSettings>, snapshot: CardSettings) => void;
   globalTargetNote: string;
   prefersReducedMotion?: boolean;
   codeFormat?: CodeFormat;
@@ -47,7 +52,7 @@ const MotionCardComponent: React.FC<MotionCardProps> = ({
   pattern,
   serialCode,
   isFavorite,
-  onToggleFavorite,
+  onToggleFavorite, settings, onConfigure,
   globalTargetNote,
   prefersReducedMotion = false,
   codeFormat: codeFormatProp,
@@ -62,30 +67,30 @@ const MotionCardComponent: React.FC<MotionCardProps> = ({
     [pattern]
   );
 
-  const [controls, setControls] = useState<PatternControls>(defaultControls);
+  const controls = settings?.controls ?? defaultControls;
   const [playKey, setPlayKey] = useState(0);
   const [isWaitingStart, setIsWaitingStart] = useState(false);
-  const [slowMo, setSlowMo] = useState(false);
+  const slowMo = settings?.slow ?? false;
   const [showXRay, setShowXRay] = useState(false);
-  const [viewportMode, setViewportMode] = useState<'desktop' | 'mobile'>('desktop');
+  const viewportMode = settings?.viewport ?? 'desktop';
   const hasPlayback = pattern.hasPlayback !== false;
   const showParameterBar =
     hasPlayback || Boolean(pattern.secondarySlider) || Boolean(pattern.hasEasingControl);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<DrawerTab>('steps');
-  const [localTargetNote, setLocalTargetNote] = useState('');
+  const localTargetNote = settings?.note ?? '';
   const [localCodeFormat, setLocalCodeFormat] = useState<CodeFormat>('html');
   const [tailwindCode, setTailwindCode] = useState('');
 
-  const [copiedType, setCopiedType] = useState<'prompt' | 'code' | null>(null);
+  const [copiedType, setCopiedType] = useState<'prompt' | 'code' | 'link' | null>(null);
   const copyTimerRef = useRef<number | null>(null);
   const playDelayTimerRef = useRef<number | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const hasAutoPlayedRef = useRef(false);
 
-  const activeFormat = codeFormatProp ?? localCodeFormat;
-  const setCodeFormat = onChangeCodeFormat ?? setLocalCodeFormat;
+  const activeFormat = settings?.format ?? codeFormatProp ?? localCodeFormat;
+  const [manualLink, setManualLink] = useState('');
 
   useEffect(() => {
     return () => {
@@ -145,12 +150,30 @@ const MotionCardComponent: React.FC<MotionCardProps> = ({
 
   const sanitizedGlobalNote = sanitizePlainText(globalTargetNote, MAX_TARGET_NOTE_LENGTH).trim();
   const sanitizedLocalNote = sanitizePlainText(localTargetNote, MAX_TARGET_NOTE_LENGTH).trim();
-  const effectiveTargetNote = sanitizedLocalNote || sanitizedGlobalNote;
+  const effectiveTargetNote = settings?.note !== undefined ? sanitizedLocalNote : sanitizedGlobalNote;
+
+  const mode = settings?.mode ?? 'pages';
+  const reason = settings?.reason ?? '';
+  const snapshot: CardSettings = { controls: safeControls, note: effectiveTargetNote, format: activeFormat,
+    viewport: viewportMode, slow: slowMo, mode, reason };
+  const configure = (patch: Partial<CardSettings>) => {
+    setManualLink('');
+    onConfigure(pattern.id, { ...settings, ...patch }, { ...snapshot, ...patch });
+  };
+  const setCodeFormat = (format: CodeFormat) => {
+    (onChangeCodeFormat ?? setLocalCodeFormat)(format);
+    configure({ format });
+  };
+  const setControls = (value: PatternControls | ((prev: PatternControls) => PatternControls)) =>
+    configure({ controls: typeof value === 'function' ? value(controls) : value });
+  const setSlowMo = (slow: boolean) => configure({ slow });
+  const setViewportMode = (viewport: CardSettings['viewport']) => configure({ viewport });
+  const setLocalTargetNote = (note: string) => configure({ note });
 
   // 説明ドロワーの該当タブを開いた時だけ描画用テキストを生成し、100枚一覧時の生成コストを抑える
   const generatedPrompt = useMemo(
-    () => (drawerOpen && drawerTab === 'prompt' ? pattern.buildPrompt(safeControls, effectiveTargetNote) : ''),
-    [drawerOpen, drawerTab, pattern, safeControls, effectiveTargetNote]
+    () => (drawerOpen && drawerTab === 'prompt' ? pattern.buildPrompt(safeControls, effectiveTargetNote, { mode, reason }) : ''),
+    [drawerOpen, drawerTab, pattern, safeControls, effectiveTargetNote, mode, reason]
   );
 
   const htmlCode = useMemo(
@@ -183,15 +206,18 @@ const MotionCardComponent: React.FC<MotionCardProps> = ({
     }
   };
 
-  const handleCopy = async (type: 'prompt' | 'code') => {
+  const handleCopy = async (type: 'prompt' | 'code' | 'link') => {
     const content =
-      type === 'prompt'
-        ? pattern.buildPrompt(safeControls, effectiveTargetNote)
+      type === 'link' ? cardLink(pattern, snapshot) : type === 'prompt'
+        ? pattern.buildPrompt(safeControls, effectiveTargetNote, { mode, reason })
         : activeFormat === 'tailwind'
           ? await buildTailwindForPattern(pattern, safeControls)
           : pattern.buildCode(safeControls);
     const ok = await copyTextToClipboard(content);
-    if (!ok) return;
+    if (!ok) {
+      if (type === 'link') setManualLink(content);
+      return;
+    }
 
     if (copyTimerRef.current !== null) {
       window.clearTimeout(copyTimerRef.current);
@@ -224,10 +250,10 @@ const MotionCardComponent: React.FC<MotionCardProps> = ({
 
         <button
           type="button"
-          onClick={() => onToggleFavorite(pattern.id)}
+          onClick={() => onToggleFavorite(pattern.id, snapshot)}
           aria-pressed={isFavorite}
           aria-label={isFavorite ? `${serialCode} をお気に入りから外す` : `${serialCode} をお気に入りに追加`}
-          title={isFavorite ? 'お気に入り済み（クリックで解除）' : 'お気に入りに保存'}
+          title={isFavorite ? 'お気に入り済み（クリックで解除）' : 'この設定と用途メモを保存'}
           className={`shrink-0 inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
             isFavorite
               ? 'border-amber-300 bg-amber-50 text-amber-800'
@@ -354,6 +380,8 @@ const MotionCardComponent: React.FC<MotionCardProps> = ({
         <div className="flex flex-1 w-full items-center justify-center px-1.5 sm:px-2 py-3">
           <ErrorBoundary variant="stage" resetKey={pattern.id}>
             <StageDispatcher
+                pagerMode={mode}
+                onPagerModeChange={nextMode => { if (nextMode !== mode) configure({ mode: nextMode, reason: '' }); }}
               patternId={pattern.id}
               playKey={playKey}
               isWaitingStart={isWaitingStart}
@@ -388,13 +416,13 @@ const MotionCardComponent: React.FC<MotionCardProps> = ({
         <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-xl border border-zinc-100 bg-zinc-50/80 px-3.5 py-2.5">
           {hasPlayback && (
             <SliderWithNumberInput
-              label="速さ"
+              label={pattern.durationLabel ?? "速さ"}
               unit="秒"
               min={pattern.durationRange.min}
               max={pattern.durationRange.max}
               step={pattern.durationRange.step}
               value={safeControls.duration}
-              ariaLabel={`${pattern.title}の速さ（秒）`}
+              ariaLabel={`${pattern.title}の${pattern.durationLabel ?? "速さ"}（秒）`}
               onChange={(nextDuration) =>
                 setControls((prev) => sanitizeControls(pattern, { ...prev, duration: nextDuration }))
               }
@@ -463,6 +491,17 @@ const MotionCardComponent: React.FC<MotionCardProps> = ({
         </div>
       )}
 
+      {pattern.id === 'guide-pagination-vs-more' && (
+        <label className="mt-3 block text-xs text-zinc-700">
+          {mode === 'pages' ? 'ページ番号' : 'もっと見る'}を選ぶ理由（AI指示文に反映）
+          <input className="mt-1 block w-full rounded-lg border border-zinc-300 px-3 py-2" value={reason}
+            maxLength={MAX_TARGET_NOTE_LENGTH} placeholder="例：昨日見た商品を同じページで探せるから"
+            onChange={e => configure({ reason: sanitizePlainText(e.target.value, MAX_TARGET_NOTE_LENGTH) })} />
+        </label>
+      )}
+      {manualLink && <label className="mt-3 block text-xs">このURLをコピー
+        <input readOnly value={manualLink} onFocus={e => e.target.select()} className="block w-full rounded border p-2" />
+      </label>}
       {/* アクションバー（AIへ指示コピー ＋ コードコピー ＋ 詳細折りたたみ） */}
       <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -552,6 +591,12 @@ const MotionCardComponent: React.FC<MotionCardProps> = ({
               drawerOpen ? 'rotate-180' : ''
             }`}
           />
+        </button>
+        <button type="button" onClick={() => handleCopy('link')}
+          title="作例・調整値・用途メモを含むURLをコピー"
+          className="inline-flex items-center gap-1 rounded-lg px-2.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+          <Link2 className="h-3.5 w-3.5" />
+          {copiedType === 'link' ? '共有リンクをコピーしました' : 'この設定を共有'}
         </button>
       </div>
 
@@ -664,7 +709,7 @@ const MotionCardComponent: React.FC<MotionCardProps> = ({
                   </button>
                 </div>
                 <span className="text-[11px] text-zinc-500">
-                  個人・商用利用・改変・コピペ自由（MIT準拠）
+                  <a className="underline" href="#snippet-license">コピー用コードの利用条件（個人・商用利用可）</a>
                 </span>
               </div>
               <pre className="atlas-scroll max-h-64 overflow-auto rounded-lg border border-zinc-200 bg-zinc-900 p-3 text-[11px] leading-relaxed text-zinc-100">
