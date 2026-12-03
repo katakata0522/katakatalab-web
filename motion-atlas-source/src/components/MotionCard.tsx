@@ -388,13 +388,13 @@ const MotionCardComponent: React.FC<MotionCardProps> = ({
         <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2.5 rounded-xl border border-zinc-100 bg-zinc-50/80 px-3.5 py-2.5">
           {hasPlayback && (
             <SliderWithNumberInput
-              label="速さ"
+              label={pattern.durationLabel ?? "速さ"}
               unit="秒"
               min={pattern.durationRange.min}
               max={pattern.durationRange.max}
               step={pattern.durationRange.step}
               value={safeControls.duration}
-              ariaLabel={`${pattern.title}の速さ（秒）`}
+              ariaLabel={`${pattern.title}の${pattern.durationLabel ?? "速さ"}（秒）`}
               onChange={(nextDuration) =>
                 setControls((prev) => sanitizeControls(pattern, { ...prev, duration: nextDuration }))
               }
@@ -664,7 +664,7 @@ const MotionCardComponent: React.FC<MotionCardProps> = ({
                   </button>
                 </div>
                 <span className="text-[11px] text-zinc-500">
-                  個人・商用利用・改変・コピペ自由（MIT準拠）
+                  <a className="underline" href="#snippet-license">コピー用コードの利用条件（個人・商用利用可）</a>
                 </span>
               </div>
               <pre className="atlas-scroll max-h-64 overflow-auto rounded-lg border border-zinc-200 bg-zinc-900 p-3 text-[11px] leading-relaxed text-zinc-100">

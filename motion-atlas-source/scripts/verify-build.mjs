@@ -376,6 +376,23 @@ try {
         parityFailures.push(`${pat.id}: 追加スライダー単独の変更がコードに未反映`);
       }
     }
+    if (pat.id === 'text-stagger-chars' || pat.id === 'reveal-stagger-grid') {
+      for (const ms of [pat.secondarySlider.min, pat.secondarySlider.max]) {
+        const code = renderTailwindCode(pat, { ...defParams, distance: ms });
+        if (!code.includes(`delay-[${ms}ms]`) || !code.includes(`delay-[${ms * 2}ms]`)) {
+          parityFailures.push(`${pat.id}: 2番目と3番目の要素に設定した時間差が反映されない`);
+        }
+      }
+    }
+    if (pat.id === 'text-circular-badge') {
+      const controls = { ...defParams, duration: 12 };
+      const prompt = pat.buildPrompt(controls, '');
+      if (prompt.includes('cubic-bezier') || !prompt.includes('12.00秒') ||
+          !pat.buildCode(controls).includes('12.0s linear infinite') ||
+          !renderTailwindCode(pat, controls).includes('12s_linear_infinite')) {
+        parityFailures.push('回転スタンプの周期・等速指定が指示文とコードで一致しない');
+      }
+    }
     if (!TAILWIND_REGISTRY[pat.id]) {
       parityFailures.push(`${pat.id}: Tailwind レジストリフォールバック発生`);
     }

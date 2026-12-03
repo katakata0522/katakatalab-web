@@ -1,3 +1,4 @@
+import { copyFeedbackScript, holdScript } from './feedbackScripts';
 import { buildMarquee } from './marquee';
 import { TailwindBuilder, twTransition } from './tailwindHelpers';
 
@@ -29,7 +30,7 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
 </script>`,
 
   'micro-underline-sweep': (p) => `<!-- Tailwind CSS: Origin-flip Hover Underline -->
-<a href="#more" class="relative inline-block py-1 text-sm font-bold text-zinc-900 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-right after:scale-x-0 after:bg-blue-600 after:${twTransition(p, 'transition-transform')} hover:after:origin-left hover:after:scale-x-100">
+<a href="#more" class="relative inline-block py-1 text-sm font-bold text-zinc-900 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-right after:scale-x-0 after:bg-blue-600 after:${twTransition(p, 'transition-transform')} hover:after:origin-left hover:after:scale-x-100 focus-visible:after:origin-left focus-visible:after:scale-x-100">
   詳しく見てみる
 </a>`,
 
@@ -40,7 +41,7 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
 <script>
 (() => {
   const btn = document.getElementById('twMagBtn');
-  if (!btn) return;
+  if (!btn || matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches) return;
   btn.addEventListener('mousemove', (e) => {
     const r = btn.getBoundingClientRect();
     const dx = Math.max(-${p.distance}, Math.min(${p.distance}, (e.clientX - (r.left + r.width / 2)) * 0.35));
@@ -59,7 +60,7 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
   'micro-button-shimmer': (p) => `<!-- Tailwind CSS: Group-hover Shimmer CTA -->
 <button type="button" class="group relative overflow-hidden rounded-xl bg-zinc-900 px-6 py-2.5 text-sm font-bold text-white">
   <span class="relative z-10">今すぐ試してみる</span>
-  <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 -left-full w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/35 to-transparent group-hover:left-[160%] ${twTransition(p, 'transition-all')}"></span>
+  <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 left-0 -translate-x-full w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-white/35 to-transparent group-hover:translate-x-[220%] ${twTransition(p, 'transition-all')}"></span>
 </button>`,
 
   'micro-button-arrow': (p) => `<!-- Tailwind CSS: Arrow Slide on Hover -->
@@ -68,54 +69,17 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
 </a>`,
 
   'micro-button-copy': (p) => `<!-- Tailwind CSS + Safe JS: Self-resetting Copy Button -->
-<button type="button" id="twCopyBtn" class="rounded-lg border border-zinc-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 ${twTransition(p)}">
+<button type="button" id="twCopyBtn" aria-live="polite" data-copy="&lt;p&gt;動きの仕組み図鑑&lt;/p&gt;" class="rounded-lg border border-zinc-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 ${twTransition(p)}">
   コードをコピー
 </button>
-<script>
-(() => {
-  const btn = document.getElementById('twCopyBtn');
-  if (!btn) return;
-  let timer = 0;
-  btn.addEventListener('click', () => {
-    clearTimeout(timer);
-    btn.className = 'rounded-lg border border-emerald-600 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700 ${twTransition(p)}';
-    btn.textContent = '✓ コピー完了！';
-    timer = setTimeout(() => {
-      btn.className = 'rounded-lg border border-zinc-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-50 ${twTransition(p)}';
-      btn.textContent = 'コードをコピー';
-    }, 1600);
-  });
-})();
-</script>`,
+${copyFeedbackScript('twCopyBtn', 'rounded-lg border border-emerald-600 bg-emerald-50 px-3.5 py-1.5 text-xs font-bold text-emerald-700')}`,
 
   'micro-button-hold': (p) => `<!-- Tailwind CSS + Safe JS: Long-press Confirm Button -->
 <button type="button" id="twHoldBtn" class="relative select-none overflow-hidden rounded-xl border border-rose-300 bg-white px-5 py-2 text-xs font-bold text-rose-700">
   <span id="twHoldFill" class="absolute inset-y-0 left-0 w-0 bg-rose-100"></span>
   <span id="twHoldTxt" class="relative z-10">長押しで実行確定</span>
 </button>
-<script>
-(() => {
-  const b = document.getElementById('twHoldBtn');
-  const f = document.getElementById('twHoldFill');
-  const t = document.getElementById('twHoldTxt');
-  if (!b || !f || !t) return;
-  let raf = 0;
-  const reset = () => { cancelAnimationFrame(raf); f.style.width = '0%'; };
-  b.addEventListener('pointerdown', () => {
-    const start = performance.now();
-    const ms = ${Math.round(p.duration * 1000)};
-    const step = (now) => {
-      const pct = Math.min(100, ((now - start) / ms) * 100);
-      f.style.width = pct + '%';
-      if (pct < 100) raf = requestAnimationFrame(step);
-      else t.textContent = '✓ 実行確定';
-    };
-    raf = requestAnimationFrame(step);
-  });
-  b.addEventListener('pointerup', reset);
-  b.addEventListener('pointerleave', reset);
-})();
-</script>`,
+${holdScript('twHoldBtn', 'twHoldFill', 'twHoldTxt', p.duration)}`,
 
   'micro-heart-pop': (p) => `<!-- Tailwind CSS + Safe JS: Heart Like Scale Bounce -->
 <button id="twHeartBtn" type="button" aria-pressed="false" aria-label="お気に入り" class="inline-flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 bg-white text-xl text-zinc-400 ${twTransition(p, 'transition-all')}">
@@ -129,7 +93,7 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
     const liked = btn.getAttribute('aria-pressed') !== 'true';
     btn.setAttribute('aria-pressed', String(liked));
     btn.classList.toggle('text-rose-500', liked);
-    btn.classList.toggle('scale-125', liked);
+    if (liked && !matchMedia('(prefers-reduced-motion: reduce)').matches) btn.animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(.9)'},{transform:'scale(1)'}], {duration:${Math.round(p.duration * 1000)}});
   });
 })();
 </script>`,
@@ -176,8 +140,8 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
 </script>`,
 
   'layout-bento-grid': (p) => `<!-- Tailwind CSS: Responsive Bento Box Grid -->
-<div class="grid grid-cols-2 gap-[${p.distance}px] md:grid-cols-4">
-  <div class="col-span-2 rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs ${twTransition(p)} hover:-translate-y-0.5">主役カード（2列占有）</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-[${p.distance}px] md:grid-cols-4">
+  <div class="sm:col-span-2 rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs ${twTransition(p)} hover:-translate-y-0.5">主役カード（2列占有）</div>
   <div class="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-xs">数値指標</div>
   <div class="rounded-2xl border border-zinc-200 bg-blue-50/70 p-4 text-xs font-bold text-blue-800">注目機能</div>
 </div>`,
@@ -194,7 +158,7 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
       <div class="h-2.5 w-1/2 animate-pulse rounded bg-zinc-100"></div>
     </div>
   </div>
-  <div id="twToastMsg" role="status" class="inline-flex items-center gap-2 rounded-full bg-zinc-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-md opacity-0 translate-y-2 ${twTransition(p)}">✓ 読み込みが完了しました</div>
+  <div id="twToastMsg" role="status" class="fixed bottom-4 right-4 inline-flex items-center gap-2 rounded-full bg-zinc-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-md opacity-0 translate-y-2 ${twTransition(p)}">✓ 読み込み完了の表示例</div>
 </div>
 <script>
 (() => {
@@ -205,7 +169,7 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
   btn.addEventListener('click', () => {
     clearTimeout(timer);
     toast.classList.remove('opacity-0', 'translate-y-2');
-    timer = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-2'), 1800);
+    timer = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-2'), 3000);
   });
 })();
 </script>`,
@@ -239,18 +203,29 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
     <article class="w-[72%] shrink-0 rounded-xl border border-zinc-200 bg-zinc-50 p-5 text-xs font-bold text-zinc-600">02. 次カードチラ見え</article>
     <article class="w-[72%] shrink-0 rounded-xl border border-zinc-200 bg-zinc-50 p-5 text-xs font-bold text-zinc-600">03. 末尾カード</article>
   </div>
-  <button id="twPeekNext" type="button" class="rounded-lg border border-zinc-200 bg-white px-3 py-1 text-xs font-bold text-zinc-700">次へ進む ›</button>
+  <button type="button" id="twPeekPrev">‹ 前へ</button>
+<div id="twPeekPages" aria-label="スライドを選択"></div>
+<button id="twPeekNext" type="button" class="rounded-lg border border-zinc-200 bg-white px-3 py-1 text-xs font-bold text-zinc-700">次へ進む ›</button>
 </div>
 <script>
 (() => {
-  const tr = document.getElementById('twPeekTrack');
-  const btn = document.getElementById('twPeekNext');
-  if (!tr || !btn) return;
-  let idx = 0;
-  btn.addEventListener('click', () => {
-    idx = (idx + 1) % tr.children.length;
-    tr.style.transform = \`translateX(-\${idx * 74}%)\`;
+  const track = document.getElementById('twPeekTrack');
+  const dots = document.getElementById('twPeekPages');
+  let index = 0;
+  const show = (value) => {
+    index = (value + track.children.length) % track.children.length;
+    const offset = track.children[index].offsetLeft - track.children[0].offsetLeft;
+    track.style.transform = 'translateX(-' + offset + 'px)';
+    Array.from(dots.children).forEach((dot, i) => dot.setAttribute('aria-pressed', String(i === index)));
+  };
+  Array.from(track.children).forEach((_, i) => {
+    const dot = document.createElement('button');
+    dot.type = 'button'; dot.textContent = '●'; dot.setAttribute('aria-label', (i + 1) + '枚目');
+    dot.addEventListener('click', () => show(i)); dots.appendChild(dot);
   });
+  document.getElementById('twPeekPrev').addEventListener('click', () => show(index - 1));
+  document.getElementById('twPeekNext').addEventListener('click', () => show(index + 1));
+  show(0);
 })();
 </script>`,
 
@@ -285,8 +260,10 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
   'carousel-lightbox': (p) => `<!-- Tailwind CSS + Safe JS: Native Dialog Lightbox -->
 <button id="twLbOpen" type="button" class="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-xs font-bold hover:border-blue-400">画像を拡大表示</button>
 <dialog id="twLb" class="m-auto w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl backdrop:bg-zinc-950/60 ${twTransition(p)}">
-  <div class="flex h-40 items-center justify-center rounded-xl bg-zinc-100 text-sm font-bold">拡大ビュー</div>
-  <button id="twLbClose" type="button" class="mt-3 w-full rounded-lg bg-zinc-900 py-2 text-xs font-bold text-white">閉じる</button>
+  <div class="flex h-40 items-center justify-center rounded-xl bg-zinc-100 text-sm font-bold" data-caption>1. グリッド配置</div>
+  <button type="button" data-step="-1">前へ</button>
+  <button type="button" data-step="1">次へ</button>
+  <button data-close id="twLbClose" type="button" class="mt-3 w-full rounded-lg bg-zinc-900 py-2 text-xs font-bold text-white">閉じる</button>
 </dialog>
 <script>
 (() => {
@@ -297,13 +274,24 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
   open.addEventListener('click', () => dlg.showModal());
   close.addEventListener('click', () => dlg.close());
 })();
+</script>
+<script>
+(() => {
+  const dialog = document.getElementById('twLb');
+  const caption = dialog.querySelector('[data-caption]');
+  const captions = ['1. グリッド配置', '2. 余白の設計', '3. 配色ルール'];
+  dialog.querySelectorAll('[data-step]').forEach(button => button.addEventListener('click', () => {
+    const index = Math.max(0, captions.indexOf(caption.textContent));
+    caption.textContent = captions[(index + Number(button.dataset.step) + captions.length) % captions.length];
+  }));
+})();
 </script>`,
 
   'carousel-stack-deck': (p) => `<!-- Tailwind CSS + Safe JS: Layered Stacked Card Deck -->
 <div class="space-y-3 text-center">
   <div id="twDeck" class="relative mx-auto h-36 w-64">
-    <div data-pos="1" class="absolute inset-0 translate-y-3 scale-95 rounded-2xl border border-zinc-200 bg-zinc-100 ${twTransition(p)}"></div>
-    <div data-pos="0" class="relative flex h-full items-center justify-center rounded-2xl border border-zinc-200 bg-white font-bold text-zinc-900 shadow-md ${twTransition(p)}">前面カード 01</div>
+    <div data-pos="1" class="absolute inset-0 translate-y-3 scale-95 rounded-2xl border border-zinc-200 bg-zinc-100 ${twTransition(p)}">カード 02</div>
+    <div data-pos="0" class="absolute inset-0 flex h-full items-center justify-center rounded-2xl border border-zinc-200 bg-white font-bold text-zinc-900 shadow-md ${twTransition(p)}">前面カード 01</div>
   </div>
   <button id="twDeckNext" type="button" class="rounded-lg border border-zinc-200 bg-white px-3 py-1 text-xs font-bold">次をめくる ›</button>
 </div>
@@ -316,8 +304,14 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
   const titles = ['前面カード 01', '前面カード 02', '前面カード 03'];
   btn.addEventListener('click', () => {
     step = (step + 1) % titles.length;
-    const front = deck.querySelector('[data-pos="0"]');
-    if (front) front.textContent = titles[step];
+    Array.from(deck.children).forEach(card => {
+      const front = card.dataset.pos !== '0';
+      card.dataset.pos = front ? '0' : '1';
+      card.style.zIndex = front ? '2' : '1';
+      card.style.translate = front ? '0 0' : '0 12px';
+      card.style.scale = front ? '1' : '.95';
+      if (front) card.textContent = titles[step];
+    });
   });
 })();
 </script>`,
@@ -371,6 +365,7 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
   if (!card) return;
   const maxTilt = ${Math.min(20, Math.max(4, p.distance))};
   card.addEventListener('mousemove', (e) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const r = card.getBoundingClientRect();
     const rx = (((r.top + r.height / 2) - e.clientY) / (r.height / 2)) * maxTilt;
     const ry = ((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) * maxTilt;
@@ -391,6 +386,8 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
   if (!el) return;
   const target = 100;
   const ms = ${Math.max(200, Math.round(p.duration * 1000))};
+  el.style.minWidth = String(target).length + 'ch';
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = String(target); return; }
   const start = performance.now();
   const tick = (now) => {
     const t = Math.min(1, (now - start) / ms);
@@ -425,6 +422,7 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
       const idx = Number(e.target.getAttribute('data-spy'));
       links.forEach((a, i) => {
         const active = i === idx;
+        if (active) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
         a.className = active
           ? 'block border-l-2 border-blue-600 pl-2 font-bold text-blue-700 ${twTransition(p)}'
           : 'mt-1 block border-l-2 border-transparent pl-2 text-zinc-500 ${twTransition(p)}';

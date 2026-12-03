@@ -88,8 +88,19 @@ export const HEADER_FOOTER_PATTERNS: MotionPattern[] = [
 @media (max-width: 767px) {
   .main-nav, .cta-btn { display: none; }
   .menu-toggle { display: inline-flex; }
+  .site-header:has(.menu-toggle[aria-expanded="true"]) .main-nav { display:flex; position:absolute; top:60px; inset-inline:0; padding:16px; background:white; flex-wrap:wrap; }
 }
-</style>`
+</style>
+<script>
+(() => {
+  const btn = document.querySelector('.site-header .menu-toggle');
+  btn.addEventListener('click', () => {
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? 'メニューを閉じる' : 'メニューを開く');
+  });
+})();
+</script>`
   },
   {
     id: 'hf-centered-brand',
@@ -366,6 +377,15 @@ export const HEADER_FOOTER_PATTERNS: MotionPattern[] = [
     panel.setAttribute('aria-hidden', String(!open));
   });
 })();
+</script>
+<script>
+(() => {
+  const btn = document.getElementById('megaToggle');
+  const panel = document.getElementById('megaPanel');
+  const close = () => { if (btn.getAttribute('aria-expanded') === 'true') btn.click(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && btn.getAttribute('aria-expanded') === 'true') { close(); btn.focus(); } });
+  document.addEventListener('click', e => { if (!panel.contains(e.target) && !btn.contains(e.target)) close(); });
+})();
 </script>`;
     }
   },
@@ -408,6 +428,7 @@ export const HEADER_FOOTER_PATTERNS: MotionPattern[] = [
         mechanism: 'CSS Grid で PC時は「紹介1.3fr ＋ リンク3列」、スマホ時は「紹介全幅 ＋ 2列」に切り替える。',
         isStatic: true,
         requirements: [
+          'リンク先は導入先のサイトに実在するページに置き換える',
           '本文との境界がはっきり分かる背景トーン差と上下の余白を十分にとる',
           '各リンクにはキーボードフォーカスリングとホバー明度変化を付ける'
         ],
@@ -572,6 +593,7 @@ export const HEADER_FOOTER_PATTERNS: MotionPattern[] = [
         goal: '通常時は本文の裏に待機しているフッターが、ページ最下部までスクロールすると前面の本文が幕のように上がり姿を現す仕掛けを作る。',
         mechanism: '背面固定（fixed; bottom: 0; z-index: 1）のフッターと、前面（z-index: 2）でフッター高さ分の margin-bottom を持つ本文セクションを重ねる。',
         requirements: [
+          'fixedを使う場合は本文の下にフッターの高さ分の余白を確保する。stickyを使う場合は親の高さとスクロール領域を確認する',
           'フッター内容がスマホ画面からはみ出す場合は、安全のためモバイル時は通常の静的フッターへフォールバックする',
           '背面フッター内のリンクは本文が通り過ぎた後のみ操作される設計にする'
         ],

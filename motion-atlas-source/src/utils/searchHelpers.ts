@@ -1,10 +1,11 @@
+import { commandExample, flipExample, billingExample } from '../data/searchExamples';
 import type { CategoryId } from '../types/motion';
 
 export const POPULAR_SEARCH_CHIPS: readonly { label: string; query: string }[] = Object.freeze([
   { label: '#001 下から出現', query: '#001' },
-  { label: '#014 検索モーダル', query: '#014' },
-  { label: '#038 カード裏返し', query: '#038' },
-  { label: '#046 料金トグル', query: '#046' },
+  commandExample,
+  flipExample,
+  billingExample,
   { label: '#054 ヘッダー', query: 'ヘッダー' },
   { label: 'ボタン', query: 'ボタン' },
   { label: 'カルーセル', query: 'カルーセル' },

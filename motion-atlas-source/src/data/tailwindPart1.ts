@@ -1,3 +1,4 @@
+import { autocompleteScript } from './searchExamples';
 import { TailwindBuilder, twTransition } from './tailwindHelpers';
 import { EASING_OPTIONS } from '../utils/motionHelpers';
 
@@ -31,12 +32,12 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 
   'text-stagger-chars': (p) => `<!-- Tailwind CSS + Safe JS: Staggered Characters -->
 <p id="twStaggerChars" data-open="false" class="group flex flex-wrap text-2xl font-extrabold text-zinc-900" aria-label="MOTION">
-  <span class="inline-block ${twTransition(p)} delay-[0ms] translate-y-[${p.distance}px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">M</span>
-  <span class="inline-block ${twTransition(p)} delay-[45ms] translate-y-[${p.distance}px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">O</span>
-  <span class="inline-block ${twTransition(p)} delay-[90ms] translate-y-[${p.distance}px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">T</span>
-  <span class="inline-block ${twTransition(p)} delay-[135ms] translate-y-[${p.distance}px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">I</span>
-  <span class="inline-block ${twTransition(p)} delay-[180ms] translate-y-[${p.distance}px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">O</span>
-  <span class="inline-block ${twTransition(p)} delay-[225ms] translate-y-[${p.distance}px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">N</span>
+  <span aria-hidden="true" class="inline-block ${twTransition(p)} delay-[0ms] translate-y-[24px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">M</span>
+  <span aria-hidden="true" class="inline-block ${twTransition(p)} delay-[${p.distance * 1}ms] translate-y-[24px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">O</span>
+  <span aria-hidden="true" class="inline-block ${twTransition(p)} delay-[${p.distance * 2}ms] translate-y-[24px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">T</span>
+  <span aria-hidden="true" class="inline-block ${twTransition(p)} delay-[${p.distance * 3}ms] translate-y-[24px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">I</span>
+  <span aria-hidden="true" class="inline-block ${twTransition(p)} delay-[${p.distance * 4}ms] translate-y-[24px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">O</span>
+  <span aria-hidden="true" class="inline-block ${twTransition(p)} delay-[${p.distance * 5}ms] translate-y-[24px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">N</span>
 </p>
 <script>
 (() => {
@@ -52,13 +53,14 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 <script>
 (() => {
   const el = document.getElementById('twTypeOut');
-  const text = '伝わるデザインは、動きから。';
+  const text = Array.from('伝わるデザインは、動きから。');
   if (!el) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = text.join(''); return; }
   let i = 0;
   const step = Math.max(25, Math.round(${p.duration * 1000} / text.length));
   const timer = setInterval(() => {
     i += 1;
-    el.textContent = text.slice(0, i);
+    el.textContent = text.slice(0, i).join('');
     if (i >= text.length) clearInterval(timer);
   }, step);
 })();
@@ -95,19 +97,19 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   <p id="twScrollFill" class="bg-clip-text text-xl sm:text-2xl font-extrabold text-transparent [background-size:200%_100%] ${twTransition(p, 'transition-[background-position]')}" style="background-image: linear-gradient(90deg, #18181b 50%, #d4d4d8 50%); background-position: 45% 0;">
     スクロールに合わせて文字に色が染み渡ります。
   </p>
-  <input id="twFillRange" type="range" min="0" max="100" value="55" class="w-full accent-blue-600" aria-label="塗り進捗" />
 </div>
 <script>
 (() => {
-  const p = document.getElementById('twScrollFill');
-  const r = document.getElementById('twFillRange');
-  if (!p || !r) return;
-  r.addEventListener('input', () => {
-    const v = Math.min(100, Math.max(0, Number(r.value) || 0));
-    p.style.backgroundPosition = (100 - v) + '% 0';
-  });
+  const text = document.querySelector('#twScrollFill');
+  const update = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const progress = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+    text.style.backgroundPosition = (100 - progress * 100) + '% 0';
+  };
+  addEventListener('scroll', update, {passive:true}); addEventListener('resize', update); update();
 })();
-</script>`,
+</script>
+`,
 
   'text-word-slot': (p) => `<!-- Tailwind CSS + Safe JS: Vertical Word Slot -->
 <div class="inline-flex items-center gap-2 text-xl sm:text-2xl font-bold text-zinc-900">
@@ -121,12 +123,23 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 <script>
 (() => {
   const track = document.getElementById('twSlotTrack');
-  if (!track || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  let i = 0;
-  setInterval(() => {
-    i = (i + 1) % 3;
-    track.style.transform = \`translateY(\${-i * 36}px)\`;
-  }, 1800);
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  let timer, i = 0;
+  const stop = () => clearInterval(timer);
+  const sync = () => {
+    stop();
+    if (document.hidden || media.matches) return;
+    timer = setInterval(() => {
+      if (!track.isConnected) { stop(); return; }
+      i = (i + 1) % track.children.length;
+      track.style.transform = 'translateY(' + (-36 * i) + 'px)';
+    }, 1800);
+  };
+  media.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pagehide', stop);
+  window.addEventListener('pageshow', sync);
+  sync();
 })();
 </script>`,
 
@@ -150,15 +163,21 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 
   'reveal-curtain-block': (p) => `<!-- Tailwind CSS: Curtain Reveal -->
 <div class="relative inline-block overflow-hidden rounded-xl bg-white px-5 py-3 shadow-xs">
-  <span class="relative z-10 text-xl font-extrabold text-zinc-900">幕が上がって文字が現れる</span>
-  <span aria-hidden="true" class="absolute inset-0 z-20 origin-right bg-zinc-900 ${twTransition(p, 'transition-transform')} scale-x-0"></span>
-</div>`,
+  <span class="tw-curtain-text relative z-10 text-xl font-extrabold text-zinc-900">幕が上がって文字が現れる</span>
+  <span aria-hidden="true" class="tw-curtain absolute inset-0 z-20 origin-right bg-zinc-900 ${twTransition(p, 'transition-transform')} scale-x-0"></span>
+</div>
+<style>
+.tw-curtain { animation: twCurtain ${p.duration}s ${EASING_OPTIONS[p.easing].css} both; }
+.tw-curtain-text { animation: twReveal ${p.duration}s linear both; }
+@keyframes twCurtain { 0% { transform-origin:left; scale:0 1 } 50% { transform-origin:left; scale:1 1 } 51% { transform-origin:right; scale:1 1 } 100% { transform-origin:right; scale:0 1 } }
+@keyframes twReveal { 0%,49% {opacity:0} 50%,100% {opacity:1} }
+</style>`,
 
   'reveal-stagger-grid': (p) => `<!-- Tailwind CSS + Safe JS: Stagger Grid -->
 <div id="twStaggerGrid" data-open="false" class="group grid grid-cols-3 gap-3">
-  <div class="rounded-xl border border-zinc-200 bg-white p-4 ${twTransition(p)} delay-[0ms] translate-y-[${p.distance}px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">01</div>
-  <div class="rounded-xl border border-zinc-200 bg-white p-4 ${twTransition(p)} delay-[80ms] translate-y-[${p.distance}px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">02</div>
-  <div class="rounded-xl border border-zinc-200 bg-white p-4 ${twTransition(p)} delay-[160ms] translate-y-[${p.distance}px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">03</div>
+  <div class="rounded-xl border border-zinc-200 bg-white p-4 ${twTransition(p)} delay-[0ms] translate-y-[22px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">01</div>
+  <div class="rounded-xl border border-zinc-200 bg-white p-4 ${twTransition(p)} delay-[${p.distance * 1}ms] translate-y-[22px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">02</div>
+  <div class="rounded-xl border border-zinc-200 bg-white p-4 ${twTransition(p)} delay-[${p.distance * 2}ms] translate-y-[22px] opacity-0 group-data-[open=true]:translate-y-0 group-data-[open=true]:opacity-100">03</div>
 </div>
 <script>
 (() => {
@@ -181,19 +200,29 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 </script>`,
 
   'reveal-frame-zoom': (p) => `<!-- Tailwind CSS: Image Inside Fixed Frame Zoom -->
-<article class="group h-40 w-64 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100">
-  <div class="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-50 to-zinc-100 text-sm font-bold text-zinc-700 ${twTransition(p, 'transition-transform')} group-hover:scale-[${(1 + p.distance / 100).toFixed(2)}]">
+<article tabindex="0" class="group h-40 w-64 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100">
+  <div class="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-50 to-zinc-100 text-sm font-bold text-zinc-700 ${twTransition(p, 'transition-transform')} group-focus:scale-[${(1 + p.distance / 100).toFixed(2)}] group-hover:scale-[${(1 + p.distance / 100).toFixed(2)}]">
     カードビジュアル
   </div>
 </article>`,
 
   'reveal-caption-overlay': (p) => `<!-- Tailwind CSS: Slide-up Caption Overlay -->
 <article class="group relative h-40 w-64 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100">
-  <div class="p-4 text-xs font-semibold text-zinc-600">作品ビジュアル</div>
-  <div class="absolute inset-x-0 bottom-0 bg-zinc-950/85 p-3 text-xs font-semibold text-white translate-y-full group-hover:translate-y-0 ${twTransition(p, 'transition-transform')}">
+  <button type="button" aria-expanded="false" id="captionTrigger" class="p-4 text-xs font-semibold text-zinc-600">作品ビジュアル</button>
+  <div id="captionPanel" class="absolute inset-x-0 bottom-0 bg-zinc-950/85 p-3 text-xs font-semibold text-white translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 data-[open=true]:translate-y-0 ${twTransition(p, 'transition-transform')}">
     事例タイトル・解説テキスト
   </div>
-</article>`,
+</article>
+<script>
+(() => {
+  const trigger = document.getElementById('captionTrigger');
+  trigger.addEventListener('click', () => {
+    const on = trigger.getAttribute('aria-expanded') !== 'true';
+    trigger.setAttribute('aria-expanded', String(on));
+    document.getElementById('captionPanel').dataset.open = String(on);
+  });
+})();
+</script>`,
 
   'reveal-blur-focus': (p) => `<!-- Tailwind CSS + Safe JS: Blur to Sharp Focus -->
 <div id="twBlurCard" data-open="false" class="rounded-xl border border-zinc-200 bg-white p-5 ${twTransition(p)} blur-[${Math.min(16, Math.max(4, p.distance))}px] opacity-30 scale-[1.03] data-[open=true]:blur-none data-[open=true]:opacity-100 data-[open=true]:scale-100">
@@ -209,13 +238,14 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   'reveal-staggered-offset': () => `<!-- Tailwind CSS: Static Staggered 2-Col Offset -->
 <div class="grid grid-cols-1 gap-4 pb-6 md:grid-cols-2">
   <div class="rounded-xl border border-zinc-200 bg-white p-4">01 左列カード</div>
-  <div class="rounded-xl border border-zinc-200 bg-white p-4 md:translate-y-4">02 右列（段差あり）</div>
+  <div class="rounded-xl border border-zinc-200 bg-white p-4 md:translate-y-[24px]">02 右列（段差あり）</div>
 </div>`,
 
   // === 02. Navigation (7) ===
   'nav-slide-drawer': (p) => `<!-- Tailwind CSS + Safe JS: Slide Drawer -->
-<button id="twDrawerOpen" type="button" aria-expanded="false" class="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold">メニュー</button>
-<aside id="twDrawerPanel" class="fixed inset-y-0 right-0 z-50 w-[min(320px,${p.distance}vw)] translate-x-full bg-white p-5 shadow-xl ${twTransition(p, 'transition-transform')} data-[open=true]:translate-x-0" data-open="false" aria-hidden="true">
+<button id="twDrawerOpen" type="button" aria-expanded="false" class="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold" aria-label="メニュー">☰</button>
+<button id="drawerShade" type="button" aria-label="メニューを閉じる" hidden class="fixed inset-0 z-40 bg-black/30"></button>
+<aside inert id="twDrawerPanel" class="fixed inset-y-0 right-0 z-50 w-[min(320px,${p.distance}vw)] translate-x-full bg-white p-5 shadow-xl ${twTransition(p, 'transition-transform')} data-[open=true]:translate-x-0" data-open="false" aria-hidden="true">
   <button id="twDrawerClose" type="button" class="text-xs font-bold text-zinc-500">✕ 閉じる</button>
   <nav class="mt-4 flex flex-col gap-2 text-sm font-medium text-zinc-800">
     <a href="#top" class="rounded-lg px-2 py-1.5 hover:bg-zinc-100">ホーム</a>
@@ -230,17 +260,23 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   if (!openBtn || !closeBtn || !panel) return;
   const setOpen = (on) => {
     panel.dataset.open = String(on);
+    panel.inert = !on;
+    document.getElementById('drawerShade').hidden = !on;
+    openBtn.textContent = on ? '×' : '☰';
+    if (!on) openBtn.focus();
     panel.setAttribute('aria-hidden', String(!on));
     openBtn.setAttribute('aria-expanded', String(on));
   };
   openBtn.addEventListener('click', () => setOpen(true));
+  document.getElementById('drawerShade').addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.inert) setOpen(false); });
   closeBtn.addEventListener('click', () => setOpen(false));
 })();
 </script>`,
 
   'nav-fullscreen-curtain': (p) => `<!-- Tailwind CSS + Safe JS: Radial Fullscreen Clip Menu -->
 <button id="twCurtainBtn" type="button" aria-expanded="false" class="rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white">メニュー展開</button>
-<nav id="twCurtain" data-open="false" class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-zinc-950 text-2xl font-bold text-white ${twTransition(p)} [clip-path:circle(0%_at_92%_8%)] data-[open=true]:[clip-path:circle(150%_at_92%_8%)]">
+<nav id="twCurtain" inert data-open="false" class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-zinc-950 text-2xl font-bold text-white ${twTransition(p)} [clip-path:circle(0%_at_92%_8%)] data-[open=true]:[clip-path:circle(150%_at_92%_8%)]">
   <button id="twCurtainClose" type="button" class="text-sm font-normal text-zinc-400 hover:text-white">✕ 閉じる</button>
   <a href="#about" class="hover:text-blue-400">私たちについて</a>
   <a href="#services" class="hover:text-blue-400">サービス</a>
@@ -252,7 +288,7 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   const closeBtn = document.getElementById('twCurtainClose');
   const nav = document.getElementById('twCurtain');
   if (!btn || !closeBtn || !nav) return;
-  const setOpen = (on) => { nav.dataset.open = String(on); btn.setAttribute('aria-expanded', String(on)); };
+  const setOpen = (on) => { nav.dataset.open = String(on); nav.inert = !on; if (!on) btn.focus(); btn.setAttribute('aria-expanded', String(on)); };
   btn.addEventListener('click', () => setOpen(true));
   closeBtn.addEventListener('click', () => setOpen(false));
 })();
@@ -260,7 +296,7 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 
   'nav-top-accordion': (p) => `<!-- Tailwind CSS + Safe JS: CSS Grid Row Top Accordion -->
 <button id="twTopAccBtn" type="button" aria-expanded="false" class="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-bold text-zinc-800">メニュー ▾</button>
-<div id="twTopAccWrap" class="grid grid-rows-[0fr] ${twTransition(p)} data-[open=true]:grid-rows-[1fr]" data-open="false">
+<div id="twTopAccWrap" inert class="grid grid-rows-[0fr] ${twTransition(p)} data-[open=true]:grid-rows-[1fr]" data-open="false">
   <nav class="min-h-0 overflow-hidden border-b border-zinc-200 bg-white px-4">
     <div class="flex flex-col gap-2 py-3 text-sm font-medium text-zinc-700">
       <a href="#f">機能一覧</a>
@@ -275,6 +311,7 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   if (!btn || !wrap) return;
   btn.addEventListener('click', () => {
     const next = wrap.dataset.open !== 'true';
+    wrap.inert = !next;
     wrap.dataset.open = String(next);
     btn.setAttribute('aria-expanded', String(next));
   });
@@ -283,7 +320,8 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 
   'nav-bottom-sheet': (p) => `<!-- Tailwind CSS + Safe JS: Thumb Bottom Sheet -->
 <button id="twSheetOpen" type="button" class="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-bold">アクションを開く</button>
-<div id="twSheet" data-open="false" class="fixed inset-x-0 bottom-0 z-50 rounded-t-2xl border-t border-zinc-200 bg-white p-4 shadow-2xl ${twTransition(p, 'transition-transform')} translate-y-full data-[open=true]:translate-y-0">
+<button type="button" hidden id="sheetShade" class="fixed inset-0 z-40 bg-black/30" aria-label="閉じる"></button>
+<div inert id="twSheet" data-open="false" class="fixed inset-x-0 bottom-0 z-50 max-h-[80vh] overflow-auto rounded-t-2xl border-t border-zinc-200 bg-white p-4 shadow-2xl ${twTransition(p, 'transition-transform')} translate-y-full data-[open=true]:translate-y-0">
   <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300"></div>
   <div class="space-y-2 text-sm font-semibold text-zinc-800">
     <button type="button" class="w-full rounded-xl bg-zinc-100 py-2.5">リンクをコピー</button>
@@ -296,12 +334,14 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   const close = document.getElementById('twSheetClose');
   const sheet = document.getElementById('twSheet');
   if (!open || !close || !sheet) return;
-  open.addEventListener('click', () => { sheet.dataset.open = 'true'; });
-  close.addEventListener('click', () => { sheet.dataset.open = 'false'; });
+  open.addEventListener('click', () => { sheet.dataset.open = 'true'; sheet.inert = false; document.getElementById('sheetShade').hidden = false; });
+  document.getElementById('sheetShade').addEventListener('click', () => close.click());
+  close.addEventListener('click', () => { sheet.dataset.open = 'false'; sheet.inert = true; document.getElementById('sheetShade').hidden = true; open.focus(); });
 })();
 </script>`,
 
   'nav-icon-morph-variants': (p) => `<!-- Tailwind CSS + Safe JS: + to × Icon Morph -->
+<!-- 3種類のうち「＋から×」の作例 -->
 <button id="twMorphBtn" type="button" aria-expanded="false" aria-label="メニューを開く" class="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-200 bg-white ${twTransition(p, 'transition-transform')}">
   <span class="h-0.5 w-4 rounded-full bg-zinc-900"></span>
   <span class="absolute h-4 w-0.5 rounded-full bg-zinc-900"></span>
@@ -318,14 +358,28 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 </script>`,
 
   'nav-stagger-drawer': (p) => `<!-- Tailwind CSS: Staggered Links Inside Drawer -->
-<nav class="group flex w-60 flex-col gap-1 rounded-xl border border-zinc-200 bg-white p-3" data-open="true">
+<button id="drawerTrigger" type="button" aria-expanded="false" aria-controls="staggerDrawer">メニュー</button>
+<nav inert id="staggerDrawer" class="group flex w-60 flex-col gap-1 rounded-xl border border-zinc-200 bg-white p-3" data-open="false">
   <a href="#a" class="rounded-lg px-3 py-2 text-sm font-semibold text-zinc-800 ${twTransition(p)} delay-[80ms] group-data-[open=true]:translate-x-0 group-data-[open=true]:opacity-100 -translate-x-3 opacity-0">ホーム</a>
   <a href="#b" class="rounded-lg px-3 py-2 text-sm font-semibold text-zinc-800 ${twTransition(p)} delay-[140ms] group-data-[open=true]:translate-x-0 group-data-[open=true]:opacity-100 -translate-x-3 opacity-0">機能</a>
   <a href="#c" class="rounded-lg px-3 py-2 text-sm font-semibold text-zinc-800 ${twTransition(p)} delay-[200ms] group-data-[open=true]:translate-x-0 group-data-[open=true]:opacity-100 -translate-x-3 opacity-0">料金</a>
-</nav>`,
+</nav>
+<script>
+(() => {
+  const button = document.getElementById('drawerTrigger');
+  const panel = document.getElementById('staggerDrawer');
+  button.addEventListener('click', () => {
+    const open = panel.inert;
+    panel.inert = !open;
+    button.setAttribute('aria-expanded', String(open));
+    panel.classList.toggle('is-open', open);
+    panel.dataset.open = String(open);
+  });
+})();
+</script>`,
 
   'nav-app-tab-bar': (p) => `<!-- Tailwind CSS + Safe JS: App Bottom Tab Bar -->
-<nav id="twAppTabBar" class="grid grid-cols-4 border-t border-zinc-200 bg-white/95 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]" aria-label="主要タブ">
+<nav id="twAppTabBar" class="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-zinc-200 bg-white/95 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))]" aria-label="主要タブ">
   <button type="button" data-active="true" class="group flex flex-col items-center py-1 text-[11px] font-semibold text-zinc-500 data-[active=true]:font-bold data-[active=true]:text-blue-700" aria-current="page">
     <span class="rounded-full px-3 py-1 ${twTransition(p)} group-data-[active=true]:bg-blue-50">ホーム</span>
   </button>
@@ -353,8 +407,8 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   // === 03. Tabs & Accordions (6) ===
   'tabs-sliding-underline': (p) => `<!-- Tailwind CSS + Safe JS: Sliding Underline Tabs -->
 <div id="twUnderTabs" class="relative inline-flex border-b border-zinc-200" role="tablist">
-  <button type="button" data-i="0" class="w-16 py-2 text-xs font-bold text-blue-600" role="tab" aria-selected="true">概要</button>
-  <button type="button" data-i="1" class="w-16 py-2 text-xs font-semibold text-zinc-500" role="tab" aria-selected="false">仕様</button>
+  <button type="button" data-i="0" class="px-4 py-2 text-xs font-bold text-blue-600" role="tab" aria-selected="true">概要</button>
+  <button type="button" data-i="1" class="px-4 py-2 text-xs font-semibold text-zinc-500" role="tab" aria-selected="false">仕様</button>
   <span id="twUnderBar" aria-hidden="true" class="absolute bottom-0 left-0 h-0.5 w-16 bg-blue-600 ${twTransition(p, 'transition-transform')}"></span>
 </div>
 <script>
@@ -363,12 +417,18 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   const bar = document.getElementById('twUnderBar');
   if (!wrap || !bar) return;
   const tabs = wrap.querySelectorAll('[role="tab"]');
-  tabs.forEach((btn, idx) => btn.addEventListener('click', () => {
-    bar.style.transform = \`translateX(\${idx * 100}%)\`;
+  const position = (btn) => {
+    bar.style.width = btn.offsetWidth + 'px';
+    bar.style.transform = 'translateX(' + btn.offsetLeft + 'px)';
+  };
+  const resize = new ResizeObserver(() => position(wrap.querySelector('[aria-selected="true"]')));
+  tabs.forEach(tab => resize.observe(tab));
+  tabs.forEach((btn) => btn.addEventListener('click', () => {
+    position(btn);
     tabs.forEach((t) => {
       const on = t === btn;
       t.setAttribute('aria-selected', String(on));
-      t.className = on ? 'w-16 py-2 text-xs font-bold text-blue-600' : 'w-16 py-2 text-xs font-semibold text-zinc-500';
+      t.className = on ? 'px-4 py-2 text-xs font-bold text-blue-600' : 'px-4 py-2 text-xs font-semibold text-zinc-500';
     });
   }));
 })();
@@ -424,7 +484,7 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
     <span id="twAccPlus" class="${twTransition(p, 'transition-transform')}">+</span>
   </button>
   <div id="twAccBody" data-open="false" class="grid grid-rows-[0fr] opacity-0 data-[open=true]:grid-rows-[1fr] data-[open=true]:opacity-100 ${twTransition(p)}">
-    <p class="min-h-0 overflow-hidden pt-2 text-xs text-zinc-600">はい、MIT準拠で個人・商用問わず自由にお使いいただけます。</p>
+    <p class="min-h-0 overflow-hidden pt-2 text-xs text-zinc-600">図鑑のコピー用コードは商用利用できます。<a href="https://katakatalab.com/motion-atlas/#snippet-license">対象範囲と再配布時の条件</a>をご確認ください。</p>
   </div>
 </div>
 <script>
@@ -487,6 +547,18 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   const panel = document.getElementById('twVertPanel');
   if (!root || !panel) return;
   const tabs = root.querySelectorAll('[role="tab"]');
+  tabs.forEach((tab, i) => {
+    tab.tabIndex = i === 0 ? 0 : -1;
+    tab.addEventListener('click', () => tabs.forEach(t => { t.tabIndex = t === tab ? 0 : -1; }));
+    tab.addEventListener('keydown', e => {
+      const delta = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1}[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      const next = tabs[(i + delta + tabs.length) % tabs.length];
+      next.focus();
+      next.click();
+    });
+  });
   tabs.forEach((t) => t.addEventListener('click', () => {
     panel.textContent = t.dataset.msg || '';
     tabs.forEach((x) => {
@@ -511,19 +583,23 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   const btn = document.getElementById('twSearchToggle');
   const inp = document.getElementById('twSearchExpand');
   if (!btn || !inp) return;
+  inp.addEventListener('blur', e => { if (!inp.value && e.relatedTarget !== btn) { inp.dataset.open = 'false'; btn.setAttribute('aria-expanded','false'); } });
   btn.addEventListener('click', () => {
     const on = inp.dataset.open !== 'true';
     inp.dataset.open = String(on);
+    btn.setAttribute('aria-expanded', String(on));
     if (on) inp.focus();
   });
 })();
 </script>`,
 
   'search-inline-bar': (p) => `<!-- Tailwind CSS: Always-visible Inline Search Bar -->
-<div class="flex max-w-sm items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/15 ${twTransition(p)}">
+<form role="search" method="get" class="flex max-w-sm items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/15 ${twTransition(p)}">
   <span class="text-xs text-zinc-400" aria-hidden="true">🔍</span>
-  <input type="search" placeholder="キーワードや #番号で検索..." class="w-full bg-transparent text-xs text-zinc-800 outline-none placeholder:text-zinc-400" />
-</div>`,
+  <input name="q" aria-label="検索語" type="search" placeholder="キーワードや #番号で検索..." class="w-full bg-transparent text-xs text-zinc-800 outline-none placeholder:text-zinc-400" />
+  <button type="reset">クリア</button>
+  <button type="submit">検索</button>
+</form>`,
 
   'search-backdrop-typography': (p) => `<!-- Tailwind CSS: Giant Watermark Search Header -->
 <div class="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-6">
@@ -538,7 +614,7 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
     <input type="search" placeholder="コマンドまたはパターン名を検索 (⌘K)" class="w-full text-xs text-zinc-800 outline-none" />
     <button id="twCmdClose" type="button" class="rounded border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 font-mono text-[10px] text-zinc-500">ESC</button>
   </div>
-  <div class="p-2 text-xs text-zinc-600">#001 下から出現・#014 コマンド検索</div>
+  <div class="p-2 text-xs text-zinc-600">#001 下から出現・#021 コマンド検索</div>
 </dialog>
 <script>
 (() => {
@@ -547,39 +623,19 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   const closeBtn = document.getElementById('twCmdClose');
   if (!modal || !openBtn || !closeBtn) return;
   openBtn.addEventListener('click', () => modal.showModal());
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!modal.open) modal.showModal(); }
+  });
   closeBtn.addEventListener('click', () => modal.close());
 })();
 </script>`,
 
   'search-autocomplete': (p) => `<!-- Tailwind CSS + Safe JS: Autocomplete Popover -->
 <div class="relative max-w-xs">
-  <input id="twAcIn" type="search" placeholder="キーワードや #番号..." class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 ${twTransition(p)}" />
+  <input id="twAcIn" role="combobox" aria-label="図鑑を検索" aria-autocomplete="list" aria-expanded="false" aria-controls="twAcList" type="search" placeholder="キーワードや #番号..." class="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-xs outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 ${twTransition(p)}" />
   <ul id="twAcList" class="mt-1.5 space-y-0.5 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg empty:hidden" role="listbox"></ul>
 </div>
-<script>
-(() => {
-  const input = document.getElementById('twAcIn');
-  const list = document.getElementById('twAcList');
-  if (!input || !list) return;
-  const items = ['#014 検索スポットライト', '#038 トグルスイッチ', '#084 長押し確定'];
-  const render = () => {
-    const q = input.value.replace(/[\\u0000-\\u001F\\u007F]/g, '').slice(0, 40).trim().toLowerCase();
-    list.replaceChildren();
-    items.filter((t) => !q || t.toLowerCase().includes(q)).forEach((text) => {
-      const li = document.createElement('li');
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'w-full rounded-lg px-2.5 py-1.5 text-left text-xs text-zinc-700 hover:bg-blue-50 hover:text-blue-700 ${twTransition(p)}';
-      btn.textContent = text;
-      btn.addEventListener('click', () => { input.value = text; render(); });
-      li.appendChild(btn);
-      list.appendChild(li);
-    });
-  };
-  input.addEventListener('input', render);
-  render();
-})();
-</script>`,
+${autocompleteScript('twAcIn', 'twAcList')}`,
 
   'search-popular-chips': (p) => `<!-- Tailwind CSS + Safe JS: Popular Search Chips -->
 <div class="max-w-xs space-y-2">
@@ -610,11 +666,12 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 </script>`,
 
   'text-circular-badge': (p) => `<!-- Tailwind CSS: Rotating Circular SVG Badge -->
-<svg viewBox="0 0 120 120" class="h-28 w-28 animate-[spin_${Math.max(2, Math.round(p.duration * 6))}s_linear_infinite]">
+<div class="relative inline-grid place-items-center"><span aria-hidden="true" class="absolute">✦</span>
+<svg aria-hidden="true" viewBox="0 0 120 120" class="h-28 w-28 animate-[spin_${p.duration}s_linear_infinite]">
   <defs><path id="twRing" d="M 60,60 m -42,0 a 42,42 0 1,1 84,0 a 42,42 0 1,1 -84,0" /></defs>
   <text class="fill-zinc-900 text-[10.5px] font-bold tracking-[0.22em]">
     <textPath href="#twRing">KATAKATALAB • MOTION ATLAS •</textPath>
   </text>
 </svg>
-<!-- ease preset: ${EASING_OPTIONS[p.easing].label} -->`
+</div>`
 };

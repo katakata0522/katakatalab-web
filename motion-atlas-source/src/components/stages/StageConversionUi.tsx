@@ -248,10 +248,10 @@ export const StageConversionUi: React.FC<StageRendererProps> = ({
             ) : isSuccess ? (
               <>
                 <Check className="h-4 w-4 stroke-[2.6]" />
-                <span>保存・送信が完了しました</span>
+                <span>送信デモ完了（送信なし）</span>
               </>
             ) : (
-              <span>申し込む（送信ボタン）</span>
+              <span>申し込む（送信デモ）</span>
             )}
           </button>
 

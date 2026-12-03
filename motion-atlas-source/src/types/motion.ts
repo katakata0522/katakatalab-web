@@ -52,6 +52,7 @@ export interface MotionPattern {
   mechanismTag: string;
   xRayCaption: string;
   interactiveHint?: string;
+  durationLabel?: string;
   defaultDuration: number;
   durationRange: {
     min: number;

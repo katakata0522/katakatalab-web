@@ -1,3 +1,4 @@
+import { billingExample, commandExample, flipExample, holdExample } from '../../data/searchExamples';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -12,7 +13,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import type { StageRendererProps } from './StageTextAndReveal';
-import { EASING_OPTIONS } from '../../utils/motionHelpers';
+import { copyTextToClipboard, EASING_OPTIONS } from '../../utils/motionHelpers';
 import { sanitizePlainText } from '../../utils/security';
 
 const SLOT_WORDS = ['伝わる', '心地よい', '迷わない', '動き出す'] as const;
@@ -26,9 +27,9 @@ const FILTER_CHIP_ITEMS = [
 
 const FILTER_CARDS = [
   { title: 'スライド出現', cat: 'text', serial: '#001' },
-  { title: 'ドロワー開閉', cat: 'nav', serial: '#011' },
+  { title: 'ドロワー開閉', cat: 'nav', serial: '#010' },
   { title: 'バリデーション揺れ', cat: 'forms', serial: '#089' },
-  { title: '一文字ずつの余韻', cat: 'text', serial: '#064' }
+  { title: '文字間隔が詰まる見出し', cat: 'text', serial: '#064' }
 ] as const;
 
 const SETTINGS_TABS = [
@@ -38,14 +39,14 @@ const SETTINGS_TABS = [
 ] as const;
 
 const AUTOCOMPLETE_DICT = [
-  { serial: '#014', label: '検索スポットライト（モーダル）', tag: '検索' },
-  { serial: '#038', label: 'トグルスイッチ切り替え', tag: 'ボタン' },
+  { serial: commandExample.query, label: '検索モーダル', tag: '検索' },
+  { serial: flipExample.query, label: 'カード裏返し', tag: 'ボタン' },
   { serial: '#064', label: '字間が詰まるシネマ登場', tag: '文字' },
-  { serial: '#084', label: '長押しで確定する破壊操作防止', tag: 'ボタン' },
+  { serial: holdExample.query, label: '長押しで確定', tag: 'ボタン' },
   { serial: '#095', label: 'ページトップへ戻る静的ボタン', tag: '案内' }
 ] as const;
 
-const POPULAR_CHIPS = ['#001 下から出現', '#014 検索モーダル', '#046 料金トグル', '#084 長押し確定'] as const;
+const POPULAR_CHIPS = ['#001 下から出現', commandExample.label, billingExample.label, holdExample.label] as const;
 
 export const StageTextNavExtended: React.FC<StageRendererProps> = ({
   patternId,
@@ -99,6 +100,7 @@ export const StageTextNavExtended: React.FC<StageRendererProps> = ({
   const [btn3dCount, setBtn3dCount] = useState(0);
   const [shimmerSweep, setShimmerSweep] = useState(false);
   const [arrowActive, setArrowActive] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
   const blurTimerRef = useRef<number | null>(null);
@@ -247,7 +249,7 @@ export const StageTextNavExtended: React.FC<StageRendererProps> = ({
       timers.push(window.setTimeout(() => setAcQuery('#0'), 60 + Math.round(220 * slowFactor)));
       timers.push(window.setTimeout(() => setAcQuery('#01'), 60 + Math.round(440 * slowFactor)));
     } else if (patternId === 'search-popular-chips') {
-      timers.push(window.setTimeout(() => setChipQuery('#014 検索モーダル'), 140));
+      timers.push(window.setTimeout(() => setChipQuery(commandExample.label), 140));
     } else if (patternId === 'micro-button-3d') {
       timers.push(
         window.setTimeout(() => {
@@ -270,7 +272,7 @@ export const StageTextNavExtended: React.FC<StageRendererProps> = ({
       );
       timers.push(window.setTimeout(() => setCopied(false), 40 + Math.round(1400 * slowFactor)));
     } else if (patternId === 'micro-button-hold') {
-      startHoldProgressLoop(Math.max(700, durMs));
+      startHoldProgressLoop(durMs);
     } else if (patternId === 'micro-heart-pop') {
       timers.push(
         window.setTimeout(() => {
@@ -291,7 +293,7 @@ export const StageTextNavExtended: React.FC<StageRendererProps> = ({
       setHoldPct(0);
       return;
     }
-    startHoldProgressLoop(Math.max(600, Math.round(effectiveDuration * 1000)));
+    startHoldProgressLoop(Math.round(effectiveDuration * 1000));
   };
 
   const cancelManualHold = () => {
@@ -304,7 +306,10 @@ export const StageTextNavExtended: React.FC<StageRendererProps> = ({
     }
   };
 
-  const triggerManualCopy = () => {
+  const triggerManualCopy = async () => {
+    const ok = await copyTextToClipboard('<p>動きの仕組み図鑑</p>');
+    setCopyFailed(!ok);
+    if (!ok) { setCopied(false); return; }
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     setCopied(true);
     copyTimerRef.current = window.setTimeout(() => setCopied(false), 1600);
@@ -445,7 +450,7 @@ export const StageTextNavExtended: React.FC<StageRendererProps> = ({
       );
 
     case 'text-circular-badge': {
-      const spinSec = Math.max(4, Math.round(effectiveDuration * 8 * slowFactor));
+      const spinSec = effectiveDuration;
       return (
         <div className="group flex flex-col items-center justify-center gap-2">
           <div className="relative h-28 w-28 flex items-center justify-center">
@@ -1276,10 +1281,10 @@ export const StageTextNavExtended: React.FC<StageRendererProps> = ({
             } ${showXRay ? 'ring-2 ring-orange-400 ring-offset-2' : ''}`}
           >
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            {copied ? 'コピー完了！' : 'コードをコピー'}
+            {copied ? 'コピー完了！' : copyFailed ? 'コピーできませんでした。再試行' : 'コードをコピー'}
           </button>
           <span className="text-[11px] text-zinc-500">
-            クリック後 1.6 秒で元の表示へ戻ります
+            押すとサンプルのHTMLをコピーします。自動再生では表示の変化だけを試せます。
           </span>
           {showXRay && (
             <span className="rounded bg-orange-50 px-2 py-0.5 text-[10px] font-mono text-orange-700">
@@ -1294,7 +1299,14 @@ export const StageTextNavExtended: React.FC<StageRendererProps> = ({
         <div className="flex flex-col items-center gap-2.5 px-4">
           <button
             type="button"
-            onPointerDown={startManualHold}
+            onPointerDown={(event) => { if (event.button === 0) startManualHold(); }}
+            onBlur={cancelManualHold}
+            onKeyDown={(event) => {
+              if (event.key !== ' ' && event.key !== 'Enter') return;
+              event.preventDefault();
+              if (!event.repeat) startManualHold();
+            }}
+            onKeyUp={(event) => { if (event.key === ' ' || event.key === 'Enter') cancelManualHold(); }}
             onPointerUp={cancelManualHold}
             onPointerLeave={cancelManualHold}
             onPointerCancel={cancelManualHold}

@@ -1,3 +1,5 @@
+import { autocompleteScript } from './searchExamples';
+import { copyFeedbackScript, holdScript } from './feedbackScripts';
 import type { MotionPattern } from '../types/motion';
 import { EASING_OPTIONS, buildStructuredPrompt } from '../utils/motionHelpers';
 
@@ -145,7 +147,18 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
   background-clip: text;
   transition: background-position ${params.duration.toFixed(2)}s ease;
 }
-</style>`
+</style>
+<script>
+(() => {
+  const text = document.querySelector('.fill-text');
+  const update = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const progress = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+    text.style.backgroundPosition = (100 - progress * 100) + '% 0';
+  };
+  addEventListener('scroll', update, {passive:true}); addEventListener('resize', update); update();
+})();
+</script>`
   },
   {
     id: 'text-word-slot',
@@ -210,12 +223,23 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
 <script>
 (() => {
   const track = document.getElementById('slotTrack');
-  if (!track) return;
-  let i = 0;
-  setInterval(() => {
-    i = (i + 1) % 3;
-    track.style.transform = 'translateY(' + (-i * 36) + 'px)';
-  }, 1800);
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  let timer, i = 0;
+  const stop = () => clearInterval(timer);
+  const sync = () => {
+    stop();
+    if (document.hidden || media.matches) return;
+    timer = setInterval(() => {
+      if (!track.isConnected) { stop(); return; }
+      i = (i + 1) % track.children.length;
+      track.style.transform = 'translateY(' + (-36 * i) + 'px)';
+    }, 1800);
+  };
+  media.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  window.addEventListener('pagehide', stop);
+  window.addEventListener('pageshow', sync);
+  sync();
 })();
 </script>`;
     }
@@ -227,8 +251,9 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
     subtitle: 'SVGの円パスに文字を沿わせて回転させ、ヒーローの右下やスクロール誘導に視線のアクセントを添えます',
     mechanismTag: 'SVG <textPath> + 360度連続回転',
     xRayCaption: '文字の下にある点線の円が SVG の <path> ガイドで、グループ全体を 0→360度 で回転させています',
-    defaultDuration: 1.5,
-    durationRange: { min: 0.6, max: 3.0, step: 0.1 },
+    durationLabel: '1周の時間',
+    defaultDuration: 12,
+    durationRange: { min: 4, max: 24, step: 1 },
     defaultEasing: 'smooth',
     hasEasingControl: false,
     steps: [
@@ -244,7 +269,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
       },
       {
         title: '③ CSS animation infinite linear で一定速度回転',
-        detail: '減速させず linear（等速）でゆっくり回すのが酔わない秘訣です。',
+        detail: 'linear を選ぶと、リングは1周の途中で加速も減速もしません。',
         codeHint: 'animation: spin 12s linear infinite'
       }
     ],
@@ -259,10 +284,12 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
           '中央アイコンは回転させず固定し、文字リングだけが落ち着いて回るようにする',
           '装飾用の回転テキストリングには aria-hidden="true" を付け、本文の読み上げを妨げないようにする'
         ],
+        timing: 'linear',
         params,
         targetNote
       }),
-    buildCode: (params) => `<div class="badge-wrap">
+    buildCode: (params) => `<div class="badge-wrap" style="position:relative;display:inline-grid;place-items:center">
+  <span aria-hidden="true" style="position:absolute">✦</span>
   <svg viewBox="0 0 120 120" class="spin-ring" aria-hidden="true">
     <defs><path id="cPath" d="M60,60 m-42,0 a42,42 0 1,1 84,0 a42,42 0 1,1 -84,0"/></defs>
     <text font-size="10" font-weight="700" letter-spacing="2">
@@ -272,7 +299,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
 </div>
 
 <style>
-.spin-ring { width: 112px; height: 112px; animation: spinRing ${(params.duration * 8).toFixed(1)}s linear infinite; }
+.spin-ring { width: 112px; height: 112px; animation: spinRing ${params.duration.toFixed(1)}s linear infinite; }
 @keyframes spinRing { to { transform: rotate(360deg); } }
 </style>`
   },
@@ -313,6 +340,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
         mechanism:
           '2層重ねの文字のうち上層塗りを clip-path: inset(0 100% 0 0) から inset(0 0% 0 0) へトランジションさせます。',
         requirements: [
+          'コピー例はホバーで塗りが広がる。画面に現れた時点で発火させる場合は、表示領域への進入を検知する',
           'aria-hidden="true" を複製層に付け、スクリーンリーダーが同じ文を2回読み上げないようにする',
           '下層の輪郭文字と上層の塗り文字は同一フォント・字間・行高を揃え、滲みやズレを防ぐ'
         ],
@@ -374,7 +402,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
         codeHint: '.card:hover .card-media { transform: scale(1.12) }'
       },
       {
-        title: '③ 拡大倍率は 1.05〜1.14 倍が上品',
+        title: '③ 枠の中で画像だけを拡大する',
         detail: 'やりすぎると画像が粗く見えるため、10%前後のズームと減速イージングが王道です。',
         codeHint: 'transition: transform 0.45s cubic-bezier(...)'
       }
@@ -388,7 +416,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
           `外枠に overflow: hidden をかけ、内側メディア要素だけを transform: scale(1.${String(params.distance).padStart(2, '0')}) にアニメーションさせます。`,
         requirements: [
           '角丸（border-radius）が Safari でも一瞬はがれないよう外枠に overflow: hidden + isolation: isolate を付与する',
-          'ズーム倍率は 1.05〜1.14 倍程度に抑え、画像がぼやけたり周辺レイアウトを押したりしないようにする'
+          '選択したズーム倍率を使い、画像がぼやけたり周辺レイアウトを押したりしないようにする'
         ],
         params,
         secondaryLabel: '拡大率',
@@ -398,7 +426,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
     buildCode: (params) => {
       const ease = EASING_OPTIONS[params.easing].css;
       const sc = (1 + params.distance / 100).toFixed(2);
-      return `<article class="photo-card">
+      return `<article class="photo-card" tabindex="0">
   <div class="photo-inner">カードビジュアル</div>
 </article>
 
@@ -408,7 +436,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
   width: 100%; height: 100%;
   transition: transform ${params.duration.toFixed(2)}s ${ease};
 }
-.photo-card:hover .photo-inner { transform: scale(${sc}); }
+.photo-card:hover .photo-inner, .photo-card:focus-visible .photo-inner { transform: scale(${sc}); }
 </style>`;
     }
   },
@@ -458,7 +486,8 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
     buildCode: (params) => {
       const ease = EASING_OPTIONS[params.easing].css;
       return `<div class="media-card">
-  <div class="media-cap">事例タイトル・概要</div>
+  <button id="showCaption" type="button" aria-expanded="false" aria-controls="mediaCaption">作品の説明</button>
+  <div id="mediaCaption" class="media-cap">事例タイトル・概要</div>
 </div>
 
 <style>
@@ -470,7 +499,15 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
   transition: transform ${params.duration.toFixed(2)}s ${ease};
 }
 .media-card:hover .media-cap { transform: translateY(0); }
-</style>`;
+#showCaption:focus-visible + .media-cap,
+#showCaption[aria-expanded="true"] + .media-cap { transform: translateY(0); }
+</style>
+<script>
+(() => {
+  const button = document.getElementById('showCaption');
+  button.addEventListener('click', () => button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true')));
+})();
+</script>`;
     }
   },
   {
@@ -518,6 +555,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
         mechanism:
           `filter: blur(${params.distance}px)・opacity: 0.3・scale(1.03) から blur(0px)・opacity: 1・scale(1) へ遷移させます。`,
         requirements: [
+          '画面端に置いても、拡大した部分がページ全体の横スクロールを生まないようにする',
           'モバイルの性能低下を防ぐため blur 上限は 12〜16px 以内かつ短時間で解除する',
           '完了状態では filter: blur(0px) へ戻し、文字の輪郭がぼやけたまま残らないようにする'
         ],
@@ -639,13 +677,15 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
         mechanism:
           'ボタン内の棒線要素に対し、is-open 状態で rotate / translate / scale を同時遷移させ、アイコン画像の差し替えなしに変形させます。',
         requirements: [
+          '図鑑では3種類を比較できます。コピー用コードは「＋から×」の例です。他の形を使うときは形を指定してください',
           'aria-expanded 属性とラベル文字列を開閉状態に合わせて更新する',
           '回転やモーフィング時にアイコン中心がブレないよう 36〜44px 四方のタップ領域を確保する'
         ],
         params,
         targetNote
       }),
-    buildCode: (params) => `<button class="plus-btn" type="button" aria-expanded="false" aria-label="メニューを開く">
+    buildCode: (params) => `<!-- 3種類のうち「＋から×」の作例 -->
+<button class="plus-btn" type="button" aria-expanded="false" aria-label="メニューを開く">
   <span class="bar h"></span><span class="bar v"></span>
 </button>
 
@@ -705,14 +745,15 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
           'パネルを translateX(0) へスライドすると同時に、各リンクに連番ベースの transition-delay（例: 80ms + idx*60ms）を設定します。',
         requirements: [
           'メニューを閉じる瞬間は transition-delay を 0ms に戻し、閉鎖がもたつかないようにする',
-          '最後の項目まで待ち時間が出すぎないよう、1項目あたりの遅延は 35〜50ms 程度に抑える'
+          '最後の項目まで待ち時間が出すぎないよう、隣り合う項目の開始時刻を60msずつずらす'
         ],
         params,
         targetNote
       }),
     buildCode: (params) => {
       const ease = EASING_OPTIONS[params.easing].css;
-      return `<nav class="drawer">
+      return `<button id="drawerTrigger" type="button" aria-expanded="false" aria-controls="staggerDrawer">メニュー</button>
+<nav inert id="staggerDrawer" class="drawer">
   <a style="--i:0" href="#a">ホーム</a>
   <a style="--i:1" href="#b">機能</a>
   <a style="--i:2" href="#c">料金</a>
@@ -723,7 +764,20 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
 .drawer.is-open { transform: translateX(0); }
 .drawer a { opacity: 0; transform: translateX(-12px); transition: opacity .25s, transform .25s; }
 .drawer.is-open a { opacity: 1; transform: translateX(0); transition-delay: calc(80ms + var(--i) * 60ms); }
-</style>`;
+</style>
+<script>
+(() => {
+  const button = document.getElementById('drawerTrigger');
+  const panel = document.getElementById('staggerDrawer');
+  button.addEventListener('click', () => {
+    const open = panel.inert;
+    panel.inert = !open;
+    button.setAttribute('aria-expanded', String(open));
+    panel.classList.toggle('is-open', open);
+    panel.dataset.open = String(open);
+  });
+})();
+</script>`;
     }
   },
   {
@@ -926,6 +980,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
         mechanism:
           'CSS Grid でデスクトップは 2 カラム（左メニュー＋右パネル）、モバイル幅では 1 カラムのフレックスタブ配列へ切り替えます。',
         requirements: [
+          '矢印キーで隣のタブにフォーカスを移し、選択したタブのパネルを表示する',
           'role="tablist" / role="tab" / role="tabpanel" と aria-selected でキーボード操作にも対応させる',
           '狭幅画面（768px 未満）では上部横スクロールタブへ切り替え、本文領域が圧迫されないようにする'
         ],
@@ -966,6 +1021,18 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
   const panel = document.getElementById('settingsPanel');
   if (!root || !panel) return;
   const tabs = root.querySelectorAll('[role="tab"]');
+  tabs.forEach((tab, i) => {
+    tab.tabIndex = i === 0 ? 0 : -1;
+    tab.addEventListener('click', () => tabs.forEach(t => { t.tabIndex = t === tab ? 0 : -1; }));
+    tab.addEventListener('keydown', e => {
+      const delta = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1}[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      const next = tabs[(i + delta + tabs.length) % tabs.length];
+      next.focus();
+      next.click();
+    });
+  });
   tabs.forEach((btn) => btn.addEventListener('click', () => {
     const idx = Number(btn.getAttribute('data-panel')) || 0;
     tabs.forEach((t) => {
@@ -1007,7 +1074,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
       },
       {
         title: '③ ↑↓キーと Enter でマウスなしでも選べる',
-        detail: 'activeIndex を管理しておくとPC作業者の検索体験が劇的に向上します。',
+        detail: '上下キーで選択位置を動かし、Enterでその候補を入力欄に入れます。',
         codeHint: 'ArrowDown / ArrowUp / Enter'
       }
     ],
@@ -1026,7 +1093,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
         targetNote
       }),
     buildCode: (params) => `<div class="ac-wrap">
-  <input id="acInput" class="ac-input" type="search" placeholder="キーワードや #番号..." autocomplete="off" />
+  <input id="acInput" role="combobox" aria-label="図鑑を検索" aria-autocomplete="list" aria-expanded="false" aria-controls="acList" class="ac-input" type="search" placeholder="キーワードや #番号..." autocomplete="off" />
   <ul id="acList" class="ac-list" role="listbox"></ul>
 </div>
 
@@ -1040,29 +1107,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
 .ac-list li button:hover { background: #eff6ff; color: #1d4ed8; }
 </style>
 
-<script>
-(() => {
-  const input = document.getElementById('acInput');
-  const list = document.getElementById('acList');
-  if (!input || !list) return;
-  const items = ['#014 検索スポットライト', '#038 トグルスイッチ', '#084 長押し確定'];
-  const render = () => {
-    const q = input.value.replace(/[\\u0000-\\u001F\\u007F]/g, '').slice(0, 40).trim();
-    list.replaceChildren();
-    items.filter((t) => !q || t.toLowerCase().includes(q.toLowerCase())).forEach((text) => {
-      const li = document.createElement('li');
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.textContent = text;
-      btn.addEventListener('click', () => { input.value = text; render(); });
-      li.appendChild(btn);
-      list.appendChild(li);
-    });
-  };
-  input.addEventListener('input', render);
-  render();
-})();
-</script>`
+${autocompleteScript('acInput', 'acList')}`
   },
   {
     id: 'search-popular-chips',
@@ -1101,6 +1146,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
         mechanism:
           '検索語句の状態（query）を共有し、チップのクリックで対象キーワードを直接入力 state へセットして検索を実行します。',
         requirements: [
+          'サンプルは入力欄にキーワードを入れるところまで。本番ではその値で検索を実行して結果を更新する',
           '1クリックで入力リセットできるクリアボタンを値あり時のみ表示する',
           '各人気キーワードチップに aria-pressed を連動させ、ボタン選択状態が入力欄と常に一致するようにする'
         ],
@@ -1366,37 +1412,23 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
         name: '自己完結型コピー完了フィードバックボタン',
         goal: 'コピーボタンを押したとき別画面やアラートを出さず、ボタン自身が「✓ コピー完了！」に変わって約1.6秒後に元へ戻るようにしたいです。',
         mechanism:
-          'クリックで copied 状態を true にし色・ラベルを切り替え、保持している setTimeout をリセット付きで 1.6 秒後に false へ戻します。',
+          'クリップボードへの書き込みに成功したら copied 状態を true にし色・ラベルを切り替え、保持している setTimeout をリセット付きで 1.6 秒後に false へ戻します。',
         requirements: [
+          '作例では <p>動きの仕組み図鑑</p> をコピーする。自分のサイトでは data-copy をコピーしたい文字列に置き換える',
           '連続クリック時や画面離脱時にタイマーが重ならないよう clearTimeout を徹底する',
-          'Clipboard API が非SSLや権限拒否で失敗した場合でも例外を出さず安全にフォールバックする'
+          'Clipboard API が非SSLや権限拒否で失敗した場合でも例外を出さず失敗と再試行の案内を表示する'
         ],
         params,
         targetNote
       }),
-    buildCode: (params) => `<button type="button" id="copySampleBtn" class="copy-btn">コードをコピー</button>
+    buildCode: (params) => `<button type="button" id="copySampleBtn" aria-live="polite" data-copy="&lt;p&gt;動きの仕組み図鑑&lt;/p&gt;" class="copy-btn">コードをコピー</button>
 
 <style>
 .copy-btn { padding: 8px 14px; border: 1px solid #d4d4d8; border-radius: 8px; background: #fff; color: #18181b; font-size: 12px; font-weight: 600; cursor: pointer; transition: all ${params.duration.toFixed(2)}s ease; }
 .copy-btn.is-copied { border-color: #16a34a; background: #f0fdf4; color: #15803d; }
 </style>
 
-<script>
-(() => {
-  const btn = document.getElementById('copySampleBtn');
-  if (!btn) return;
-  let timerId = 0;
-  btn.addEventListener('click', () => {
-    clearTimeout(timerId);
-    btn.classList.add('is-copied');
-    btn.textContent = '✓ コピー完了！';
-    timerId = setTimeout(() => {
-      btn.classList.remove('is-copied');
-      btn.textContent = 'コードをコピー';
-    }, 1600);
-  });
-})();
-</script>`
+${copyFeedbackScript('copySampleBtn', 'copy-btn is-copied')}`
   },
   {
     id: 'micro-button-hold',
@@ -1406,6 +1438,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
     mechanismTag: 'onPointerDown + requestAnimationFrame ゲージ充填',
     xRayCaption: '押している最中だけ毎フレーム進行 % を増やし、途中で指を離すと安全のため 0% へキャンセルしています',
     interactiveHint: '「再生」またはボタンを長押し（途中で離すと0%へ戻る確認も可能）してください',
+    durationLabel: '確定までの時間',
     defaultDuration: 0.9,
     durationRange: { min: 0.4, max: 2.0, step: 0.1 },
     defaultEasing: 'smooth',
@@ -1413,7 +1446,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
     steps: [
       {
         title: '① クリック（一瞬のタップ）では発動させない',
-        detail: '誤タップでデータを消す事故を UI の仕組みレベルでゼロにできます。',
+        detail: '短く触れただけでは確定しません。押し続けている間だけゲージが進みます。',
         codeHint: 'onPointerDown -> requestAnimationFrame'
       },
       {
@@ -1431,13 +1464,14 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
     buildPrompt: (params, targetNote) =>
       buildStructuredPrompt({
         name: '誤操作防止の長押し確定ボタン',
-        goal: '危険な削除や確定アクションにおいて、単発クリックではなく約 0.9 秒の長押しでゲージが満タンになった時だけ実行されるボタンを作りたいです。',
+        goal: '危険な削除や確定アクションにおいて、単発クリックではなく指定した時間の長押しでゲージが満タンになった時だけ実行されるボタンを作りたいです。',
         mechanism:
-          'pointerdown で requestAnimationFrame ループを開始して進捗ゲージの幅を伸ばし、pointerup/pointerleave で中断リセット、100%到達時に確定処理を呼びます。',
+          'pointerdown で requestAnimationFrame ループを開始して進捗ゲージの幅を伸ばし、指を離したとき、pointercancel、フォーカスが外れたときに中断、100%到達時に確定処理を呼びます。',
         requirements: [
           'スマホでの長押しテキスト選択メニューが出ないよう user-select: none を設定する',
           'キーボード利用者向けにも長押し相当や確認UIの代替操作を提供し、操作不能を防ぐ'
         ],
+        timing: 'linear',
         params,
         targetNote
       }),
@@ -1452,29 +1486,7 @@ export const TEXT_NAV_EXTENDED_PATTERNS: MotionPattern[] = [
 .hold-label { position: relative; z-index: 1; color: #be123c; font-weight: 700; }
 </style>
 
-<script>
-(() => {
-  const btn = document.getElementById('holdBtn');
-  const fill = document.getElementById('holdFill');
-  const label = document.getElementById('holdLabel');
-  if (!btn || !fill || !label) return;
-  let raf = 0;
-  const reset = () => { cancelAnimationFrame(raf); fill.style.width = '0%'; };
-  btn.addEventListener('pointerdown', () => {
-    const start = performance.now();
-    const ms = ${Math.round(params.duration * 1000)};
-    const step = (now) => {
-      const p = Math.min(100, ((now - start) / ms) * 100);
-      fill.style.width = p + '%';
-      if (p < 100) raf = requestAnimationFrame(step);
-      else label.textContent = '✓ 実行確定';
-    };
-    raf = requestAnimationFrame(step);
-  });
-  btn.addEventListener('pointerup', reset);
-  btn.addEventListener('pointerleave', reset);
-})();
-</script>`
+${holdScript('holdBtn', 'holdFill', 'holdLabel', params.duration)}`
   },
   {
     id: 'micro-heart-pop',

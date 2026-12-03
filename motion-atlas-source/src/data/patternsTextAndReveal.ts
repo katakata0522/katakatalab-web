@@ -49,7 +49,7 @@ export const TEXT_AND_REVEAL_PATTERNS: MotionPattern[] = [
         mechanism:
           `親要素に overflow: hidden を設定して切り抜き枠を作り、子要素のテキストを初期状態で translateY(${params.distance}px) と opacity: 0 に配置してから、translateY(0) と opacity: 1 へアニメーションさせます。`,
         requirements: [
-          'レイアウトのガタつきを防ぐため、margin ではなく GPU負荷の軽い transform と opacity のみで動かしてください',
+          'レイアウトのガタつきを防ぐため、レイアウトを組み直さずに位置と透明度を変えられる transform と opacity で動かしてください',
           '文字の下部（g や y などのディセンダ）が切れないよう親要素に少し余白（padding-bottom）を持たせてください'
         ],
         params,
@@ -215,6 +215,7 @@ export const TEXT_AND_REVEAL_PATTERNS: MotionPattern[] = [
         mechanism:
           `テキストを1文字ずつ inline-block の <span> に分割し、インデックス番号 --i に応じて animation-delay: calc(var(--i) * ${params.distance}ms) を設定して出現アニメーションさせます。`,
         requirements: [
+          `先頭の文字はすぐ、2番目は${params.distance}ms後、3番目は${params.distance * 2}ms後に開始する。時間差を変えても移動距離は一定にする`,
           '半角スペースが潰れないよう white-space: pre を使ってください',
           'スクリーンリーダーで1文字ずつ読み上げられないよう、親に aria-label を付けて各 span には aria-hidden="true" を付けてください'
         ],
@@ -642,6 +643,7 @@ export const TEXT_AND_REVEAL_PATTERNS: MotionPattern[] = [
         mechanism:
           `各カード要素に style="--i: 0, 1, 2..." を与え、animation-delay: calc(var(--i) * ${params.distance}ms) で時間差出現させます。`,
         requirements: [
+          `先頭のカードはすぐ、2番目は${params.distance}ms後、3番目は${params.distance * 2}ms後に開始する。時間差を変えても移動距離は一定にする`,
           'カード数が多い場合に最後のカードが遅くなりすぎないよう、最大遅延に上限（例: 6枚目以降はリセット）を設けてください',
           'レイアウトが崩れないよう transform と opacity のみ変化させてください'
         ],

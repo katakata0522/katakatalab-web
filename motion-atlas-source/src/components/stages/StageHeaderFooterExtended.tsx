@@ -394,7 +394,7 @@ export const StageHeaderFooterExtended: React.FC<StageRendererProps> = ({
             >
               <div>
                 <div className="text-xs font-extrabold">今すぐ無料で試してみませんか？</div>
-                <div className="text-[10px] text-blue-100">登録は1分・いつでも解約できます</div>
+                <div className="text-[10px] text-blue-100">登録前にプランの利用条件をご確認ください</div>
               </div>
               <span className="shrink-0 rounded-lg bg-white px-2.5 py-1 text-[10px] font-bold text-blue-700">
                 無料で始める
@@ -492,10 +492,10 @@ export const StageHeaderFooterExtended: React.FC<StageRendererProps> = ({
                   {newsSubscribed ? (
                     <>
                       <Check className="h-3 w-3 text-emerald-400" />
-                      <span>済み</span>
+                      <span>デモ完了（送信なし）</span>
                     </>
                   ) : (
-                    <span>登録</span>
+                    <span>登録デモ</span>
                   )}
                 </button>
               </form>

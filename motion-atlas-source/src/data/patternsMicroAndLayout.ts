@@ -52,7 +52,7 @@ export const MICRO_AND_LAYOUT_PATTERNS: MotionPattern[] = [
           `通常時は下にぼかしのない厚み影（box-shadow: 0 ${params.distance}px 0 濃い色）を付け、:active（押下中）に transform: translateY(${params.distance}px) と box-shadow: 0 0 0 を同時に指定します。`,
         requirements: [
           '周囲の要素が押したときにズレないよう height/margin ではなく transform と box-shadow で表現してください',
-          '押している感が即座に伝わるよう transition は短め（0.1〜0.18秒）にしてください'
+          '押している感が即座に伝わるよう transition は選択した所要時間に合わせてください'
         ],
         params,
         secondaryLabel: '押し込み深さ',
@@ -325,7 +325,7 @@ export const MICRO_AND_LAYOUT_PATTERNS: MotionPattern[] = [
 <script>
 (() => {
   const btn = document.getElementById("magBtn");
-  if (!btn) return;
+  if (!btn || matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches) return;
   const maxPull = ${params.distance};
   btn.addEventListener("mousemove", (e) => {
     const rect = btn.getBoundingClientRect();
@@ -381,6 +381,7 @@ export const MICRO_AND_LAYOUT_PATTERNS: MotionPattern[] = [
         mechanism:
           '親を display: grid; grid-template-columns: 1fr 1.3fr; align-items: start にし、左側要素に position: sticky; top: 32px を設定します（親に overflow: hidden を付けないのが注意点）。',
         requirements: [
+          '固定の基準になるスクロール領域を確認し、スマホでは見出しと本文を縦に並べる',
           'スマホ幅（768px未満）では1カラム縦積みに戻し、sticky を解除してください',
           'position: sticky が効かなくなるため祖先要素に overflow: hidden を使わないでください（必要なら overflow: clip）'
         ],
@@ -467,6 +468,7 @@ export const MICRO_AND_LAYOUT_PATTERNS: MotionPattern[] = [
         mechanism:
           'sticky ヘッダーに対して scroll イベントで scrollY > 24 を判定しコンパクト状態クラスを切り替え、同時に計算したスクロール進捗率（0〜1）を下端のバーの scaleX に反映します。',
         requirements: [
+          'ページに設置するときは本文全体、枠の中で試すときはその枠のスクロール量と高さから進捗を求める',
           'scroll イベントは requestAnimationFrame または passive: true で負荷を抑えてください',
           'ヘッダーの高さが縮むときに本文がガクッと跳ねないよう padding または transform で調整してください'
         ],
@@ -532,6 +534,7 @@ export const MICRO_AND_LAYOUT_PATTERNS: MotionPattern[] = [
     mechanismTag: 'CSS Grid span（2列・2行結合）',
     xRayCaption: '基本のマス目を敷き、目玉要素だけ「横2マス（col-span-2）」や「縦2行（row-span-2）」に広げています',
     interactiveHint: '「再生」で各ブロックが順に組まれる様子と、マス目構造を確認できます',
+    durationLabel: 'デモの再生時間',
     defaultDuration: 0.6,
     durationRange: { min: 0.25, max: 2.2, step: 0.05 },
     secondarySlider: {
@@ -572,6 +575,7 @@ export const MICRO_AND_LAYOUT_PATTERNS: MotionPattern[] = [
           'モバイル幅（640px未満）では自動的に1列縦並びにフォールバックさせてください',
           'すべてのカードで border-radius と枠線トーンを統一し、カードの入れ子（枠の中に枠）を避けてください'
         ],
+        timing: 'preview',
         params,
         secondaryLabel: 'カード間の余白',
         secondaryUnit: 'px',
@@ -692,6 +696,7 @@ export const MICRO_AND_LAYOUT_PATTERNS: MotionPattern[] = [
         mechanism:
           'グレー枠の上に ::after の斜め白グラデーション層を重ねて translateX(-100%→100%) をループさせ、完了時は role="status" のトーストを translateY(16px→0) & opacity(0→1) で出現させます。',
         requirements: [
+          'デモでは通知の表示例と明記する。本番では対象の処理が成功した時点で通知を表示する',
           '通知トーストはユーザーの操作をブロックしない位置（右下など）に配置し、約3秒で自動的に消えるようにしてください',
           'スクリーンリーダー向けに通知要素へ aria-live="polite" を設定してください'
         ],

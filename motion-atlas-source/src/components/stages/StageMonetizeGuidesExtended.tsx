@@ -348,7 +348,7 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
               type="button"
               className="w-full rounded-xl bg-blue-600 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-blue-700 transition-colors"
             >
-              14日間の無料トライアルを始める
+              プランの条件を確認する
             </button>
             <div
               className={`mt-2.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-zinc-600 rounded-md py-0.5 ${
@@ -357,11 +357,11 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
             >
               <span className="inline-flex items-center gap-1">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                いつでも1クリック解約
+                解約方法：［手続き先］
               </span>
               <span className="inline-flex items-center gap-1">
                 <CheckCircle2 className="h-3.5 w-3.5 text-blue-600" />
-                自動課金前にお知らせ
+                事前通知：［有無と時期］
               </span>
             </div>
             <div className="mt-2.5 border-t border-zinc-100 pt-2 text-left">
@@ -375,7 +375,7 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
               </button>
               {faqOpen && (
                 <p className="m-0 mt-1 text-[10px] leading-relaxed text-zinc-500">
-                  いいえ。期間内にワンクリックで解約すれば請求は一切発生しません。
+                  ［無料期間と、解約した場合の請求条件を記入］
                 </p>
               )}
             </div>
