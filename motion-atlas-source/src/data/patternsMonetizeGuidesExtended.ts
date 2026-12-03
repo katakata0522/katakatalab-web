@@ -1,3 +1,5 @@
+import { buildPagination } from './pagination';
+import { buildFileDropzone } from './fileDropzone';
 import type { MotionPattern } from '../types/motion';
 import { EASING_OPTIONS, buildStructuredPrompt } from '../utils/motionHelpers';
 
@@ -521,28 +523,28 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
     id: 'form-file-dropzone',
     category: 'forms',
     title: '点線ドロップ枠（ドラッグ接近で青くハイライト・添付解除）',
-    subtitle: '画像やPDFを枠の上へ持ってきた瞬間に点線と背景が青く反応し、「ここに落とせる」と手触りで伝えます',
+    subtitle: 'ファイルを枠に重ねると破線が青くなります。ドロップして名前とサイズを確かめ、×で取り消してみてください。',
     mechanismTag: 'dragover 点線反転 + 添付ファイルチップ表示',
     xRayCaption: 'dragover イベント時に青枠・微小拡大し、ドロップ後はファイル名をサニタイズした添付カードへ切り替えます',
-    interactiveHint: '「再生」や「テストファイルを選ぶ」または実際のファイルドラッグでも試せます',
+    interactiveHint: '「ファイルを選ぶ」かドロップで添付し、×で取り消せます。「再生」ではサンプルで試せます。',
     defaultDuration: 0.25,
     durationRange: { min: 0.1, max: 0.8, step: 0.05 },
     defaultEasing: 'snappy',
     hasEasingControl: false,
     steps: [
       {
-        title: '① ドロップ予定地の定石は「2px 破線枠」',
-        detail: '実線カードと一目で区別できるため、世界共通で「ファイルを置ける場所」と認識されます。',
+        title: '① 破線で囲み、ここに置けると伝える',
+        detail: '枠の中に「ファイルをドロップ」と書きます。ドラッグが難しいときは、同じ場所からファイルを選べます。',
         codeHint: 'border: 2px dashed #d4d4d8'
       },
       {
         title: '② dragover 中だけ青色＋背景色＋scale(1.01) で迎える',
-        detail: 'ファイルの吸い付き感を出すため e.preventDefault() を忘れずに書きます。',
+        detail: 'dragover で preventDefault() を呼ぶと、枠がドロップを受け付けます。青い枠と拡大は別の処理で、ファイルを置けることを知らせます。',
         codeHint: 'onDragOver={(e) => { e.preventDefault(); setOver(true); }}'
       },
       {
         title: '③ 添付ファイル名もサニタイズして安全表示＋×ボタンで削除可',
-        detail: 'ファイル名に制御文字が含まれる場合に備え、サニタイズし取り消しボタンを付けます。',
+        detail: '名前とサイズを表示します。削除したら選択も空に戻し、同じファイルをもう一度選べるようにします。',
         codeHint: 'sanitizePlainText(file.name, 40)'
       }
     ],
@@ -560,26 +562,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
         params,
         targetNote
       }),
-    buildCode: (params) => `<div id="dropZone" class="drop-zone">ここにファイルをドロップ</div>
-
-<style>
-.drop-zone { border: 2px dashed #d4d4d8; border-radius: 12px; padding: 24px; text-align: center; transition: all ${params.duration.toFixed(2)}s ease; }
-.drop-zone.is-over { border-color: #2563eb; background: #eff6ff; transform: scale(1.01); }
-</style>
-
-<script>
-(() => {
-  const z = document.getElementById('dropZone');
-  if (!z) return;
-  z.addEventListener('dragover', (e) => { e.preventDefault(); z.classList.add('is-over'); });
-  z.addEventListener('dragleave', () => z.classList.remove('is-over'));
-  z.addEventListener('drop', (e) => {
-    e.preventDefault(); z.classList.remove('is-over');
-    const file = e.dataTransfer && e.dataTransfer.files[0];
-    if (file) z.textContent = '添付済み：' + file.name;
-  });
-})();
-</script>`
+    buildCode: (params) => buildFileDropzone(params, 'html')
   },
 
   // =========================================================================
@@ -588,7 +571,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
   {
     id: 'guide-btt-minimal-arrow',
     category: 'guides',
-    title: '戻るボタン形態②：スクロール後半だけ浮く控えめ矢印アイコン',
+    title: '戻るボタン形態②：スクロールすると浮く小さな矢印',
     subtitle: '一番上では隠しておき、少し下へ読み進めた時だけ右下に丸い ↑ ボタンをすっと浮かび上がらせます',
     mechanismTag: 'scroll > 閾値 監視 + フェード＆微小スライド浮上',
     xRayCaption: 'ページ最上部では pointer-events: none で隠れ、52px 以上スクロールすると右下に浮かびます',
@@ -988,9 +971,9 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
     id: 'guide-pagination-vs-more',
     category: 'guides',
     title: 'ページ送り「1・2・3」vs「もっと見る追加」の使い分け（静的）',
-    subtitle: '戻りたい場所を覚えられる番号式と、気軽に見続けられる追加式をスイッチして役割の違いを体験できます',
+    subtitle: '昨日見た青いペンは3ページ目にありました。もう一度探すなら、ページ番号と「もっと見る」のどちらを選びますか？',
     mechanismTag: 'ページ分割番号 vs 追記スライス読み込み（静的配置）',
-    xRayCaption: '資料・図鑑・検索には「番号」、SNS・画像ギャラリーには「もっと見る」が向く違いを並べて試せます',
+    xRayCaption: 'ページ番号なら3ページ目に直接戻れます。「もっと見る」なら、それまでの項目を残したまま次の項目を読み足せます。',
     interactiveHint: '上の切り替えタブで「ページ番号」と「もっと見る」の両方の動きを試せます',
     hasPlayback: false,
     hasViewportToggle: true,
@@ -1030,37 +1013,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
         params,
         targetNote
       }),
-    buildCode: () => `<div class="paging-box">
-  <!-- パターンA：ページ番号式 -->
-  <nav aria-label="ページ送り" class="pager">
-    <button type="button" class="is-active" aria-current="page">1</button>
-    <button type="button">2</button>
-    <button type="button">3</button>
-  </nav>
-  <!-- パターンB：追記「もっと見る」式 -->
-  <button type="button" id="loadMoreBtn" class="more-btn">＋ 次の項目を読み込む（<span id="shownCnt">2</span>/6件）</button>
-</div>
-
-<style>
-.paging-box { display: grid; gap: 10px; max-width: 340px; }
-.pager { display: flex; gap: 6px; }
-.pager button { width: 28px; height: 28px; border-radius: 6px; border: 1px solid #e4e4e7; background: #fff; font-weight: 700; cursor: pointer; }
-.pager button.is-active { background: #2563eb; border-color: #2563eb; color: #fff; }
-.more-btn { border: 1px solid #d4d4d8; border-radius: 10px; padding: 8px 12px; background: #fafafa; font-size: 12px; font-weight: 700; cursor: pointer; }
-</style>
-
-<script>
-(() => {
-  const btn = document.getElementById('loadMoreBtn');
-  const cnt = document.getElementById('shownCnt');
-  if (!btn || !cnt) return;
-  let total = 2;
-  btn.addEventListener('click', () => {
-    total = total >= 6 ? 2 : total + 2;
-    cnt.textContent = String(total);
-  });
-})();
-</script>`
+    buildCode: () => buildPagination('html')
   },
   {
     id: 'guide-inline-confirm',

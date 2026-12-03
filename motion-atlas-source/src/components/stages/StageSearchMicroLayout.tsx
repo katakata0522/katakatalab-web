@@ -723,20 +723,14 @@ export const StageSearchMicroLayout: React.FC<StageRendererProps> = ({
       const tags = ['Text Reveal', 'Drawer Nav', 'Sliding Tabs', 'Search UI', 'Bento Grid'];
       return (
         <div className="w-full max-w-sm space-y-2">
+          <button
+            className="text-xs font-semibold text-blue-700 underline"
+            aria-pressed={!marqueeRunning}
+            type="button"
+            onClick={() => setMarqueeRunning(value => !value)}
+          >一時停止</button>
           <div
-            role="button"
-            tabIndex={0}
-            aria-label={marqueeRunning ? 'マーキーを一時停止' : 'マーキーを再開'}
-            onClick={() => setMarqueeRunning((v) => !v)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setMarqueeRunning((v) => !v);
-              }
-            }}
-            onMouseEnter={() => setMarqueeRunning(false)}
-            onMouseLeave={() => setMarqueeRunning(true)}
-            className={`relative overflow-hidden rounded-xl border bg-white py-3 cursor-pointer ${
+            className={`relative overflow-hidden rounded-xl border bg-white py-3 [@media(hover:hover)]:hover:[&_[data-track]]:[animation-play-state:paused] ${
               showXRay ? 'border-2 border-dashed border-orange-500' : 'border-zinc-200'
             }`}
             style={{
@@ -747,16 +741,17 @@ export const StageSearchMicroLayout: React.FC<StageRendererProps> = ({
           >
             <div
               key={playKey}
-              className="flex w-max gap-2.5"
+              data-track
+              className="flex w-max"
               style={{
                 animation: isWaitingStart
                   ? 'none'
                   : `atlasMarqueeScroll ${effectiveDuration}s linear infinite`,
-                animationPlayState: marqueeRunning ? 'running' : 'paused'
+                animationPlayState: marqueeRunning ? undefined : 'paused'
               }}
             >
               {[0, 1].map((dupIdx) => (
-                <div key={dupIdx} className="flex gap-2.5 pr-2.5">
+                <div key={dupIdx} aria-hidden={dupIdx === 1} className="flex shrink-0 gap-2.5 pr-2.5">
                   {tags.map((tag) => (
                     <span
                       key={`${dupIdx}-${tag}`}
@@ -766,7 +761,7 @@ export const StageSearchMicroLayout: React.FC<StageRendererProps> = ({
                           : 'border-zinc-200 bg-zinc-50 text-zinc-800'
                       }`}
                     >
-                      {dupIdx === 1 && showXRay ? `[複製] ${tag}` : tag}
+                      {tag}
                     </span>
                   ))}
                 </div>
@@ -775,7 +770,7 @@ export const StageSearchMicroLayout: React.FC<StageRendererProps> = ({
           </div>
           {showXRay && (
             <div className="text-center text-[10px] font-mono text-blue-700">
-              通常セット + [複製]セットを横並びし、ちょうど -50% 分進んだら 0% へ瞬間戻し
+              青い破線は複製です。その先頭が元の先頭と重なる位置で、帯を出発点に戻します。
             </div>
           )}
         </div>

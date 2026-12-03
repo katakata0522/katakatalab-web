@@ -1,3 +1,4 @@
+import { sampleProducts } from '../../data/pagination';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
@@ -70,6 +71,7 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
   // #091 form-step-progress
   const [stepIdx, setStepIdx] = useState(0);
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
   // #092 form-file-dropzone
   const [dragOver, setDragOver] = useState(false);
   const [attachedName, setAttachedName] = useState<string | null>(null);
@@ -568,7 +570,10 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
       );
     }
 
-    case 'form-file-dropzone':
+    case 'form-file-dropzone': {
+      const showFile = (file: File | undefined) => {
+        if (file) setAttachedName(`${sanitizePlainText(file.name, 40)} (${Math.ceil(file.size / 1024)} KB)`);
+      };
       return (
         <div className="w-full max-w-sm px-3 flex flex-col items-center gap-2">
           <div
@@ -580,10 +585,7 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
             onDrop={(e) => {
               e.preventDefault();
               setDragOver(false);
-              const f = e.dataTransfer.files[0];
-              if (f) {
-                setAttachedName(`${sanitizePlainText(f.name, 40)} (${Math.max(1, Math.round(f.size / 1024))} KB)`);
-              }
+              showFile(e.dataTransfer.files[0]);
             }}
             className={`w-full rounded-xl border-2 border-dashed p-4 text-center transition-all ${
               dragOver
@@ -593,6 +595,15 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
                   : 'border-zinc-300 bg-zinc-50/60'
             }`}
           >
+            <input
+              ref={fileInputRef}
+              type="file"
+              hidden
+              onChange={(event) => {
+                showFile(event.currentTarget.files?.[0]);
+                event.currentTarget.value = '';
+              }}
+            />
             {attachedName ? (
               <div className="flex items-center justify-between rounded-lg border border-emerald-200 bg-white px-3 py-2 text-left">
                 <span className="flex items-center gap-2 text-xs font-bold text-zinc-800 truncate">
@@ -614,10 +625,10 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
                 <p className="m-0 text-xs font-bold text-zinc-700">ここにファイルをドロップ</p>
                 <button
                   type="button"
-                  onClick={() => setAttachedName('sample-design.pdf (180 KB)')}
+                  onClick={() => fileInputRef.current?.click()}
                   className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-50"
                 >
-                  テストファイルを選ぶ
+                  ファイルを選ぶ
                 </button>
               </div>
             )}
@@ -633,6 +644,8 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
     // =========================================================================
     // 14. 案内・戻る・空状態 (#093 - #100)
     // =========================================================================
+    }
+
     case 'guide-btt-minimal-arrow':
       return (
         <div className="w-full max-w-sm flex flex-col items-center gap-2 px-2">
@@ -885,12 +898,14 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
         </div>
       );
 
-    case 'guide-pagination-vs-more':
+    case 'guide-pagination-vs-more': {
+      const visible = pagerMode === 'pages' ? sampleProducts.slice((pageNum - 1) * 2, pageNum * 2) : sampleProducts.slice(0, moreCount);
       return (
         <div className={`w-full px-3 flex flex-col items-center gap-2.5 ${isMobile ? 'max-w-[270px]' : 'max-w-sm'}`}>
           <div className="w-full flex items-center justify-center gap-1 rounded-lg bg-zinc-100 p-1">
             <button
               type="button"
+              aria-pressed={pagerMode === 'pages'}
               onClick={() => setPagerMode('pages')}
               className={`flex-1 rounded-md py-1 text-[11px] font-bold ${
                 pagerMode === 'pages' ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-500'
@@ -900,6 +915,7 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
             </button>
             <button
               type="button"
+              aria-pressed={pagerMode === 'more'}
               onClick={() => setPagerMode('more')}
               className={`flex-1 rounded-md py-1 text-[11px] font-bold ${
                 pagerMode === 'more' ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-500'
@@ -908,6 +924,9 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
               もっと見る追加
             </button>
           </div>
+          <ul aria-label="商品一覧" className="grid w-full grid-cols-2 gap-1 text-xs text-zinc-700">
+            {visible.map(item => <li key={item} className="rounded border border-zinc-200 bg-white px-2 py-1">{item}</li>)}
+          </ul>
           {pagerMode === 'pages' ? (
             <div
               className={`w-full flex items-center justify-between rounded-xl border bg-white px-3 py-2 ${
@@ -920,6 +939,7 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
                   <button
                     key={n}
                     type="button"
+                    aria-current={pageNum === n ? 'page' : undefined}
                     onClick={() => setPageNum(n)}
                     className={`h-6 w-6 rounded text-[11px] font-mono font-bold ${
                       pageNum === n ? 'bg-blue-600 text-white' : 'bg-zinc-100 text-zinc-700'
@@ -953,6 +973,8 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
           )}
         </div>
       );
+
+    }
 
     case 'guide-inline-confirm':
       return (

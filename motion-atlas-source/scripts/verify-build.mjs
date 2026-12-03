@@ -367,6 +367,15 @@ try {
     const twDef = renderTailwindCode(pat, defParams);
     const twMod = renderTailwindCode(pat, modParams);
 
+    if (pat.secondarySlider) {
+      const { min, max } = pat.secondarySlider;
+      const low = { ...defParams, distance: min };
+      const high = { ...defParams, distance: max };
+      if (pat.buildCode(low) === pat.buildCode(high) ||
+          renderTailwindCode(pat, low) === renderTailwindCode(pat, high)) {
+        parityFailures.push(`${pat.id}: 追加スライダー単独の変更がコードに未反映`);
+      }
+    }
     if (!TAILWIND_REGISTRY[pat.id]) {
       parityFailures.push(`${pat.id}: Tailwind レジストリフォールバック発生`);
     }

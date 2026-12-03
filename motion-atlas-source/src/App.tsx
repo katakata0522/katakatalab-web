@@ -15,6 +15,13 @@ import { MotionCard, type CodeFormat } from './components/MotionCard';
 import { CategoryNavList, type NavFilterMode } from './components/CategoryNavList';
 import type { MotionPattern } from './types/motion';
 
+const backToTopChoices = [
+  { id: 'conv-back-to-top', use: '途中から先頭に戻る', description: '文字付きの「TOPへ戻る」が右下に現れます。初めて訪れる人にも行き先が伝わります。' },
+  { id: 'guide-btt-minimal-arrow', use: '写真や本文の上を広く空ける', description: 'スクロールすると小さな矢印が現れます。追従ボタンが占める面積を抑えたいページ向けです。' },
+  { id: 'guide-btt-progress-ring', use: '長い記事で読んだ位置も知る', description: '戻るボタンの周りのリングが、ページのどこまで進んだかを示します。' },
+  { id: 'guide-btt-static-footer', use: '読み終えてから先頭に戻る', description: 'リンクをフッターに置きます。途中で写真や本文にボタンが重なることはありません。' }
+];
+
 function filterAndRankPatterns(rawQuery: string): MotionPattern[] {
   const tokens = expandSearchTokens(rawQuery);
   if (tokens.length === 0) return [];
@@ -96,6 +103,9 @@ export const App: React.FC = () => {
 
     return ALL_PATTERNS.filter((p) => p.category === activeCategory);
   }, [activeCategory, deferredQuery, favoriteSet]);
+
+  const firstBackToTop = visiblePatterns.find(pattern => backToTopChoices.some(choice => choice.id === pattern.id));
+  const allBackToTopVisible = backToTopChoices.every(choice => visiblePatterns.some(pattern => pattern.id === choice.id));
 
   const currentCategoryMeta = useMemo(
     () => CATEGORIES.find((c) => c.id === activeCategory),
@@ -596,17 +606,37 @@ export const App: React.FC = () => {
           {visiblePatterns.length > 0 ? (
             <div className="space-y-5">
               {visiblePatterns.map((pattern) => (
-                <MotionCard
-                  key={pattern.id}
-                  pattern={pattern}
-                  serialCode={formatSerialCode(getPatternSerial(pattern.id))}
-                  isFavorite={favoriteSet.has(pattern.id)}
-                  onToggleFavorite={toggleFavorite}
-                  globalTargetNote={deferredTargetNote}
-                  prefersReducedMotion={prefersReducedMotion}
-                  codeFormat={codeFormat}
-                  onChangeCodeFormat={setCodeFormat}
-                />
+                <React.Fragment key={pattern.id}>
+                  {pattern.id === firstBackToTop?.id && (
+                    <section aria-label="トップへ戻るボタンの使い分け" className="rounded-2xl border border-blue-200 bg-blue-50/40 p-4 sm:p-5">
+                      <h2 className="text-base font-bold text-zinc-900">トップへ戻るボタンは、どこで使う？</h2>
+                      {allBackToTopVisible ? (
+                        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                          {backToTopChoices.map(choice => (
+                            <li key={choice.id}>
+                              <a href={`#${choice.id}`} className="block h-full rounded-lg border border-zinc-200 bg-white p-3 hover:border-blue-500 focus-visible:outline-blue-600">
+                                <span className="block text-sm font-bold text-blue-800">{formatSerialCode(getPatternSerial(choice.id))}　{choice.use}</span>
+                                <span className="mt-1 block text-xs leading-relaxed text-zinc-600">{choice.description}</span>
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <button type="button" onClick={() => selectCategory('guides')} className="mt-2 text-sm font-semibold text-blue-700 underline">4つの用途を見比べる</button>
+                      )}
+                    </section>
+                  )}
+                  <MotionCard
+                    pattern={pattern}
+                    serialCode={formatSerialCode(getPatternSerial(pattern.id))}
+                    isFavorite={favoriteSet.has(pattern.id)}
+                    onToggleFavorite={toggleFavorite}
+                    globalTargetNote={deferredTargetNote}
+                    prefersReducedMotion={prefersReducedMotion}
+                    codeFormat={codeFormat}
+                    onChangeCodeFormat={setCodeFormat}
+                  />
+                </React.Fragment>
               ))}
             </div>
           ) : activeCategory === 'favorites' && !trimmedQuery ? (

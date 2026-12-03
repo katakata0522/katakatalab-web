@@ -4,8 +4,8 @@ import { EASING_OPTIONS } from '../utils/motionHelpers';
 export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   // === 01. Text & Reveal (17) ===
   'text-mask-slide-up': (p) => `<!-- Tailwind CSS + Safe JS: Mask Slide Up -->
-<div class="overflow-hidden">
-  <h2 id="twMaskTitle" data-open="false" class="${twTransition(p, 'transition-transform')} translate-y-[${p.distance}px] data-[open=true]:translate-y-0 text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900">
+<div class="overflow-hidden pb-1">
+  <h2 id="twMaskTitle" data-open="false" class="${twTransition(p)} translate-y-[${p.distance}px] opacity-0 data-[open=true]:translate-y-0 data-[open=true]:opacity-100 motion-reduce:transition-none text-2xl sm:text-3xl font-extrabold tracking-tight text-zinc-900">
     伝わるデザインは、動きから。
   </h2>
 </div>
@@ -18,7 +18,7 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 
   'text-sweep-left-to-right': (p) => `<!-- Tailwind CSS + Safe JS: Left-to-Right Clip Reveal -->
 <div class="relative inline-block overflow-hidden">
-  <span id="twSweepText" data-open="false" class="block text-2xl sm:text-3xl font-bold text-zinc-900 ${twTransition(p)} [clip-path:inset(0_100%_0_0)] data-[open=true]:[clip-path:inset(0_0%_0_0)]">
+  <span id="twSweepText" data-open="false" class="block text-2xl sm:text-3xl font-bold text-zinc-900 ${twTransition(p)} [clip-path:inset(0_100%_0_0)] -translate-x-[${p.distance}px] data-[open=true]:translate-x-0 data-[open=true]:[clip-path:inset(0_0%_0_0)]">
     視線を左から右へ運ぶ
   </span>
 </div>
@@ -47,7 +47,7 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 
   'text-typewriter': (p) => `<!-- Tailwind CSS + Safe JS: Typewriter -->
 <p class="font-mono text-xl sm:text-2xl font-bold text-zinc-900">
-  <span id="twTypeOut"></span><span class="ml-0.5 inline-block h-6 w-0.5 animate-pulse bg-blue-600 align-middle" aria-hidden="true"></span>
+  <span id="twTypeOut"></span><span class="ml-0.5 inline-block h-6 w-[${p.distance}px] animate-pulse bg-blue-600 align-middle" aria-hidden="true"></span>
 </p>
 <script>
 (() => {
@@ -68,7 +68,7 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 <p class="text-xl sm:text-2xl font-bold text-zinc-900">
   要点だけを
   <span class="relative inline-block px-1">
-    <span id="twMarkerLine" data-open="false" aria-hidden="true" class="absolute inset-x-0 bottom-0.5 h-3 origin-left rounded bg-amber-300/80 ${twTransition(p, 'transition-transform')} scale-x-0 data-[open=true]:scale-x-100"></span>
+    <span id="twMarkerLine" data-open="false" aria-hidden="true" class="absolute inset-x-0 bottom-0.5 h-[${p.distance}%] origin-left rounded bg-amber-300/80 ${twTransition(p, 'transition-transform')} scale-x-0 data-[open=true]:scale-x-100"></span>
     <span class="relative z-10">ひと目で伝える</span>
   </span>
 </p>
@@ -168,8 +168,8 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 </script>`,
 
   'reveal-3d-flip': (p) => `<!-- Tailwind CSS + Safe JS: 3D Perspective Rise -->
-<div class="[perspective:900px]">
-  <div id="twFlipRise" data-open="false" class="origin-top rounded-2xl border border-zinc-200 bg-white p-5 shadow-md ${twTransition(p)} [transform:rotateX(-28deg)] opacity-0 data-[open=true]:[transform:rotateX(0deg)] data-[open=true]:opacity-100">
+<div class="[perspective:700px]">
+  <div id="twFlipRise" data-open="false" class="origin-bottom rounded-2xl border border-zinc-200 bg-white p-5 shadow-md ${twTransition(p)} [transform:rotateX(-${p.distance}deg)_translateY(12px)] opacity-0 data-[open=true]:[transform:rotateX(0deg)] data-[open=true]:opacity-100">
     <h3 class="text-base font-bold text-zinc-900">奥行きのある立体登場</h3>
   </div>
 </div>
@@ -215,7 +215,7 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   // === 02. Navigation (7) ===
   'nav-slide-drawer': (p) => `<!-- Tailwind CSS + Safe JS: Slide Drawer -->
 <button id="twDrawerOpen" type="button" aria-expanded="false" class="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold">メニュー</button>
-<aside id="twDrawerPanel" class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full bg-white p-5 shadow-xl ${twTransition(p, 'transition-transform')} data-[open=true]:translate-x-0" data-open="false" aria-hidden="true">
+<aside id="twDrawerPanel" class="fixed inset-y-0 right-0 z-50 w-[min(320px,${p.distance}vw)] translate-x-full bg-white p-5 shadow-xl ${twTransition(p, 'transition-transform')} data-[open=true]:translate-x-0" data-open="false" aria-hidden="true">
   <button id="twDrawerClose" type="button" class="text-xs font-bold text-zinc-500">✕ 閉じる</button>
   <nav class="mt-4 flex flex-col gap-2 text-sm font-medium text-zinc-800">
     <a href="#top" class="rounded-lg px-2 py-1.5 hover:bg-zinc-100">ホーム</a>
@@ -504,7 +504,7 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   'search-icon-expand': (p) => `<!-- Tailwind CSS + Safe JS: Expanding Search Bar -->
 <div class="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-3 py-1.5 focus-within:border-blue-500">
   <button id="twSearchToggle" type="button" aria-label="検索を開く" class="text-xs text-zinc-500">🔍</button>
-  <input id="twSearchExpand" type="search" placeholder="検索..." class="w-0 opacity-0 text-xs text-zinc-800 outline-none data-[open=true]:w-44 data-[open=true]:opacity-100 focus:w-44 focus:opacity-100 ${twTransition(p, 'transition-all')}" />
+  <input id="twSearchExpand" type="search" placeholder="検索..." class="w-0 opacity-0 text-xs text-zinc-800 outline-none data-[open=true]:w-[${p.distance}px] data-[open=true]:opacity-100 focus:w-[${p.distance}px] focus:opacity-100 ${twTransition(p, 'transition-all')}" />
 </div>
 <script>
 (() => {
@@ -527,7 +527,7 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
 
   'search-backdrop-typography': (p) => `<!-- Tailwind CSS: Giant Watermark Search Header -->
 <div class="relative overflow-hidden rounded-2xl border border-zinc-200 bg-white p-6">
-  <span aria-hidden="true" class="pointer-events-none select-none font-black text-5xl tracking-tight text-zinc-100">SEARCH</span>
+  <span aria-hidden="true" class="pointer-events-none select-none font-black text-5xl tracking-tight text-zinc-900 opacity-[${p.distance}%]">SEARCH</span>
   <input type="search" placeholder="図鑑の中から探す..." class="relative z-10 -mt-5 w-full rounded-xl border border-zinc-300 bg-white/95 px-3.5 py-2 text-xs shadow-sm outline-none focus:border-blue-500 ${twTransition(p)}" />
 </div>`,
 

@@ -1,3 +1,5 @@
+import { buildPagination } from './pagination';
+import { buildFileDropzone } from './fileDropzone';
 import { TailwindBuilder, twTransition } from './tailwindHelpers';
 
 export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
@@ -448,28 +450,7 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
 })();
 </script>`,
 
-  'form-file-dropzone': (p) => `<!-- Tailwind CSS + Safe JS: Interactive File Dropzone -->
-<label id="twDropZone" class="flex max-w-sm cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50 p-5 text-center text-xs text-zinc-600 hover:border-blue-400 hover:bg-blue-50/50 ${twTransition(p)}">
-  <input id="twDropInput" type="file" class="sr-only" />
-  <span id="twDropLabel" class="font-bold text-zinc-800">ファイルをドロップまたはクリックして選択</span>
-  <span class="mt-0.5 text-[11px] text-zinc-400">PNG / SVG / PDF 対応</span>
-</label>
-<script>
-(() => {
-  const z = document.getElementById('twDropZone');
-  const inp = document.getElementById('twDropInput');
-  const lbl = document.getElementById('twDropLabel');
-  if (!z || !inp || !lbl) return;
-  z.addEventListener('dragover', (e) => { e.preventDefault(); z.classList.add('border-blue-500', 'bg-blue-50'); });
-  z.addEventListener('dragleave', () => z.classList.remove('border-blue-500', 'bg-blue-50'));
-  z.addEventListener('drop', (e) => {
-    e.preventDefault(); z.classList.remove('border-blue-500', 'bg-blue-50');
-    const file = e.dataTransfer && e.dataTransfer.files[0];
-    if (file) lbl.textContent = '添付済み：' + file.name;
-  });
-  inp.addEventListener('change', () => { if (inp.files && inp.files[0]) lbl.textContent = '添付済み：' + inp.files[0].name; });
-})();
-</script>`,
+  'form-file-dropzone': (p) => buildFileDropzone(p, 'tailwind'),
 
   // === 13. Guides & Navigation Helpers (10) ===
   'conv-back-to-top': (p) => `<!-- Tailwind CSS + Safe JS: Back-to-Top Floating Pill -->
@@ -569,40 +550,7 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
   <button type="button" class="mt-3 rounded-lg bg-zinc-900 px-3.5 py-1.5 text-xs font-bold text-white">一覧を見る</button>
 </div>`,
 
-  'guide-pagination-vs-more': (p) => `<!-- Tailwind CSS + Safe JS: Numbered Pagination + Load More -->
-<div class="max-w-xs space-y-2.5">
-  <nav id="twPager" class="inline-flex items-center gap-1" aria-label="ページ送り">
-    <button type="button" aria-current="page" class="h-8 w-8 rounded-lg bg-zinc-900 text-xs font-bold text-white ${twTransition(p)}">1</button>
-    <button type="button" class="h-8 w-8 rounded-lg border border-zinc-200 bg-white text-xs font-semibold text-zinc-700 hover:bg-zinc-50 ${twTransition(p)}">2</button>
-    <button type="button" class="h-8 w-8 rounded-lg border border-zinc-200 bg-white text-xs font-semibold text-zinc-700 hover:bg-zinc-50 ${twTransition(p)}">3</button>
-  </nav>
-  <button id="twLoadMore" type="button" class="block w-full rounded-xl border border-zinc-300 bg-zinc-50 px-3 py-2 text-xs font-bold text-zinc-700 ${twTransition(p)}">＋ もっと見る（2/6件）</button>
-</div>
-<script>
-(() => {
-  const nav = document.getElementById('twPager');
-  const more = document.getElementById('twLoadMore');
-  if (nav) {
-    const btns = nav.querySelectorAll('button');
-    btns.forEach((b) => b.addEventListener('click', () => {
-      btns.forEach((x) => {
-        const on = x === b;
-        on ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current');
-        x.className = on
-          ? 'h-8 w-8 rounded-lg bg-zinc-900 text-xs font-bold text-white ${twTransition(p)}'
-          : 'h-8 w-8 rounded-lg border border-zinc-200 bg-white text-xs font-semibold text-zinc-700 hover:bg-zinc-50 ${twTransition(p)}';
-      });
-    }));
-  }
-  if (more) {
-    let n = 2;
-    more.addEventListener('click', () => {
-      n = n >= 6 ? 2 : n + 2;
-      more.textContent = n >= 6 ? '✓ 全6件を表示中（戻す）' : \`＋ もっと見る（\${n}/6件）\`;
-    });
-  }
-})();
-</script>`,
+  'guide-pagination-vs-more': () => buildPagination('tailwind'),
 
   'guide-inline-confirm': (p) => `<!-- Tailwind CSS + Safe JS: Modal-free Inline 2-Step Confirm -->
 <div id="twInlineBox" class="inline-flex min-h-9 items-center gap-2"></div>

@@ -1,3 +1,4 @@
+import { buildMarquee } from './marquee';
 import type { MotionPattern } from '../types/motion';
 import { EASING_OPTIONS, buildStructuredPrompt } from '../utils/motionHelpers';
 
@@ -612,10 +613,10 @@ export const MICRO_AND_LAYOUT_PATTERNS: MotionPattern[] = [
     id: 'layout-marquee-loop',
     category: 'layout',
     title: '途切れない無限ループ・マーキー帯',
-    subtitle: '導入企業ロゴや新着タグが、継ぎ目なくずっと右から左へ流れ続ける帯レイアウト',
+    subtitle: '最後のロゴが通り過ぎた直後、どのロゴがどこに来れば、最初に戻ったと気づかないでしょうか？',
     mechanismTag: '同じリスト2個並び + translateX(-50%)',
     xRayCaption: '同じセット（A・B）を2回連続で並べておき、1セット分（-50%）動いたら0%へ瞬間リセットします',
-    interactiveHint: '「再生」で一時停止／再開・ホバーやタップでピタッと止まる動きも確認できます',
+    interactiveHint: '「仕組み」を押すと、複製したロゴに青い破線が付きます。「一時停止」で止めて位置を見比べられます。',
     defaultDuration: 12,
     durationRange: { min: 4, max: 30, step: 1 },
     defaultEasing: 'smooth',
@@ -632,8 +633,8 @@ export const MICRO_AND_LAYOUT_PATTERNS: MotionPattern[] = [
         codeHint: 'translateX(-50%) + linear'
       },
       {
-        title: '③ マウスを乗せたら読めるよう一時停止させる',
-        detail: ':hover 時に animation-play-state: paused を入れておくと、気になった項目を止められます。',
+        title: '③ 読みたいところで帯を止める',
+        detail: 'マウスを乗せると帯が止まります。タップやキーボードでも止められるように、一時停止ボタンを用意します。',
         codeHint: 'animation-play-state: paused'
       }
     ],
@@ -641,7 +642,8 @@ export const MICRO_AND_LAYOUT_PATTERNS: MotionPattern[] = [
     buildPrompt: (params, targetNote) =>
       buildStructuredPrompt({
         name: '途切れない無限ループ・マーキー帯',
-        goal: 'ロゴやタグの一覧が継ぎ目なくずっと横方向へ流れ続け、マウスを乗せると一時停止するマーキー帯を作りたいです。',
+        timing: 'linear',
+        goal: 'ロゴやタグの一覧が継ぎ目なくずっと横方向へ流れ続け、ホバーや一時停止ボタンで止められるマーキー帯を作りたいです。',
         mechanism:
           `同じリストアイテム群を2セット横並びに連結し、overflow: hidden の外枠の中で linear 無限ループで translateX(0) から translateX(-50%) まで ${params.duration.toFixed(0)}秒かけて動かします。`,
         requirements: [
@@ -651,37 +653,7 @@ export const MICRO_AND_LAYOUT_PATTERNS: MotionPattern[] = [
         params,
         targetNote
       }),
-    buildCode: (params) => `<div class="marquee-wrap">
-  <div class="marquee-track">
-    <span>Fast UI</span><span>Zero Bloat</span><span>Clear Motion</span><span>Accessible</span>
-    <span aria-hidden="true">Fast UI</span><span aria-hidden="true">Zero Bloat</span>
-    <span aria-hidden="true">Clear Motion</span><span aria-hidden="true">Accessible</span>
-  </div>
-</div>
-
-<style>
-.marquee-wrap {
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
-  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
-}
-
-.marquee-track {
-  display: flex;
-  gap: 16px;
-  width: max-content;
-  animation: marqueeLoop ${params.duration.toFixed(1)}s linear infinite;
-}
-
-.marquee-wrap:hover .marquee-track {
-  animation-play-state: paused;
-}
-
-@keyframes marqueeLoop {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-</style>`
+    buildCode: (params) => buildMarquee(params, 'html')
   },
   {
     id: 'layout-skeleton-toast',

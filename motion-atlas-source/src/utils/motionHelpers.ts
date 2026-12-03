@@ -133,6 +133,7 @@ export interface PromptSpec {
   secondaryUnit?: string;
   targetNote?: string;
   isStatic?: boolean;
+  timing?: 'linear';
 }
 
 export function buildStructuredPrompt(spec: PromptSpec): string {
@@ -152,7 +153,9 @@ export function buildStructuredPrompt(spec: PromptSpec): string {
     paramLines.push(`- ${spec.secondaryLabel}: ${spec.params.distance}${spec.secondaryUnit ?? ''}`);
   }
   if (!spec.isStatic) {
-    paramLines.push(`- 動きの質感: ${ease.label}（CSS: ${ease.css}）`);
+    paramLines.push(spec.timing === 'linear'
+      ? '- 動きの速さ: 最初から最後まで一定（CSS: linear）'
+      : `- 動きの質感: ${ease.label}（CSS: ${ease.css}）`);
   }
 
   return [

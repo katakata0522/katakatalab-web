@@ -1,9 +1,10 @@
+import { buildMarquee } from './marquee';
 import { TailwindBuilder, twTransition } from './tailwindHelpers';
 
 export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
   // === 05. Microinteractions & Buttons (10) ===
   'micro-tactile-press': (p) => `<!-- Tailwind CSS: Tactile Press Button -->
-<button type="button" class="rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-bold text-white shadow-sm ${twTransition(p, 'transition-transform')} hover:-translate-y-0.5 active:translate-y-0.5 active:scale-[0.97]">
+<button type="button" class="rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-bold text-white shadow-[0_${p.distance}px_0_#52525b] ${twTransition(p)} hover:-translate-y-0.5 active:translate-y-[${p.distance}px] active:shadow-none">
   クリックしてみる
 </button>`,
 
@@ -175,19 +176,13 @@ export const TAILWIND_PART_2: Record<string, TailwindBuilder> = {
 </script>`,
 
   'layout-bento-grid': (p) => `<!-- Tailwind CSS: Responsive Bento Box Grid -->
-<div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+<div class="grid grid-cols-2 gap-[${p.distance}px] md:grid-cols-4">
   <div class="col-span-2 rounded-2xl border border-zinc-200 bg-white p-4 shadow-2xs ${twTransition(p)} hover:-translate-y-0.5">主役カード（2列占有）</div>
   <div class="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-xs">数値指標</div>
   <div class="rounded-2xl border border-zinc-200 bg-blue-50/70 p-4 text-xs font-bold text-blue-800">注目機能</div>
 </div>`,
 
-  'layout-marquee-loop': (p) => `<!-- Tailwind CSS: Seamless Infinite Marquee -->
-<div class="overflow-hidden border-y border-zinc-200 bg-zinc-50 py-2">
-  <div class="flex w-max gap-6 [mask-image:linear-gradient(90deg,transparent,#000_12%,#000_88%,transparent)] animate-[marquee_${Math.max(2, Math.round(p.duration * 6))}s_linear_infinite]">
-    <span class="text-xs font-bold text-zinc-600">REACT</span><span class="text-xs font-bold text-zinc-600">TAILWIND</span><span class="text-xs font-bold text-zinc-600">MOTION</span>
-    <span class="text-xs font-bold text-zinc-600">REACT</span><span class="text-xs font-bold text-zinc-600">TAILWIND</span><span class="text-xs font-bold text-zinc-600">MOTION</span>
-  </div>
-</div>`,
+  'layout-marquee-loop': (p) => buildMarquee(p, 'tailwind'),
 
   'layout-skeleton-toast': (p) => `<!-- Tailwind CSS + Safe JS: Pulse Skeleton + Top Toast -->
 <div class="space-y-3">

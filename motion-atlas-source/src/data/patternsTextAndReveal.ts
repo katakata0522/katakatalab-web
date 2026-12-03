@@ -9,9 +9,9 @@ export const TEXT_AND_REVEAL_PATTERNS: MotionPattern[] = [
     id: 'text-mask-slide-up',
     category: 'text',
     title: '下からぐっと出現（マスク・スライドアップ）',
-    subtitle: '見出しやタイトルが、見えない境界線の下からせり上がって現れる王道表現',
+    subtitle: '文字が下から現れるとき、切り抜き枠も動いているでしょうか？',
     mechanismTag: 'overflow: hidden + translateY',
-    xRayCaption: 'オレンジ点線枠（overflow: hidden）の外から文字を押し上げています',
+    xRayCaption: 'オレンジの枠は同じ位置にあります。青い文字が示す出発点と、再生した文字が止まる位置を見比べてください。',
     defaultDuration: 0.75,
     durationRange: { min: 0.25, max: 2.5, step: 0.05 },
     secondarySlider: {
@@ -32,8 +32,8 @@ export const TEXT_AND_REVEAL_PATTERNS: MotionPattern[] = [
       },
       {
         title: '② 最初は枠の真下に文字を待機させる',
-        detail: '文字そのものを指定ピクセルだけ下へずらし、親ボックスの切り抜きラインの外に隠しておきます。',
-        codeHint: 'transform: translateY(44px)'
+        detail: '「押し上げ距離」を変えると、文字の出発点が上下します。切り抜き枠と文字が止まる位置は同じです。',
+        codeHint: 'transform: translateY(44px)（初期値）'
       },
       {
         title: '③ 一気に定位置（0px）へ滑らせる',

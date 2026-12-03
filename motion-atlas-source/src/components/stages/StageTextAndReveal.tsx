@@ -79,7 +79,7 @@ export const StageTextAndReveal: React.FC<StageRendererProps> = ({
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-center rounded-lg border border-dashed border-blue-500 bg-blue-50/50 px-3 py-1 text-[20px] sm:text-3xl font-extrabold tracking-tight text-blue-500/60 whitespace-normal sm:whitespace-nowrap text-center"
                 style={{
-                  transform: `translateY(${Math.min(controls.distance, 52)}px)`
+                  transform: `translateY(${controls.distance}px)`
                 }}
               >
                 伝わるデザインは、動きから。
