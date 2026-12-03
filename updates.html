@@ -53,6 +53,7 @@
 
         .update-entry {
             position: relative;
+            scroll-margin-top: calc(var(--header-height) + 1rem);
             margin-bottom: 2.5rem;
             background: var(--c-card-bg, var(--c-surface, #fff));
             padding: 1.5rem;
@@ -129,6 +130,8 @@
 
         .update-title {
             font-size: 1.2rem;
+            text-wrap: balance;
+            line-break: strict;
             font-weight: 700;
             margin-bottom: 0.5rem;
             color: var(--c-text, #333);
@@ -139,6 +142,8 @@
             line-height: 1.7;
             color: var(--c-text-light, #333);
         }
+
+        .update-body p + p { margin-top: .6rem; }
 
         /* リンク色などの調整 */
         .update-body a {
@@ -179,7 +184,7 @@
 
   <meta property="og:title" content="アップデート情報 | KatakataLab">
   <meta property="og:description" content="KatakataLabのサイト更新履歴、新機能の追加、メンテナンス情報などをまとめたログページです。">
-  <meta property="og:type" content="article">
+  <meta property="og:type" content="website">
   <meta property="og:url" content="https://katakatalab.com/updates.html">
   <meta property="og:image" content="https://katakatalab.com/ogp.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -187,6 +192,16 @@
   <meta name="twitter:description" content="KatakataLabのサイト更新履歴、新機能の追加、メンテナンス情報などをまとめたログページです。">
   <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
   <meta name="twitter:site" content="@Katakata_toybox">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "サイト全体の更新履歴",
+    "url": "https://katakatalab.com/updates.html",
+    "inLanguage": "ja",
+    "description": "KatakataLabのサイト更新履歴、新機能の追加、メンテナンス情報などをまとめたログページです。"
+  }
+  </script>
 </head>
 
 <body>
@@ -213,15 +228,59 @@
 
     <main class="updates-container">
 
-        <h1 class="hero-title" style="font-size: 2rem; text-align: center; margin-bottom: 1rem;">Update Log</h1>
-        <p class="updates-subtitle">KatakataLabの進化の記録</p>
+        <h1 class="hero-title" style="font-size: 2rem; text-align: center; margin-bottom: 1rem;">サイト全体の更新履歴</h1>
+        <p class="updates-subtitle">KatakataLabの進化の記録 · <a href="guides/tool-updates.html">ツール別の更新履歴</a></p>
 
         <div class="update-timeline">
 
             <h2 class="update-period-heading">2026年後半のアップデート</h2>
 
+            <!-- 新しい記事は先頭に追加。トップの直近3件は python scripts/sync-recent-updates.py で反映。 -->
+            <div class="update-entry" id="update-2026-12-03-tools">
+                <div class="update-header"><time class="update-date" datetime="2026-12-03">2026.12.03</time></div>
+                <h3 class="update-title">使っているツールから更新履歴を開けるようになりました</h3>
+                <div class="update-body">
+                    <p>各ツールの「更新履歴」から、そのツールに加わった機能や使い方の変更を日付順に読めます。PikaLabの教材では「保護者の方へ」やフッターから開けます。</p>
+                    <p><a href="guides/tool-updates.html">ツール別の更新履歴</a>には、スクショの切り幅を保存できるようになった日や、割引計算機の買物メモの改良なども載せています。</p>
+                    <p>「<a href="guides/tool-updates.html#doujin-calc">同人の価格と釣銭</a>」の共有リンク、「<a href="guides/tool-updates.html#qrcode">QRコード作成ツール</a>」の保存時のファイル名、「<a href="guides/tool-updates.html#asobi-pocket">あそびポケット</a>」のアクセス解析の変更も、それぞれの履歴に追記しました。</p>
+                </div>
+            </div>
+
+            <div class="update-entry" id="update-2026-12-03">
+                <div class="update-header"><time class="update-date" datetime="2026-12-03">2026.12.03</time></div>
+                <h3 class="update-title">スマホで釣銭表の右端まで読めるようになりました</h3>
+                <div class="update-body">
+                    <p>「<a href="doujin-calc/">同人の価格と釣銭</a>」の早見表は、横に動かすと右端の釣銭合計まで読めます。<a href="contact.html">お問い合わせ</a>の見出しや<a href="guides/tool-selection-guide.html">ガイド</a>のメニューが隠れる箇所と、「<a href="chiritsumo-calc/">チリツモ逆算</a>」のタイトルの改行も直しました。</p>
+                    <p>トップの「<a href="./#updates">最近の更新</a>」から、直近3件の記事を開けます。8月から12月に加わったツールや教材を振り返れるように、過去の更新にも試せるリンクを付けました。</p>
+                </div>
+            </div>
+
+            <div class="update-entry" id="update-2026-12-02">
+                <div class="update-header"><time class="update-date" datetime="2026-12-02">2026.12.02</time></div>
+                <h3 class="update-title">PikaLabの入口と16の教材にイラストが付きました</h3>
+                <div class="update-body">
+                    <p><a href="pikalab/">PikaLab</a>では、何で遊べるかをイラストで見ながら教材を選べます。「<a href="pikalab/manabi_land/">わくわく！まなびランド</a>」で最初に買うのは100円のりんご。硬貨を選んで、お代をちょうど払ってみてください。</p>
+                </div>
+            </div>
+
+            <div class="update-entry" id="update-2026-12-01">
+                <div class="update-header"><time class="update-date" datetime="2026-12-01">2026.12.01</time></div>
+                <h3 class="update-title">タブを閉じずにQRコード作成やスクショ端カットを更新できます</h3>
+                <div class="update-body">
+                    <p><a href="qrcode/">QRコード用のURL</a>を入力しているときや、<a href="screenshot-crop/">スクショを切り取っている</a>ときは、作業が済むまで自動更新を待ちます。<a href="pikalab/">PikaLab</a>と<a href="tool-wc-v1/">実用ネタ文字変換</a>も、最新版を使うためにタブをすべて閉じる手間がなくなりました。</p>
+                </div>
+            </div>
+
+            <div class="update-entry" id="update-2026-11-30">
+                <div class="update-header"><time class="update-date" datetime="2026-11-30">2026.11.30</time></div>
+                <h3 class="update-title">「実用ネタ文字変換」がツール一覧に戻りました</h3>
+                <div class="update-body">
+                    <p>トップのツール一覧と<a href="guides/tool-selection-guide.html">用途別ガイド</a>から、<a href="tool-wc-v1/">実用ネタ文字変換</a>を開けます。全角の「ＡＢ１２」を半角の「AB12」にそろえたり、文字の並びを逆さにしたり。全部で19種類の変換を試せます。</p>
+                </div>
+            </div>
+
             <!-- 2026/11/28 主力ツール機能進化・IT用語30語拡張・ガイド統合 -->
-            <div class="update-entry">
+            <div class="update-entry" id="update-2026-11-28">
                 <div class="update-header">
                     <span class="update-date">2026.11.28</span>
                     <span class="update-version">v2.9.0</span>
@@ -239,6 +298,62 @@
                 </div>
             </div>
 
+            <div class="update-entry" id="update-2026-11-26">
+                <div class="update-header"><time class="update-date" datetime="2026-11-26">2026.11.26</time></div>
+                <h3 class="update-title">PikaLabの保護者向け読みものを5つのテーマに整理しました</h3>
+                <div class="update-body">
+                    <p>宿題に取りかかる習慣なら「勉強・学習習慣」、子どもにどう声をかけるか迷ったら「親子の関わり・声かけ」。<a href="pikalab/articles/">読みもの広場</a>でテーマを選ぶと、関連する記事が並びます。</p>
+                </div>
+            </div>
+
+            <div class="update-entry" id="update-2026-11-21">
+                <div class="update-header"><time class="update-date" datetime="2026-11-21">2026.11.21</time></div>
+                <h3 class="update-title">トップの「おすすめ！」に5作品をまとめました</h3>
+                <div class="update-body">
+                    <p><a href="./#recommended-projects">おすすめの5作品</a>には、<a href="pikalab/">PikaLab</a>と「<a href="motion-atlas/">動きの仕組み図鑑</a>」も並んでいます。図鑑では、気になる動きをスロー再生してから、その動きを作るコードを読めます。</p>
+                </div>
+            </div>
+
+            <div class="update-entry" id="update-2026-10-27">
+                <div class="update-header"><time class="update-date" datetime="2026-10-27">2026.10.27</time></div>
+                <h3 class="update-title">同人誌の頒布価格と、当日必要な釣銭を計算できるように</h3>
+                <div class="update-body">
+                    <p>「<a href="doujin-calc/">同人の価格と釣銭</a>」に印刷費と部数を入れると、何部売れば費用を回収できるかを試算できます。頒布価格を変えて、用意する500円玉や100円玉の枚数も比べられます。</p>
+                </div>
+            </div>
+
+            <div class="update-entry" id="update-2026-10-02">
+                <div class="update-header"><time class="update-date" datetime="2026-10-02">2026.10.02</time></div>
+                <h3 class="update-title">スクショの切り取り位置を3通り保存できるように</h3>
+                <div class="update-body">
+                    <p><a href="screenshot-crop/">スクショ端カット</a>に、よく使う切り幅を保存できます。同じスマホで撮ったスクショが何枚もあるときは、一度保存した幅で、時刻やナビゲーションバーが写った端をまとめて切り取れます。</p>
+                </div>
+            </div>
+
+            <div class="update-entry" id="update-2026-09-30">
+                <div class="update-header"><time class="update-date" datetime="2026-09-30">2026.09.30</time></div>
+                <h3 class="update-title">「チリツモ逆算」と「モヤモヤ仕分け機」を公開しました</h3>
+                <div class="update-body">
+                    <p><a href="chiritsumo-calc/">チリツモ逆算シミュレーター</a>では、いつもの出費を少し減らすと、数年後にいくら貯まるかを試算できます。<a href="moyamoya-sorter/">モヤモヤ仕分け機</a>では、気がかりを自分で変えられることと変えられないことに分け、今から2分でできる行動を一つ選べます。</p>
+                </div>
+            </div>
+
+            <div class="update-entry" id="update-2026-09-01">
+                <div class="update-header"><time class="update-date" datetime="2026-09-01">2026.09.01</time></div>
+                <h3 class="update-title">作品一覧に「あそびポケット」が加わりました</h3>
+                <div class="update-body">
+                    <p>友だちと集まったときや、ちょっとした待ち時間に。<a href="asobi-pocket/">あそびポケット</a>には、スマホ1台で一緒に遊べるゲームが並んでいます。</p>
+                </div>
+            </div>
+
+            <div class="update-entry" id="update-2026-08-05">
+                <div class="update-header"><time class="update-date" datetime="2026-08-05">2026.08.05</time></div>
+                <h3 class="update-title">トップから定番ツールやガイドを探しやすくしました</h3>
+                <div class="update-body">
+                    <p>おすすめのツールを見つけやすい位置に置き、検索とスマホでの移動を見直しました。どれを使おうか迷ったときは、<a href="guides/tool-selection-guide.html">用途別ガイド</a>から選べます。</p>
+                </div>
+            </div>
+
             <!-- 2026/08/04 品質集中（薄いページ整理とガイド増厚） -->
             <div class="update-entry">
                 <div class="update-header">
@@ -253,7 +368,7 @@
                     <ul>
                         <li><strong>薄い補助ページ:</strong> 短文のQR用途ガイド、実験的lab-tools、補助ガイドなどを noindex にし、XMLサイトマップから除外</li>
                         <li><strong>増厚:</strong> 実例集・用途選択・パスワード・比率・px/rem、IT入門のAPI/セキュリティ/デプロイを拡充</li>
-                        <li><strong>トップ:</strong> まず読むおすすめガイドをヒーロー直後に配置</li>
+                        <li><strong>トップ:</strong> まず読むおすすめガイドをヒーロー直後に配置。見出しを「小さな研究室」に戻し、その下のフラスコの装飾を削除</li>
                         <li><strong>問い合わせ:</strong> 対応範囲・返信目安・報告に書いてほしい項目を追加</li>
                         <li><strong>方針:</strong> ツール本体は利用可能のまま残し、説明が薄いページは検索・審査の主対象から外す</li>
                         <li><strong>追加確認:</strong> トップの薄いQRサブガイド誘導を整理、IT入門各記事に現場メモを追加、問い合わせ・About・HTMLサイトマップを品質優先に更新</li>

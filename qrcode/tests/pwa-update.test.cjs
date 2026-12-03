@@ -8,8 +8,10 @@ const vm = require('node:vm');
 
 const client = fs.readFileSync(path.join(__dirname, '../../pwa-update-client.js'), 'utf8')
   .replace('export function', 'function');
-const qr = fs.readFileSync(path.join(__dirname, '../js/pwa.js'), 'utf8').replace(/^import [^;]+;/, '');
 const base = 'https://example.test/qrcode/';
+const qr = fs.readFileSync(path.join(__dirname, '../js/pwa.js'), 'utf8')
+  .replace(/^import [^;]+;/, '')
+  .replace('import.meta.url', JSON.stringify(base + 'js/pwa.js'));
 const worker = () => ({scriptURL: base + 'sw.js'});
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
@@ -21,20 +23,20 @@ function events() {
   };
 }
 
-async function setup(initial = worker()) {
+async function setup(initial = worker(), documentUrl = base) {
   let reloads = 0, checks = 0, now = 1_000_000;
   const fields = [], timers = new Map();
   const registration = { active: true, update: async () => { checks++; } };
   const workers = {
     ...events(), controller: initial,
     async register(script, options) {
-      assert.equal(new URL(script, base).href, worker().scriptURL);
-      assert.equal(new URL(options.scope, base).href, base);
+      assert.equal(new URL(script, documentUrl).href, worker().scriptURL);
+      assert.equal(new URL(options.scope, documentUrl).href, base);
       assert.equal(options.updateViaCache, 'none');
       return registration;
     },
   };
-  const document = { ...events(), baseURI: base, querySelectorAll: () => fields, querySelector: () => null };
+  const document = { ...events(), baseURI: documentUrl, querySelectorAll: () => fields, querySelector: () => null };
   const navigator = { serviceWorker: workers, onLine: true };
   const window = {
     ...events(), isSecureContext: true, location: { reload() { reloads++; } },
@@ -51,6 +53,12 @@ async function setup(initial = worker()) {
     advance(ms) { now += ms; }, reloads: () => reloads, checks: () => checks,
   };
 }
+
+test('英語版のクエリ付きURLでも日本語版と同じワーカーに登録する', async () => {
+  const h = await setup(worker(), base + 'en/?type=wifi#qr-preview');
+  h.change(); h.flush();
+  assert.equal(h.reloads(), 1);
+});
 
 test('初回の登録とサイト全体のワーカーからの引き継ぎで画面を更新しない', async () => {
   for (const initial of [null, {scriptURL: 'https://example.test/sw.js'}]) {

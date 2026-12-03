@@ -1128,10 +1128,38 @@ async function layoutSnapshot(page) {
                     pressed: node.getAttribute('aria-pressed'), disabled: node.disabled ?? null },
                 value: node instanceof HTMLInputElement ? node.value : null }];
         });
+        const historyLink = document.querySelector('#parents-modal a[href="/guides/tool-updates.html#pika-kotowaza"][target="_blank"][rel~="noopener"]');
         return { viewport: { width: innerWidth, height: innerHeight }, width: document.documentElement.scrollWidth,
             height: document.documentElement.scrollHeight, activeElement: document.activeElement?.id || document.activeElement?.tagName,
-            nodes };
+            historyLinkKey: historyLink ? key(historyLink) : null, nodes };
     });
+}
+
+function compareGuideActions(actual, previousNodes) {
+    const link = actual.nodes.find(node => node.key === actual.historyLinkKey);
+    assert.equal(link?.text, '更新履歴', '保護者向け案内からこの教材の履歴を別タブで開ける');
+    assert.equal(link.semantics.label, '更新履歴（新しいタブで開く）');
+    const row = actual.nodes.find(node => node.key === link.parent);
+    const close = actual.nodes.find(node => node.parent === row.key && node.text === '閉じる');
+    assert.ok(close && link.box.height >= 44 && close.box.height >= 44);
+    assert.equal(row.style.display, 'flex');
+    assert.equal(row.style.alignItems, 'center');
+    assert.equal(row.style.gap, '12px');
+    assert.ok(Math.abs(close.box.x - link.box.x - link.box.width - 12) <= 1, 'リンクと閉じるボタンの間隔を保つ');
+    assert.ok(Math.abs(link.box.y + link.box.height / 2 - close.box.y - close.box.height / 2) <= 1, '同じ行に収まる');
+
+    if (!previousNodes || previousNodes.has(link.key)) return new Map();
+    const oldRow = previousNodes.get(row.key), oldClose = previousNodes.get(close.key);
+    assert.deepEqual([oldRow.style.display, oldRow.style.alignItems, oldRow.style.gap], ['block', 'normal', 'normal']);
+    assert.equal(oldClose.style.display, 'inline-block');
+    assert.equal(close.style.display, 'block');
+    assert.ok(Math.abs(link.box.x - oldClose.box.x) <= 1, 'リンクの左端が元のボタンの左端と一致する');
+    assert.ok(Math.abs(close.box.x + close.box.width - oldClose.box.x - oldClose.box.width) <= 1, '元のボタンの右端を保つ');
+    return new Map([
+        [link.key, ['added']],
+        [row.key, ['style.display', 'style.alignItems', 'style.gap']],
+        [close.key, ['style.display', 'box.x', 'box.width']],
+    ]);
 }
 
 function compareLayout(actual, expected, name, state) {
@@ -1166,7 +1194,14 @@ function compareLayout(actual, expected, name, state) {
         return false;
     };
     const viewportFixReason = 'Short viewport quit-button clipping: game top padding 32px to 48px, exactly 16px vertical compensation';
-    const add = (difference, allowed = false) => (allowed ? allowedContentDifferences : differences).push(difference);
+    const guideChanges = state === 'modal' ? compareGuideActions(actual, previousNodes) : new Map();
+    const add = (difference, allowed = false) => {
+        if (guideChanges.get(difference.key)?.includes(difference.property)) {
+            allowedContentDifferences.push({ ...difference, reason: '元の操作行の幅と高さを保ったまま、更新履歴と閉じるボタンを並べる' });
+        } else {
+            (allowed ? allowedContentDifferences : differences).push(difference);
+        }
+    };
     for (const [key, previous] of previousNodes) {
         const node = actualNodes.get(key);
         if (!node) { add({ key, property: 'missing' }); continue; }
@@ -1289,6 +1324,7 @@ async function layoutSuite() {
                     }
                     const label = `${viewport.width}x${viewport.height}-${state}`, actual = await layoutSnapshot(page);
                     const expected = baseline ? await layoutSnapshot(baseline.page) : null;
+                    if (state === 'modal' && !baseline) compareGuideActions(actual);
                     if (state === 'result') {
                         actual.resultGradeContrast = await resultGradeContrast(page);
                         if (baseline) expected.resultGradeContrast = await resultGradeContrast(baseline.page);
@@ -1483,7 +1519,7 @@ try {
         boundaries: ['seeded Math.random', 'controlled browser clock and wall-clock jumps', 'storage fixtures/failures',
             'AudioContext constructor failure', 'native Chromium IME', 'synthetic document visibilitychange', 'keyboard/queued DOM input events'],
         assertions: 'Rendered DOM and read-only browser performance measurements only; no imported app code, exposed runtime state, mocked answers, forced internal transitions, or substituted built assets',
-        layoutExceptions: 'Audited dynamic text/reflow, exact result-grade contrast colors, and short active-game viewport top padding 32px→48px with only explained +16px vertical deltas; all exceptions recorded',
+        layoutExceptions: 'Audited dynamic text/reflow, result-grade contrast colors, short active-game viewport top padding 32px→48px, and the verified history link sharing the original parent-guide action row',
         productionLikeSmoke: 'Four fresh contexts with real Japanese fonts, service workers allowed, no routes/init scripts/clock/random overrides' });
     await layoutSuite();
     await gameplaySuite();

@@ -1,0 +1,556 @@
+[
+  {
+    "ja": "制作・デザイン",
+    "en": "Design and images",
+    "tools": [
+      {
+        "id": "screenshot-crop",
+        "name": "スクショ端カット",
+        "url": "/screenshot-crop/",
+        "entries": [
+          {
+            "date": "2026-12-01",
+            "ja": "スクショの編集中は自動更新で画面が切り替わらないようにしました。更新を反映するために、すべてのタブを閉じ直す手間もなくなりました。"
+          },
+          {
+            "date": "2026-11-26",
+            "ja": "切り取ったスクショに角丸や背景フレームを付けられるようにしました。余白や背景色を選んでから保存できます。"
+          },
+          {
+            "date": "2026-10-02",
+            "ja": "よく使う切り幅を3通り保存できるようにしました。同じスマホで撮った画像には、保存した切り幅を使えます。"
+          },
+          {
+            "date": "2026-10-01",
+            "ja": "スクショに写った時刻やナビゲーションバーを端末内で切り取るツールを公開しました。複数枚の画像をまとめて読み込めます。"
+          }
+        ]
+      },
+      {
+        "id": "motion-atlas",
+        "name": "動きの仕組み図鑑",
+        "url": "/motion-atlas/",
+        "entries": [
+          {
+            "date": "2026-11-28",
+            "ja": "JavaScriptを使わずに開いたときも、動きの分類と使いどころを早見表で読めるようにしました。"
+          },
+          {
+            "date": "2026-11-21",
+            "ja": "KatakataLabトップの「おすすめ！」から図鑑を開けるようにしました。気になる動きはスロー再生でも確かめられます。"
+          }
+        ]
+      },
+      {
+        "id": "aspect-ratio",
+        "name": "アスペクト比計算機",
+        "url": "/aspect-ratio-calc/",
+        "englishName": "Aspect Ratio Calculator",
+        "englishUrl": "/aspect-ratio-calc/en/",
+        "entries": [
+          {
+            "date": "2026-11-28",
+            "ja": "用途別の比率を選び、元の形と変更後の形をプレビューで比べられるようにしました。",
+            "en": "Choose a preset for your project and compare the original and new proportions in the preview."
+          }
+        ]
+      },
+      {
+        "id": "font-lab",
+        "name": "Katakata Font-Lab",
+        "url": "/font-lab/",
+        "englishName": "Japanese Web Font Tester",
+        "englishUrl": "/font-lab/en/",
+        "entries": [
+          {
+            "date": "2026-11-28",
+            "ja": "見出し用と本文用のおすすめフォントの組み合わせを追加しました。自分の文章で並べて読めます。",
+            "en": "Try a recommended heading and body font pairing and see how the two fonts look with your own text."
+          }
+        ]
+      },
+      {
+        "id": "emphasis-lines",
+        "name": "強調線・集中線メーカー",
+        "url": "/emphasis-lines/",
+        "englishName": "Emphasis Lines Generator",
+        "englishUrl": "/emphasis-lines/en/",
+        "entries": [
+          {
+            "date": "2026-11-26",
+            "ja": "スマホでキャンバス右下の操作ボタンが占める幅を小さくしました。暗い背景でも画面上部のリンクが読めるようにしました。"
+          },
+          {
+            "date": "2026-11-21",
+            "ja": "小さな画面で設定欄をページと一緒にスクロールできるようにしました。詳細設定を開いた状態でも下まで進めます。",
+            "en": "On small screens the settings now scroll with the page, so you can reach the last option even with advanced settings open."
+          }
+        ]
+      },
+      {
+        "id": "ogp-simulator",
+        "name": "OGPシミュレーター",
+        "url": "/ogp-simulator/",
+        "englishName": "Social Share Preview",
+        "englishUrl": "/ogp-simulator/en/",
+        "entries": [
+          {
+            "date": "2026-11-28",
+            "ja": "横長の画像に、中央が正方形に切り取られた場合の枠を重ねて表示できるようにしました。タイトルや顔が枠に収まるかを確認できます。",
+            "en": "Turn on the square guide to see which part of a wide image will survive a centered crop. You can check whether a face or title fits inside it."
+          }
+        ]
+      },
+      {
+        "id": "px-rem",
+        "name": "px / rem 変換ラボ",
+        "url": "/px-rem-converter/",
+        "englishName": "PX to REM Converter",
+        "englishUrl": "/px-rem-converter/en/",
+        "entries": [
+          {
+            "date": "2026-11-28",
+            "ja": "画面幅に応じて文字サイズを変えるCSSのclamp()を計算できるようにしました。サイズ表はCSS変数としてまとめてコピーできます。",
+            "en": "Calculate a CSS clamp() for text that changes size with the viewport. You can also copy the size table as CSS variables."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ja": "文章・開発・日常のツール",
+    "en": "Writing and everyday tools",
+    "tools": [
+      {
+        "id": "qrcode",
+        "name": "QRコード作成ツール",
+        "url": "/qrcode/",
+        "englishName": "QR Code Generator",
+        "englishUrl": "/qrcode/en/",
+        "entries": [
+          {
+            "date": "2026-12-03",
+            "ja": "Wi-Fiや連絡先のQRコードには「wifi」「vcard」など、種類に応じたファイル名が自動で付くようになりました。入力したパスワードや電話番号はこの名前に含まれません。CSVの一括読み込みは、1回につき4 MiB、見出しを含めて2万行、1行あたり256列までです。",
+            "en": "Wi-Fi and contact QR codes now use file names based on their type, such as “wifi” or “vcard”. Passwords and phone numbers stay out of these automatic names. Each CSV import supports up to 4 MiB, 20,000 rows including the header, and 256 columns per row."
+          },
+          {
+            "date": "2026-12-01",
+            "ja": "URLなどを入力している間は、自動更新で画面が切り替わらないようにしました。更新を反映するために、すべてのタブを閉じ直す手間もなくなりました。",
+            "en": "An automatic update no longer reloads the page while you are entering a URL or text. You can also receive an update without closing every tab."
+          },
+          {
+            "date": "2026-11-28",
+            "ja": "印刷する大きさや使う場所に合わせて、QRコードの誤り訂正レベルを選ぶ目安を追加しました。"
+          }
+        ]
+      },
+      {
+        "id": "word-changer",
+        "name": "実用ネタ文字変換",
+        "url": "/tool-wc-v1/",
+        "entries": [
+          {
+            "date": "2026-12-01",
+            "ja": "文章を入力したり変換結果を見たりしている間は、自動更新で画面が切り替わらないようにしました。すべてのタブを閉じ直さなくても更新を反映できます。"
+          },
+          {
+            "date": "2026-11-30",
+            "ja": "全角・半角やかな、逆さ文字など19種類の変換を、ツール一覧と用途別ガイドから開けるようにしました。"
+          }
+        ]
+      },
+      {
+        "id": "text-diff",
+        "name": "テキスト差分チェッカー",
+        "url": "/text-diff/",
+        "englishName": "Text Diff Checker",
+        "englishUrl": "/text-diff/en/",
+        "entries": [
+          {
+            "date": "2026-11-28",
+            "ja": "空白や改行コードの違いを無視する設定を追加しました。サンプルを切り替えて、どの違いが差分に残るかを試せます。",
+            "en": "You can now ignore whitespace and line-ending differences. Switch between samples to see what each setting changes in the comparison."
+          }
+        ]
+      },
+      {
+        "id": "password-generator",
+        "name": "パスワード生成ツール",
+        "url": "/password-generator/",
+        "entries": [
+          {
+            "date": "2026-11-28",
+            "ja": "単語を組み合わせて作るパスフレーズモードを追加しました。文字をランダムに並べる方法と切り替えられます。"
+          }
+        ]
+      },
+      {
+        "id": "discount-calc",
+        "name": "割引計算機",
+        "url": "/discount-calc/",
+        "entries": [
+          {
+            "date": "2026-11-26",
+            "ja": "買物メモを残したまま、価格・税率・追加割引の設定をまとめてリセットできるようにしました。"
+          },
+          {
+            "date": "2026-11-21",
+            "ja": "税込価格と税抜価格の商品を同じ買物メモに入れたときの合計額を修正しました。"
+          }
+        ]
+      },
+      {
+        "id": "seireki",
+        "name": "年齢・和暦・西暦早見表",
+        "url": "/seireki/",
+        "entries": [
+          {
+            "date": "2026-11-21",
+            "ja": "改元の年は、入力した月日まで見て元号を表示するようにしました。年だけ入力したときは前後の元号を両方表示します。"
+          }
+        ]
+      },
+      {
+        "id": "doujin-calc",
+        "name": "同人の価格と釣銭",
+        "url": "/doujin-calc/",
+        "entries": [
+          {
+            "date": "2026-12-03",
+            "ja": "部数や原価を入力しても、計算条件はページのURLに付きません。共有用のリンクは「部数・原価を含む計算条件のリンクをコピー」で作れます。スマホの釣銭早見表を横にスワイプして、100円玉の必要枚数と右端の釣銭準備金合計まで読めるようにしました。"
+          },
+          {
+            "date": "2026-10-27",
+            "ja": "部数や印刷費から、何部売れば費用を回収できるかを試算するツールを公開しました。頒布価格ごとに必要な釣銭も比べられます。"
+          }
+        ]
+      },
+      {
+        "id": "gravity-todo",
+        "name": "Gravity TODO",
+        "url": "/lab-tools/gravity-todo/",
+        "entries": [
+          {
+            "date": "2026-11-26",
+            "ja": "画面の幅を変えると、タスクの位置も左右の壁に合わせて調整されるようになりました。"
+          }
+        ]
+      },
+      {
+        "id": "chiritsumo-calc",
+        "name": "チリツモ逆算シミュレーター",
+        "url": "/chiritsumo-calc/",
+        "entries": [
+          {
+            "date": "2026-12-03",
+            "ja": "小さな画面では「チリツモ逆算」と「シミュレーター」の間で見出しを折り返すようにしました。"
+          },
+          {
+            "date": "2026-09-30",
+            "ja": "コーヒー代など、普段の出費を少し減らすと数年後にいくらになるかを試算できるようにしました。"
+          }
+        ]
+      },
+      {
+        "id": "moyamoya-sorter",
+        "name": "モヤモヤ仕分け機",
+        "url": "/moyamoya-sorter/",
+        "entries": [
+          {
+            "date": "2026-09-30",
+            "ja": "気がかりを、自分で変えられることと変えられないことに分け、今から2分でできる行動を一つ選ぶツールを公開しました。"
+          }
+        ]
+      },
+      {
+        "id": "code-studio",
+        "name": "KatakataLab CodeStudio",
+        "url": "/pikalab/code-studio/",
+        "entries": [
+          {
+            "date": "2026-12-03",
+            "ja": "作品を取り込んだときにCSSやJavaScriptが消えることがあった問題を修正しました。編集したHTML・CSS・JavaScriptは、外部サイトに接続せずにZIPファイルとして保存できます。Lucideのアイコンもプレビューで確認できます。"
+          },
+          {
+            "date": "2026-11-21",
+            "ja": "スマホでコードを編集しているとき、プレビューをボタンで開けるようにしました。表示を確かめたら編集画面に戻れます。"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ja": "遊び・記録",
+    "en": "Games and collections",
+    "tools": [
+      {
+        "id": "asobi-pocket",
+        "name": "あそびポケット",
+        "url": "/asobi-pocket/",
+        "entries": [
+          {
+            "date": "2026-12-03",
+            "ja": "記事やゲームを開いたときのアクセス解析から、共有リンクに付いたメモや、記事のどの見出しを開いたかという情報を除きました。"
+          },
+          {
+            "date": "2026-11-28",
+            "ja": "秘密投票とラウンドメモを追加しました。投票では、全員が投票を終えてから結果を発表します。"
+          },
+          {
+            "date": "2026-09-01",
+            "ja": "KatakataLabの作品一覧に、スマホ1台で遊べるゲームを集めた「あそびポケット」が加わりました。"
+          }
+        ]
+      },
+      {
+        "id": "higedanfan",
+        "name": "115万キロのファンノート",
+        "url": "/higedanfan/",
+        "entries": [
+          {
+            "date": "2026-12-01",
+            "ja": "「Evergreen」を楽曲ガイドに追加しました。おすすめ順では、新しく加わった楽曲を先に読めます。"
+          },
+          {
+            "date": "2026-11-26",
+            "ja": "スマホでツアーを検索するときの操作と、楽曲のキーを調整するボタンを見直しました。"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "ja": "PikaLab・学習ツール",
+    "en": "PikaLab and learning",
+    "tools": [
+      {
+        "id": "pikalab",
+        "name": "PikaLab",
+        "url": "/pikalab/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "入口と16の教材にイラストを追加しました。選んだ学年に検索結果がないときは、ほかの学年の教材も探せます。"
+          },
+          {
+            "date": "2026-12-01",
+            "ja": "すべてのタブを閉じ直さなくても、PikaLabの更新が反映されるようになりました。"
+          }
+        ]
+      },
+      {
+        "id": "pika-deepsea",
+        "name": "PIKALAB DEEP SEA",
+        "url": "/pikalab/deepsea_lab/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "展示の比較図で、小さな生き物も同じ縮尺で見比べられるようにしました。比較図には大きさが分かっている生き物を載せています。"
+          }
+        ]
+      },
+      {
+        "id": "pika-color",
+        "name": "いろのじっけんしつ DX",
+        "url": "/pikalab/color_lab/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "色を混ぜる前に、まず2色を選ぶことが分かる説明を追加しました。文字を大きくしても、調色やゲームの操作が画面に収まります。"
+          }
+        ]
+      },
+      {
+        "id": "pika-kanji",
+        "name": "かんじ・ガッタイ・ラボ",
+        "url": "/pikalab/kanji_lab/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "一度読み込んだ347字のデータを使って、同じ部品を持つ漢字を続けて探せるようにしました。"
+          }
+        ]
+      },
+      {
+        "id": "pika-rhythm",
+        "name": "リズム・スタジオ",
+        "url": "/pikalab/rhythm_lab/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "ドラムの音を16ステップに並べる遊び方と、お手本との聴き比べ方を教材の説明に加えました。"
+          },
+          {
+            "date": "2026-11-26",
+            "ja": "スマホでも、一音を試聴する操作と列を消す操作を読み分けやすくしました。"
+          }
+        ]
+      },
+      {
+        "id": "pika-manabi",
+        "name": "わくわく！まなびランド",
+        "url": "/pikalab/manabi_land/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "最初のお買い物は100円のりんごになりました。100円玉1枚でも、50円玉2枚でも、ちょうど払えば正解です。"
+          }
+        ]
+      },
+      {
+        "id": "pika-reader",
+        "name": "瞬読・スピードリーダー",
+        "url": "/pikalab/speed_reader/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "本棚で読める文章の出典を見直し、読んだあとに解く問題の選択肢と解説を本文に合わせて直しました。"
+          }
+        ]
+      },
+      {
+        "id": "pika-typing",
+        "name": "タイピング道場",
+        "url": "/pikalab/typing_dojo/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "ローマ字の正確率を、正しく打った文字と打ち間違えた文字から計算するようにしました。途中の打ち直しも記録に反映します。"
+          }
+        ]
+      },
+      {
+        "id": "pika-kotowaza",
+        "name": "ことわざクイズ",
+        "url": "/pikalab/kotowaza_quiz/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "空欄が同じ形になる問題を、答える前に見分けられるようにしました。四字熟語の問題には、そのことが分かる見出しが付きます。"
+          }
+        ]
+      },
+      {
+        "id": "pika-fraction",
+        "name": "分数・パーフェクトラボ",
+        "url": "/pikalab/fraction_lab/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "分数を小数や百分率で表示するとき、丸めた値だけに「約」を付けるようにしました。"
+          }
+        ]
+      },
+      {
+        "id": "pika-atom",
+        "name": "アトム・クラフト・ラボ",
+        "url": "/pikalab/atom_craft_lab/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "銅が酸素と結びつく反応の説明を直しました。10円玉を例に、どの元素が変化に関わるのかを読めます。"
+          }
+        ]
+      },
+      {
+        "id": "pika-space",
+        "name": "ほしぞら・アドベンチャー",
+        "url": "/pikalab/space_lab/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "惑星の大きさを比べる欄に、赤道で測った直径だと分かる表示を加えました。"
+          }
+        ]
+      },
+      {
+        "id": "pika-focus",
+        "name": "集中・ポモドーロスタジオ",
+        "url": "/pikalab/focus_studio/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "画面の幅に合わせてタイマーの文字盤の大きさを調整しました。小さな画面でも残り時間を確かめられます。"
+          }
+        ]
+      },
+      {
+        "id": "pika-paper",
+        "name": "なんでも用紙メーカー",
+        "url": "/pikalab/paper_gen/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "用紙の共有リンクを開くと、下書きの内容を端末内で読み込むようにしました。下書き本文はページの読み込み先に送られません。"
+          }
+        ]
+      },
+      {
+        "id": "pika-quest",
+        "name": "おうちクエストボード",
+        "url": "/pikalab/quest_board/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "文字を大きく表示したときの見出しと操作ボタンの配置を整えました。"
+          }
+        ]
+      },
+      {
+        "id": "pika-book",
+        "name": "読書感想文メーカー",
+        "url": "/pikalab/book_report/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "構成メモと下書きを共有するとき、受け取った人が全文を読めることを、リンクやQRコードを渡す前に確認できるようにしました。"
+          }
+        ]
+      },
+      {
+        "id": "pika-science",
+        "name": "自由研究・テーマメーカー",
+        "url": "/pikalab/science_maker/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "研究計画を書いた直後にページを再読み込みしても、入力した内容が戻るようになりました。テーマを探すときは、先に選んだ条件を引き継ぎます。"
+          }
+        ]
+      },
+      {
+        "id": "pika-detective",
+        "name": "実験探偵ラボ",
+        "url": "/pikalab/science_maker/fair_experiment/",
+        "entries": [
+          {
+            "date": "2026-10-16",
+            "ja": "2つの実験の条件を見比べる「実験探偵ラボ」を、自由研究・テーマメーカーから開けるようにしました。9つの事件を通して、実験の比べ方を考えます。"
+          }
+        ]
+      },
+      {
+        "id": "pika-eduplay",
+        "name": "ちいくひろば",
+        "url": "/pikalab/eduplay/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "「いろの図鑑」で、6つの色の名前と正しい色見本が対応するように直しました。"
+          }
+        ]
+      },
+      {
+        "id": "kids-smile-land",
+        "name": "キッズ・スマイル・ランド",
+        "url": "/lab-tools/kids-smile-land/",
+        "entries": [
+          {
+            "date": "2026-12-02",
+            "ja": "ひらがなの絵カードと例のことばの組み合わせを見直しました。絵合わせでも、動物以外の絵を含む問題に合った声かけにしました。"
+          }
+        ]
+      }
+    ]
+  }
+]

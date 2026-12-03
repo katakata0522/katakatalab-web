@@ -2,6 +2,8 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <script type="module" src="./js/plan-link.js?v=20261203"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>同人即売会の頒布価格・釣銭・損益 | KatakataLab</title>
   <meta name="description" content="部数と印刷費から、黒字になる部数と当日の釣銭枚数をブラウザだけで計算します。見本を除いた販売数、締切の目安、メロンとBOOTHの手取りも出します。">
@@ -837,6 +839,9 @@
             <span>合同誌精算書 コピー</span>
           </button>
         </div>
+        <button type="button" id="btn-copy-plan-link" class="mt-3 text-xs font-bold text-indigo-700 dark:text-indigo-300 underline">
+          部数・原価を含む計算条件のリンクをコピー
+        </button>
       </div>
 
     </div>
@@ -860,7 +865,7 @@
       <p class="text-xs text-slate-600 dark:text-slate-300 mb-3 leading-relaxed">
         同じ100部頒布でも、価格を<strong>600円〜800円</strong>にすると千円札支払い時の100円玉消費が急増します。500円または1,000円との差を事前に比べておくと、当日の釣銭切れと硬貨の持ち運び重量を両方見通しやすくなります。
       </p>
-      <div class="overflow-x-auto">
+      <div class="change-table-scroll" role="region" aria-labelledby="doujin-change-table-title" tabindex="0">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr class="border-b-2 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
@@ -1049,6 +1054,8 @@
       <div class="flex items-center justify-center gap-3 text-xs font-bold text-slate-600 dark:text-slate-400 flex-wrap">
         <a href="#terms" id="link-terms" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">利用規約・免責事項</a>
         <span>•</span>
+        <a href="/guides/tool-updates.html#doujin-calc" target="_blank" rel="noopener" aria-label="更新履歴（新しいタブで開く）" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">更新履歴</a>
+        <span>•</span>
         <a href="#privacy" id="link-privacy" class="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">プライバシーポリシー</a>
         <span>•</span>
         <a href="#tax-guide" id="link-tax-guide" class="hover:text-amber-600 dark:hover:text-amber-400 transition-colors">💡 同人サークル税務ガイド</a>
@@ -1076,7 +1083,7 @@
   <script src="../theme-sync.js?v=20261125"></script>
 
   <!-- アプリケーションモジュール読み込み -->
-  <script type="module" src="./js/app.js?v=20261125"></script>
+  <script type="module" src="./js/app.js?v=20261203"></script>
 
   <!-- Service Worker 登録 -->
   <script>

@@ -10,7 +10,8 @@ function bulk(){
  ctx.clearBulkPreview=()=>ctx.clears++;ctx.setBulkDownloadButtonsDisabled=x=>ctx.disabled=x;
  ctx.parseBulkCsv=()=>{ if(els.bulkCsvText.value==='INVALID'){state.bulkRows=[];ctx.disabled=true;els.bulkSummary.textContent='invalid';}else{state.bulkRows=[{value:els.bulkCsvText.value}];ctx.disabled=false;els.bulkSummary.textContent='loaded';}};
  const start=script.indexOf('  const invalidateBulkRead =')>=0?script.indexOf('  const invalidateBulkRead ='):script.indexOf('  const readBulkCsvFile =');
- vm.runInNewContext(script.slice(start,script.indexOf('  const updateQR =',start))+';this.read=readBulkCsvFile;this.invalidate=typeof invalidateBulkRead === "function" ? invalidateBulkRead : ()=>{};',ctx);
+ const limits=script.match(/^  const BULK_CSV_LIMITS = .*;$/m)?.[0] || '';
+ vm.runInNewContext(limits+'\n'+script.slice(start,script.indexOf('  const updateQR =',start))+';this.read=readBulkCsvFile;this.invalidate=typeof invalidateBulkRead === "function" ? invalidateBulkRead : ()=>{};',ctx);
  return ctx;
 }
 function deferred(){let resolve,reject; const promise=new Promise((r,j)=>{resolve=r;reject=j;});return {file:{text:()=>promise},resolve,reject};}

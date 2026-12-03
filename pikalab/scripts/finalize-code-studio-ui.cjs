@@ -6,6 +6,14 @@ const path = require('node:path');
 const { collectReachableCodeStudio } = require('../../.github/scripts/copy-code-studio-reachable.cjs');
 
 const SOURCE_PREFIX = 'pikalab/.code-studio/';
+const LIBRARY_HELP = {
+    ja: 'プレビューで使える同梱ライブラリはLucide Iconsです。Tailwind CSS、Font Awesome、jQueryと外部サイトのカスタムURLは、ZIPのHTMLに読み込み先を記録します。',
+    en: 'Lucide Icons is bundled for the preview. Tailwind CSS, Font Awesome, jQuery and custom URLs on other sites are included as links in the exported HTML.'
+};
+const LOCAL_LIBRARIES = [
+    { name: 'jszip.min.js', source: 'qrcode/vendor/jszip.min.js', sha256: 'acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e' },
+    { name: 'lucide.min.js', source: 'doujin-calc/js/lucide.min.js', sha256: '5de4fffddc1b41ad1226d5e986fcc552adb8ad9efd1566e71dfdcdb664f9a6c2' }
+];
 const TRANSLATION_BRANCH = 'if(n)if(e.children.length===0)e.innerHTML=n;else';
 const RICH_TRANSLATION_BRANCH = 'if(n)if(e.children.length===0||t===`modal_import_desc`||t===`modal_help_debug_desc`)e.innerHTML=n;else';
 const CLOSE_IDS = ['memo-close', 'tools-close', 'ai-panel-close', 'help-modal-close', 'ai-import-modal-close'];
@@ -51,14 +59,89 @@ function fixTranslationMarkup(source) {
     return replaceOnce(source, TRANSLATION_BRANCH, RICH_TRANSLATION_BRANCH, '翻訳処理');
 }
 
+// この関数はビルド時にプレビュー生成コードへ組み込む。ZIP内の外部リンクと保存データは元の処理に任せる。
+function previewLibraryUrl(value, pageUrl) {
+    try {
+        const page = new URL(pageUrl);
+        const url = new URL(value, page);
+        if (!['https:', 'http:'].includes(url.protocol) || url.origin !== page.origin || url.username || url.password) return '';
+        return url.href.replaceAll('&', '&amp;');
+    } catch {
+        return '';
+    }
+}
+
+function configureLocalLibraries(source) {
+    let bundle = replaceOnce(source, 'n.src=`https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js`',
+        'n.src=new URL("./jszip.min.js",import.meta.url).href', 'ZIPの読み込み先');
+    bundle = replaceOnce(bundle, 'e.libs&&(Object.keys(e.libs).filter(t=>e.libs[t]&&K9[t]).map(e=>({key:e,...K9[e]}))',
+        'e.libs&&(Object.keys(e.libs).filter(t=>e.libs[t]&&t===`lucide`).map(e=>({...K9[e],url:new URL("./lucide.min.js",import.meta.url).href}))',
+        'プレビュー用ライブラリの選択');
+    bundle = replaceOnce(bundle, 'e.customLibs.forEach(e=>{let t=e.trim();',
+        'e.customLibs.forEach(e=>{let t=(' + previewLibraryUrl.toString() + ')(e,location.href);if(!t)return;', 'プレビュー用カスタムURL');
+    for (const [language, title] of [['ja', '📦 外部ライブラリ (CDN)'], ['en', '📦 External Libraries (CDN)']]) {
+        const heading = language === 'ja' ? '📦 ライブラリ' : '📦 Libraries';
+        bundle = replaceOnce(bundle, 'title_libs:`' + title + '`', 'title_libs:`' + heading + '`,preview_library_help:' + JSON.stringify(LIBRARY_HELP[language]), 'ライブラリの説明（' + language + '）');
+    }
+    return bundle;
+}
+
+function restoreProjectEditors(source) {
+    // MonacoはsetValueの途中にも編集イベントを発火する。全欄を復元してから利用者の編集を受け付ける。
+    let bundle = replaceOnce(source, 'setValues(e){this.instances.html.setValue(',
+        'setValues(e){this.restoringProject=true;try{this.instances.html.setValue(', 'エディター一括復元の開始');
+    bundle = replaceOnce(bundle, 'this.instances.php.setValue(e.php||``)},syncState(e,t)',
+        'this.instances.php.setValue(e.php||``)}finally{this.restoringProject=false}},syncState(e,t)', 'エディター一括復元の終了');
+    bundle = replaceOnce(bundle, 'let r=()=>{typeof e==`function`&&e()};this.instances.html.onDidChangeModelContent(r)',
+        'let r=()=>{if(!this.restoringProject&&typeof e===`function`)e()};this.instances.html.onDidChangeModelContent(r)', '手入力の変更通知');
+    const importHandler = bundle.match(/onImport:e=>\{let n=e\.target\.files\[0\];[^]*?r\.readAsText\(n\)\},onShare:/)?.[0];
+    if (!importHandler) throw new Error('Code Studioのファイル取込処理を照合できません');
+    return replaceOnce(bundle, importHandler, `onImport:event=>{
+        const file = event.target.files[0];
+        if (!file) return;
+        event.target.value = "";
+        const readFailed = () => alert(q9.t("alert_import_failed"));
+        if (!CodeStudioSecurity.isProjectFileWithinLimit(file)) { readFailed(); return; }
+        const reader = new FileReader();
+        reader.onload = () => {
+            try {
+                const tabs = CodeStudioSecurity.validateProjectTabs(JSON.parse(reader.result));
+                if (!tabs) { alert(q9.t("alert_import_format_error")); return; }
+                Ar.tabs = tabs;
+                Ar.currentTabIdx = 0;
+                const tab = Ar.getCurrentTab();
+                Q9();
+                G9.setValues(tab);
+                Z9.syncLibsCheckboxes(tab);
+                Z9.DOM.tabNote.value = tab.note || "";
+                G9.updateLayout(tab.type, Ar.activeLang);
+                n();
+                X9.run(tab, t());
+                Ar.save();
+                Z9.showToast(q9.t("toast_import_success"));
+            } catch { readFailed(); }
+        };
+        reader.onerror = readFailed;
+        reader.readAsText(file);
+    },onShare:`, 'インポート時の設定復元');
+}
+
 function fixHtmlControls(source) {
     let html = source;
+    html = replaceOnce(html, 'プレビューは任意のJSとCDNを読みます。', 'プレビューでは入力したJavaScriptと同梱版のLucide Iconsが動きます。', 'プレビューの説明');
+    html = replaceOnce(html, '<h4 data-i18n="title_libs">📚 外部ライブラリ (CDN)</h4>',
+        '<h4 data-i18n="title_libs">📦 ライブラリ</h4><p data-i18n="preview_library_help">' + LIBRARY_HELP.ja + '</p><a href="./assets/third-party-notices.txt" target="_blank" rel="noopener">Licenses</a>', 'Toolsのライブラリ説明');
+    html = replaceOnce(html, 'Tailwind CSS などの外部ライブラリ(CDN)のワンクリック読み込みや、カスタムCDN追加機能が利用可能です。',
+        '同梱版のLucide Iconsと、ZIPに記録する外部ライブラリを選べます。', 'ヘルプのライブラリ説明');
     for (const id of CLOSE_IDS) {
         const pattern = new RegExp(`(<button\\b[^>]*\\bid="${id}"[^>]*>)✕(</button>)`, 'g');
         if ([...html.matchAll(pattern)].length !== 1) throw new Error(`Code Studioの閉じるボタンが一意に見つかりません: ${id}`);
         html = html.replace(pattern, (_, opening, closing) => `${opening.slice(0, -1)} aria-label="閉じる">${CLOSE_ICON}${closing}`);
     }
     html = replaceOnce(html, '>⚙ KatakataLab <span', `>${GEAR_ICON} KatakataLab <span`, 'ロゴ');
+    const guide = '<a href="/guides/codestudio-guide.html"';
+    const notes = '<a href="/guides/tool-updates.html#code-studio" target="_blank" rel="noopener" aria-label="更新履歴（新しいタブで開く）" style="display:inline-block;padding:.6em;color:var(--text-main);text-decoration:underline">更新履歴</a>';
+    html = replaceOnce(html, guide, `${notes}\n                ${guide}`, 'ヘルプのガイドリンク');
     html = replaceOnce(html, '<section class="preview-pane">', '<section class="preview-pane"><button id="mobile-open-preview" type="button"><span data-i18n="title_preview">👀 プレビュー</span></button>', 'プレビュー入口');
     return replaceOnce(html, '</head>', `${TOOLBAR_STYLE}\n</head>`, 'head');
 }
@@ -98,7 +181,14 @@ function prepareCodeStudioRevision(projectRoot) {
     if (modules.length !== 1) throw new Error('Code Studioのメインモジュールを一意に解決できません');
     const mainModule = modules[0][1];
     const assets = new Map([...originals].filter(([name]) => name.startsWith('assets/')));
-    assets.set(mainModule, Buffer.from(fixTranslationMarkup(assets.get(mainModule).toString('utf8'))));
+    for (const library of LOCAL_LIBRARIES) {
+        const bytes = fs.readFileSync(path.resolve(project, '..', library.source));
+        if (sha256(bytes) !== library.sha256) throw new Error('Code Studioの同梱ライブラリの版が変わりました: ' + library.source);
+        assets.set('assets/' + library.name, bytes);
+    }
+    assets.set('assets/third-party-notices.txt', fs.readFileSync(path.join(project, 'scripts/code-studio-vendor-notices.txt')));
+    const translated = fixTranslationMarkup(assets.get(mainModule).toString('utf8'));
+    assets.set(mainModule, Buffer.from(restoreProjectEditors(configureLocalLibraries(translated))));
     const extension = 'assets/code-studio.js';
     assets.set(extension, Buffer.from(initializeMobileNavigation(assets.get(extension).toString('utf8'))));
     const html = fixHtmlControls(originalHtml);
@@ -159,7 +249,7 @@ function finalizeCodeStudioBuild(buildRoot, { projectRoot = path.resolve(__dirna
     return { directory: revision.directory, mainModule: revision.mainModule, assetCount: revision.assets.size, archivePath: revision.archivePath };
 }
 
-module.exports = { fixTranslationMarkup, fixHtmlControls, prepareCodeStudioRevision, finalizeCodeStudioBuild };
+module.exports = { fixTranslationMarkup, fixHtmlControls, previewLibraryUrl, prepareCodeStudioRevision, finalizeCodeStudioBuild };
 
 if (require.main === module) {
     try {

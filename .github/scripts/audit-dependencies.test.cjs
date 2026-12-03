@@ -1,9 +1,29 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { reviewAudit, readCve, WITHDRAWN, REVIEWED } = require('./audit-dependencies.cjs');
+const path = require('node:path');
+const { reviewAudit, readCve, verifyQrVendorFiles, WITHDRAWN, REVIEWED } = require('./audit-dependencies.cjs');
 const record = { cveMetadata: { cveId: 'CVE-2026-93753', state: 'REJECTED' } };
 const lock = { packages: Object.fromEntries(Object.entries(REVIEWED).map(([name, version]) => [`node_modules/${name}`, { version }])) };
+test('QRの公開JSを公式npm固定版のlockと配布バイトに結び付ける', () => {
+    const directory = path.resolve(__dirname, '../../qrcode');
+    const manifest = require('../../qrcode/package.json');
+    const pinned = require('../../qrcode/package-lock.json');
+    const names = verifyQrVendorFiles(directory, manifest, pinned);
+    assert.equal(names.length, Object.keys(manifest.dependencies).length);
+    const name = 'jspdf';
+    const key = `${name}@${manifest.dependencies[name]}`;
+    const changed = structuredClone(manifest);
+    changed.vendoredBrowserFiles[key].sha256 = '0'.repeat(64);
+    assert.throws(() => verifyQrVendorFiles(directory, changed, pinned), /配布ファイル/);
+    const changedLock = structuredClone(pinned);
+    changedLock.packages['node_modules/jspdf'].integrity = 'different';
+    assert.throws(() => verifyQrVendorFiles(directory, manifest, changedLock), /固定版/);
+    delete changed.dependencies[name];
+    delete changed.vendoredBrowserFiles[key];
+    delete changedLock.packages[''].dependencies[name];
+    assert.throws(() => verifyQrVendorFiles(directory, changed, changedLock), /台帳にない/);
+});
 function report() {
     return { auditReportVersion: 2, metadata: { vulnerabilities: { total: 4 } }, vulnerabilities: {
         deepmerge: { severity: 'low', nodes: ['node_modules/deepmerge'], via: [{ name: 'deepmerge', url: WITHDRAWN, severity: 'low' }] },

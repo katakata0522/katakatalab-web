@@ -22,7 +22,7 @@ export const LEGAL_TAX_DATA = {
   privacy: `
     <div class="space-y-3 text-xs leading-relaxed">
       <h3 class="font-bold text-sm text-slate-900 dark:text-white">第1条（個人情報保護・端末内完結）</h3>
-      <p>本シミュレーターは完全クライアントサイド（ブラウザ内）で動作します。ユーザーが入力した部数、製造費、価格、売上メモ等のデータは外部サーバーへ一切送信されず、お使いの端末（LocalStorage）にのみ安全に保存されます。</p>
+      <p>入力した部数、製造費、価格、売上メモはブラウザ内で計算・保存します。計算条件のリンクをコピーすると、部数や原価を相手に共有できます。販売記録と持ち物チェックは端末内に保存します。以前の形式の共有リンクを初めて開く際には、アドレスに含まれる計算条件が配信サーバーに届く場合があります。</p>
       
       <h3 class="font-bold text-sm text-slate-900 dark:text-white">第2条（アクセス解析・Cookie）</h3>
       <p>本サイトでは、サービスの改善および利用状況の把握のためにGoogle Analytics等のアクセス解析ツール、またはCookieを使用した広告配信（Google AdSense等）を利用する場合があります。これらは匿名で収集され、個人を特定するものではありません。</p>

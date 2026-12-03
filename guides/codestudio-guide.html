@@ -89,11 +89,11 @@
                 <p class="guide-intro">「ChatGPTやClaudeにコードを書いてもらったけれど、どうやって動かせばいいのかわからない」「HTML、CSS、JavaScriptのファイルを分けて連携させるのが難しい」。そんな時に、まとめて貼り付けて動作を確認できるWebプレイグラウンド「PikaLab CodeStudio」の仕組みと使い方を解説します。</p>
                 <div class="guide-summary">
                     <span class="guide-chip">AI Paste 自動仕分け</span>
-                    <span class="guide-chip">ライブラリ(CDN)連携</span>
+                    <span class="guide-chip">ライブラリとZIP保存</span>
                     <span class="guide-chip">エラー日本語解説</span>
                     <span class="guide-chip">多言語切り替え</span>
                 </div>
-                <p class="guide-note" style="margin-top: 1rem;">作成者: かたかた / 更新日: 2026年8月2日</p>
+                <p class="guide-note" style="margin-top: 1rem;">作成者: かたかた / 更新日: <time datetime="2026-12-03">2026年12月3日</time></p>
                 <div class="guide-actions">
                     <a href="../pikalab/code-studio/" class="btn btn-primary">CodeStudioを使う</a>
                     <a href="../#projects" class="btn btn-secondary">他のツールも見る</a>
@@ -133,28 +133,19 @@
             </div>
 
             <div class="guide-section-card">
-                <h2>📦 2. 外部ライブラリ (CDN)：チェック一つで動くお助け衣装パーツ</h2>
-                <h3>〜 デザインやアイコンが「表示されない」問題を解決 〜</h3>
-                <p>AIはよく「Tailwind CSS」や「Lucide Icons」といった外部ツールを使ったコードを出力します。しかし、これらはネット上からツール本体を読み込む設定をしておかないと、<strong>「デザインがただの白黒になる」「アイコンが消えて文字だけになる」</strong>という問題が発生します。</p>
-                <p>CodeStudioでは、初心者でも難しく考えずに動かせるように、スイッチ一つでこれらの読み込みリンク(CDN)をプレビューに挿入できます。さらに今回、任意のCDN URLを自由に入力して追加・削除できる<strong>「カスタムライブラリ追加機能」</strong>も追加されました！</p>
+                <h2>📦 2. プレビューでアイコンを使う</h2>
+                <p>プレビューでは、HTML・CSS・JSの各タブに書いたコードを試せます。アイコンを表示するには、CodeStudioに同梱されているLucide Iconsを使います。</p>
                 <div class="guide-callout" style="border-left: 4px solid var(--primary-color); padding: 1rem 1.5rem; margin: 1rem 0; border-radius: 8px; background: rgba(255,255,255,0.02);">
-                    <h4>⚙️ 使い方手順</h4>
+                    <h3>星形のアイコンを表示する</h3>
                     <ol style="padding-left: 1.25rem; margin-top: 0.5rem; line-height: 1.6;">
-                        <li>右上の <strong>`⚙️ Tools`</strong> ボタンをクリックして、プレビュー設定パネルを開きます。</li>
-                        <li>パネルの中ほどにある <strong>`📦 外部ライブラリ (CDN)`</strong> から使いたいライブラリを選択するか、<strong>`➕ カスタムライブラリ (URL)`</strong> に任意のJS/CSSのCDN URLを貼り付けて「追加」を押します。
-                            <ul style="list-style-type: circle; padding-left: 1.25rem; margin-top: 0.25rem;">
-                                <li><strong>Tailwind CSS:</strong> 🎨 チェックするだけでモダンなデザインが瞬時に適用されます。</li>
-                                <li><strong>Lucide Icons / Font Awesome:</strong> 🌟/🚩 AIが多用する便利なアイコンを読み込みます。</li>
-                                <li><strong>任意のCDN:</strong> 📦 好きなCSSフレームワークやJavaScriptライブラリを自由に追加してプレビューに反映できます。</li>
-                            </ul>
-                        </li>
-                        <li>チェックを入れる、あるいはURLを追加すると自動的にプレビューが更新されます。</li>
+                        <li>「Tools」を開き、「ライブラリ」で「Lucide Icons」にチェックを入れます。</li>
+                        <li>HTMLタブに <code>&lt;i data-lucide="star"&gt;&lt;/i&gt;</code> と入力して実行すると、プレビューに星形のアイコンが表示されます。</li>
                     </ol>
                 </div>
                 <div class="guide-callout" style="border-left: 4px solid var(--accent-color); padding: 1rem 1.5rem; margin: 1rem 0; border-radius: 8px; background: rgba(59,130,246,0.04);">
-                    <strong>💡 ココが親切（ホスピタリティ設計）：</strong>
-                    複数のライブラリを読み込んでも、ツールが内部で「jQueryなどの基礎的なライブラリを先に読み込む」といった順序制御を自動で行うため、読み込み順によるエラーが起きません。
-                    <code>Lucide Icons</code> は、読み込み後に描画処理を1回呼びます。表示されないときは、プレビューを再実行してください。
+                    <h3>外部ライブラリを使う作品の保存</h3>
+                    <p>「Tools」で選んだTailwind CSS、Font Awesome、jQueryと、他のサイトのカスタムURLは、ZIPに含まれるHTMLにリンクとして記録されます。CodeStudioのプレビューでは、これらの外部ライブラリを読み込みません。</p>
+                    <p>「ZIP保存」を押すと、WebプロジェクトのHTML・CSS・JSをブラウザ内でZIPにまとめて保存できます。外部ライブラリを使う作品は、ZIPを展開し、インターネットに接続した状態で <code>index.html</code> を開いてください。</p>
                 </div>
             </div>
 
@@ -387,9 +378,9 @@
                             <li>JavaScriptでエラーが出ていないか、右下の <strong>`🌲 Logs`</strong> パネルを開いて確認しましょう。</li>
                         </ul>
                     </li>
-                    <li><strong>デザイン(Tailwind CSS)が適用されない場合：</strong>
+                    <li><strong>Tailwind CSSのデザインを確認したいとき</strong>
                         <ul>
-                            <li>右上の <strong>`⚙️ Tools`</strong> パネルを開き、 <strong>`Tailwind CSS`</strong> にチェックが入っているか確認してください。</li>
+                            <li>プレビューで見た目を調整するときは、CSSタブにスタイルを書きます。Tailwind CSSを使った作品は、「Tools」で「Tailwind CSS」を選んでZIPに保存し、展開した <code>index.html</code> を開いて確認できます。</li>
                         </ul>
                     </li>
                     <li><strong>ボタンを押しても何も反応しない場合：</strong>

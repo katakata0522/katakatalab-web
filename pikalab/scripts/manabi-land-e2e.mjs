@@ -336,6 +336,8 @@ async function geometry(page) {
             ...(document.querySelector('#parents-modal').open ? [document.querySelector('#parents-modal')] : [])];
         const wording = roots.map(node => {
             const clone = node.cloneNode(true);
+            // The added parent-guide link is checked separately; compare every original line and control.
+            clone.querySelector('a[href="/guides/tool-updates.html#pika-manabi"]')?.remove();
             // 新しい初回案内の内容と表示条件は、初回購入の操作テストで個別に検証する。
             clone.querySelector('#first-purchase-hint')?.remove();
             // 出題順とタイマー値は製品の固定文言ではない。選択肢生成の修正で順番が変わることを許容する。
@@ -366,6 +368,14 @@ async function layoutSuite() {
                 if (baseline) await ready(baseline, baselineUrl);
                 for (const state of STATES) {
                     await chooseState(page, state);
+                    if (state === 'parents') {
+                        const notes = page.locator('#parents-modal a[href="/guides/tool-updates.html#pika-manabi"]');
+                        assert.equal(await notes.innerText(), '更新履歴');
+                        assert.equal(await notes.getAttribute('target'), '_blank');
+                        const link = await notes.boundingBox();
+                        const close = await page.locator('#parents-modal [data-action="parents-modal-close"]').last().boundingBox();
+                        assert.ok(link && close && link.x + link.width <= close.x && Math.abs(link.y + link.height / 2 - close.y - close.height / 2) <= 2, '更新履歴と閉じるボタンが同じ行に収まる');
+                    }
                     const after = await geometry(page);
                     assert.ok(after.scrollWidth <= after.width + 1 && after.bodyWidth <= after.width + 1, `${state}: ページ全体に横はみ出しがない`);
                     await screenshot(page, `${viewport.width}x${viewport.height}-${state}-candidate`);

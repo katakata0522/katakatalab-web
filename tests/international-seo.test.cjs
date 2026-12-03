@@ -6,7 +6,7 @@ const {
   read,
   repositoryRoot,
 } = require('./helpers/repository.cjs');
-const { generateEnglishPages } = require('../scripts/generate-english-pages.cjs');
+const { generateEnglishPages, localizeTool, TOOL_CONFIGS } = require('../scripts/generate-english-pages.cjs');
 
 const englishPages = Object.freeze([
   {
@@ -140,6 +140,24 @@ test('旧英語生成器はレビュー済み公開HTMLを上書きできない'
     () => generateEnglishPages(repositoryRoot),
     /レビュー済み英語HTMLが正本/,
   );
+});
+
+test('英語版はパンくずで英語トップに戻り、プレビューでは入力中のページを移動しない', () => {
+  const fragmentTargets = { qrcode: ['qr-preview'], 'ogp-simulator': ['share-preview', 'ogTitle'] };
+  for (const config of TOOL_CONFIGS) {
+    const current = new URL(`https://katakatalab.com/${config.slug}/en/?type=wifi`);
+    for (const html of [read(config.output), localizeTool(config)]) {
+      const base = new URL(html.match(/<base\b[^>]*href="([^"]+)"/i)?.[1] || current.href, current);
+      const breadcrumb = html.match(/<nav\b[^>]*class="breadcrumbs-tool[^"]*"[^>]*>([\s\S]*?)<\/nav>/i);
+      const home = breadcrumb?.[1].match(/<a\b[^>]*href="([^"]+)"/i)?.[1];
+      assert.equal(new URL(home, base).href, 'https://katakatalab.com/en/', config.output);
+      for (const id of fragmentTargets[config.slug] || []) {
+        const href = html.match(new RegExp(`<a\\b[^>]*href="([^"]*#${id})"`, 'i'))?.[1];
+        assert.equal(new URL(href, base).href, current.href + '#' + id, config.output);
+        assert.ok(html.includes(`id="${id}"`), config.output);
+      }
+    }
+  }
 });
 
 test('日本語ページから英語版へ相互hreflangがつながっている', () => {
