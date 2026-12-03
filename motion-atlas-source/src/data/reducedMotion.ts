@@ -1,9 +1,7 @@
 /** Keep the example's reduced-motion rules local when pasted into an existing page. */
 export function withReducedMotion(id: string, code: string): string {
   const selector = `[data-motion-example="${id}"]`;
-  return `<div data-motion-example="${id}" style="display: contents">
-${code}
-</div>
+  return `${code}
 <style>
 @media (prefers-reduced-motion: reduce) {
   ${selector} *, ${selector} *::before, ${selector} *::after {

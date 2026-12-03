@@ -624,7 +624,12 @@ export const TAILWIND_PART_1: Record<string, TailwindBuilder> = {
   if (!modal || !openBtn || !closeBtn) return;
   openBtn.addEventListener('click', () => modal.showModal());
   document.addEventListener('keydown', e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!modal.open) modal.showModal(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      const focusedCopy = e.target.closest?.('[data-motion-example="search-command-modal"]');
+      if (e.defaultPrevented || (focusedCopy && !focusedCopy.contains(modal))) return;
+      e.preventDefault();
+      modal.open ? modal.close() : modal.showModal();
+    }
   });
   closeBtn.addEventListener('click', () => modal.close());
 })();

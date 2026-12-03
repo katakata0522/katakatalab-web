@@ -10,6 +10,8 @@ export interface StageRendererProps {
   effectiveDuration: number;
   controls: PatternControls;
   showXRay: boolean;
+  pagerMode?: 'pages' | 'more';
+  onPagerModeChange?: (mode: 'pages' | 'more') => void;
   viewportMode?: 'desktop' | 'mobile';
 }
 

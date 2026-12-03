@@ -1019,16 +1019,20 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
       }
     ],
     keywords: ['ページネーション', 'ページ送り', 'もっと見る', '一覧読み込み', '比較', '静的'],
-    buildPrompt: (params, targetNote) =>
+    buildPrompt: (params, targetNote, choice = { mode: 'pages', reason: '' }) =>
       buildStructuredPrompt({
         name: '用途別ページング比較（ページ番号 vs もっと見る）',
-        goal: '大量の一覧データを見せるとき、場所を記憶しやすい「1・2・3 番号式」とテンポ良く増やせる「もっと見る追加式」を要件に合わせて作り分けたいです。',
-        mechanism:
-          '配列の切り出しを page 指定の slice 制御（ページ番号）または表示件数上限加算制御（もっと見る）で安全に行います。',
+        goal: choice.mode === 'pages'
+          ? '商品一覧をページ番号で切り替え、前に見た商品と同じページをもう一度開けるようにしてください。'
+          : '「もっと見る」を押すと、表示中の商品を残したまま次の商品を末尾に追加してください。',
+        mechanism: choice.mode === 'pages' ? 'ページ番号と1ページの件数から表示範囲を求めます。'
+          : 'ボタンを押すたびに表示件数の上限を増やします。',
         isStatic: true,
         requirements: [
-          '全件表示に達したら「もっと見る」ボタンを非表示または完了状態へ切り替える',
-          '選択中のページ番号には aria-current="page" を付け、切り替え後の総件数も読み上げ可能にする'
+          choice.mode === 'pages' ? '選択中の番号に aria-current="page" を付ける'
+            : '全件表示したら追加ボタンを完了表示に切り替える',
+          '切り替えた後の表示件数を読み上げられるようにする',
+          ...(choice.reason.trim() ? [`この方式を選んだ理由：${choice.reason.trim()}`] : [])
         ],
         params,
         targetNote

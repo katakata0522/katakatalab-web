@@ -72,6 +72,19 @@ export function expandSearchTokens(rawQuery: string): string[][] {
   });
 }
 
+// Common descriptions readers use before they know the name of the effect.
+const intentWords: readonly [RegExp, string][] = [
+  [/下から|下から上/, '下から'], [/左から/, '左から'], [/一文字|1文字|一字ずつ/, '1文字'],
+  [/文字|見出し/, '文字'], [/先頭.{0,5}戻|トップ.{0,5}戻/, 'トップへ戻る'],
+  [/長押し|押し続け/, '長押し'], [/メール.{0,8}登録|メルマガ/, 'メール登録'],
+  [/パスワード/, 'パスワード'], [/メニュー/, 'メニュー'], [/写真|画像/, '画像'],
+  [/ページ.{0,3}送|前のページ/, 'ページ送り'], [/さらに読む|もっと見/, 'もっと見る']
+];
+
+export function searchHints(query: string): string[] {
+  return [...new Set(intentWords.filter(([match]) => match.test(query)).map(([, word]) => word))];
+}
+
 export type StageSurfaceKind = 'lab-grid' | 'browser-chrome' | 'ui-sheet' | 'gallery-matte';
 
 export interface StageFrameMeta {

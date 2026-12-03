@@ -66,7 +66,7 @@ export interface MotionPattern {
   hasViewportToggle?: boolean;
   steps: MechanismStep[];
   keywords: string[];
-  buildPrompt: (params: PatternControls, targetNote: string) => string;
+  buildPrompt: (params: PatternControls, targetNote: string, choice?: { mode: 'pages' | 'more'; reason: string }) => string;
   buildCode: (params: PatternControls) => string;
 }
 

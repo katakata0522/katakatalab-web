@@ -1221,6 +1221,8 @@ export const NAV_TABS_SEARCH_PATTERNS: MotionPattern[] = [
   });
   window.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      const focusedCopy = e.target.closest?.('[data-motion-example="search-command-modal"]');
+      if (e.defaultPrevented || (focusedCopy && !focusedCopy.contains(dialog))) return;
       e.preventDefault();
       dialog.open ? dialog.close() : dialog.showModal();
     }

@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowLeft, Layers, Star } from 'lucide-react';
 import type { CategoryId, CategoryMeta } from '../types/motion';
 
-export type NavFilterMode = CategoryId | 'all' | 'favorites';
+export type NavFilterMode = CategoryId | 'all' | 'favorites' | 'exercises';
 
 interface CategoryNavListProps {
   categories: readonly CategoryMeta[];
@@ -35,6 +35,11 @@ export const CategoryNavList: React.FC<CategoryNavListProps> = ({
         </div>
       )}
 
+      <button type="button" onClick={() => onSelect('exercises')}
+        aria-current={!isSearching && activeCategory === 'exercises' ? 'page' : undefined}
+        className="block w-full rounded-xl px-3 py-2 text-left text-sm font-semibold text-blue-700 hover:bg-blue-50">
+        作例で学ぶ演習集
+      </button>
       {/* お気に入り（上部に固定配置してアクセスしやすくする） */}
       <div className={isSidebar ? 'pb-1.5' : 'pb-1'}>
         <button

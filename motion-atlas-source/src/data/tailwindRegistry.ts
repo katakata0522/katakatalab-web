@@ -1,3 +1,4 @@
+import { instanceCode } from './snippetInstance';
 import { withReducedMotion } from './reducedMotion';
 import { MotionPattern, PatternControls } from '../types/motion';
 import { TailwindBuilder } from './tailwindHelpers';
@@ -18,7 +19,7 @@ export const TAILWIND_REGISTRY: Record<string, TailwindBuilder> = {
 export function renderTailwindCode(pattern: MotionPattern, params: PatternControls): string {
   const builder = TAILWIND_REGISTRY[pattern.id];
   if (builder) {
-    const code = builder(params);
+    const code = instanceCode(pattern.id, builder(params));
     return pattern.hasPlayback === false ? code : withReducedMotion(pattern.id, code);
   }
   return `<!-- ${pattern.title} (Tailwind CSS Fallback) -->\n${pattern.buildCode(params)}`;

@@ -45,6 +45,7 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
   effectiveDuration,
   controls,
   showXRay,
+  pagerMode = 'pages', onPagerModeChange,
   viewportMode = 'desktop'
 }) => {
   const easeCss = EASING_OPTIONS[controls.easing].css;
@@ -92,7 +93,6 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
   const [emptyRecovered, setEmptyRecovered] = useState(false);
 
   // #099 guide-pagination-vs-more
-  const [pagerMode, setPagerMode] = useState<'pages' | 'more'>('pages');
   const [pageNum, setPageNum] = useState(1);
   const [moreCount, setMoreCount] = useState(2);
 
@@ -906,7 +906,7 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
             <button
               type="button"
               aria-pressed={pagerMode === 'pages'}
-              onClick={() => setPagerMode('pages')}
+              onClick={() => onPagerModeChange?.('pages')}
               className={`flex-1 rounded-md py-1 text-[11px] font-bold ${
                 pagerMode === 'pages' ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-500'
               }`}
@@ -916,7 +916,7 @@ export const StageMonetizeGuidesExtended: React.FC<StageRendererProps> = ({
             <button
               type="button"
               aria-pressed={pagerMode === 'more'}
-              onClick={() => setPagerMode('more')}
+              onClick={() => onPagerModeChange?.('more')}
               className={`flex-1 rounded-md py-1 text-[11px] font-bold ${
                 pagerMode === 'more' ? 'bg-white text-zinc-900 shadow-xs' : 'text-zinc-500'
               }`}
