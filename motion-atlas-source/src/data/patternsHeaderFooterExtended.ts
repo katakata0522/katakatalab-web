@@ -1,3 +1,4 @@
+import { newsletterScenario, newsletterScript } from './newsletterDemo';
 import type { MotionPattern } from '../types/motion';
 import { EASING_OPTIONS, buildStructuredPrompt } from '../utils/motionHelpers';
 
@@ -624,7 +625,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
     subtitle: '記事サイトやニュースサービスで定番の、「読んだ勢いのままメールアドレスを1行で登録できる」実用フッター',
     mechanismTag: 'インライン入力フォーム + 送信済みフィードバック',
     xRayCaption: '説明文の横に [メールアドレス欄 ＋ 登録ボタン] を 1 セットで並べ、ページ移動なしで登録完了します',
-    interactiveHint: 'テスト用のアドレスで登録後の表示を試せます。このデモではアドレスを送信・登録しません。',
+    interactiveHint: '練習用のアドレスを入力し、登録中・失敗・再試行後の成功を順に確かめてください。このデモではアドレスを送信・登録しません。',
     hasPlayback: false,
     hasViewportToggle: true,
     defaultDuration: 0.35,
@@ -644,7 +645,7 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
       },
       {
         title: '③ 入力サニタイズと送信後メッセージを用意',
-        detail: '制御文字や不正文字を弾き、登録押下後はその場で「済み✓」等に切り替えて安心させます。',
+        detail: '登録中は二重送信を防ぎ、成功の応答が届いたら完了を表示します。失敗したら入力を残し、再試行できるようにします。',
         codeHint: 'aria-label="お知らせ登録"'
       }
     ],
@@ -672,8 +673,10 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
     </div>
     <small>操作デモ。入力内容は送信されません。</small>
 <form id="newsForm" class="news-form">
+      ${newsletterScenario}
       <input id="newsEmail" type="email" required maxlength="80" placeholder="you@example.com" aria-label="メールアドレス" />
-      <button type="submit" id="newsBtn">登録</button>
+      <button type="submit" id="newsBtn">登録デモ</button>
+        <span role="status"></span>
     </form>
   </div>
 </footer>
@@ -681,22 +684,12 @@ export const HEADER_FOOTER_EXTENDED_PATTERNS: MotionPattern[] = [
 <style>
 .news-footer { padding: 28px 24px; background: #fafafa; border-top: 1px solid #e4e4e7; }
 .news-row { max-width: 960px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
-.news-form { display: flex; gap: 8px; }
+.news-form { display: flex; flex-wrap: wrap; gap: 8px; }
 .news-form input { padding: 8px 12px; border: 1px solid #d4d4d8; border-radius: 8px; }
 .news-form button { padding: 8px 16px; border: 0; border-radius: 8px; background: #18181b; color: #fff; font-weight: 700; cursor: pointer; }
 </style>
 
-<script>
-(() => {
-  const form = document.getElementById('newsForm');
-  const btn = document.getElementById('newsBtn');
-  if (!form || !btn) return;
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    btn.textContent = '✓ 登録デモ完了（送信なし）';
-  });
-})();
-</script>`
+${newsletterScript}`
   },
   {
     id: 'ftr-compact-utility',

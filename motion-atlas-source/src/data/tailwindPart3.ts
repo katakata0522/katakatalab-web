@@ -1,3 +1,4 @@
+import { newsletterScenario, newsletterScript } from './newsletterDemo';
 import { buildPagination } from './pagination';
 import { buildFileDropzone } from './fileDropzone';
 import { TailwindBuilder, twTransition } from './tailwindHelpers';
@@ -223,26 +224,14 @@ export const TAILWIND_PART_3: Record<string, TailwindBuilder> = {
 <footer class="flex flex-wrap items-center justify-between gap-4 border-t border-zinc-200 bg-zinc-50 px-5 py-5 text-xs">
   <span class="font-bold text-zinc-900">新着UIの更新を受け取る</span>
   <small>操作デモ。入力内容は送信されません。</small>
-<form id="twNewsForm" class="flex items-center gap-2">
-    <input id="twNewsMail" type="email" required placeholder="you@example.com" class="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-blue-500" />
-    <button type="submit" class="rounded-lg bg-zinc-900 px-4 py-1.5 font-bold text-white hover:bg-zinc-700">登録</button>
+<form id="twNewsForm" class="flex flex-wrap items-center gap-2">
+    ${newsletterScenario}
+      <input id="twNewsMail" aria-label="メールアドレス" maxlength="80" type="email" required placeholder="you@example.com" class="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-blue-500" />
+    <button type="submit" class="rounded-lg bg-zinc-900 px-4 py-1.5 font-bold text-white hover:bg-zinc-700">登録デモ</button>
     <span id="twNewsMsg" class="text-[11px] font-semibold text-emerald-700" role="status"></span>
   </form>
 </footer>
-<script>
-(() => {
-  const form = document.getElementById('twNewsForm');
-  const mail = document.getElementById('twNewsMail');
-  const msg = document.getElementById('twNewsMsg');
-  if (!form || !mail || !msg) return;
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    if (!mail.value.includes('@')) return;
-    msg.textContent = '✓ 登録デモ完了（送信なし）';
-    mail.value = '';
-  });
-})();
-</script>`,
+${newsletterScript}`,
 
   'ftr-compact-utility': () => `<!-- Tailwind CSS: Status Indicator & Language Switch Footer -->
 <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 bg-white px-5 py-3 text-xs text-zinc-600">

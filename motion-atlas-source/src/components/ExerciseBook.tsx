@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 const lessons = [
   {
@@ -21,7 +21,7 @@ const lessons = [
   },
   {
     title: '登録完了を伝えるタイミング', ids: ['ftr-newsletter-form'],
-    task: 'お知らせメールの登録フォームを公開します。配信サービスへの登録に数秒かかることがあります。「登録完了」はいつ表示しますか。',
+    task: 'お知らせメールの登録フォームを公開します。作例に練習用のアドレスを入れ、初回の失敗と再試行を試してください。「登録完了」はいつ表示しますか。',
     choices: ['登録ボタンを押した直後', '配信サービスから登録成功の応答が届いた後'],
     answer: '押した直後は「登録中」と表示し、配信サービスから登録成功の応答が届いたら「登録完了」に切り替えます。失敗した場合は入力を残し、やり直せるようにします。図鑑のデモではメールを送信しません。'
   }
@@ -35,6 +35,7 @@ function Exercise({ lesson, renderCard, response, update, onUsePagination }: {
   response: Response; update: (patch: Partial<Response>) => void; onUsePagination: UsePagination;
 }) {
   const { choice, reason, revealed } = response;
+  const newsletter = lesson.ids[0] === 'ftr-newsletter-form';
   return <section className="space-y-4 rounded-2xl border border-blue-200 bg-white p-4 sm:p-6" aria-label={lesson.title}>
     <h2 className="text-lg font-bold">{lesson.title}</h2>
     <p className="text-sm leading-relaxed">{lesson.task}</p>
@@ -56,6 +57,9 @@ function Exercise({ lesson, renderCard, response, update, onUsePagination }: {
       className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">自分の答えと解答例を比べる</button>
     {revealed && <div aria-live="polite" className="space-y-2 rounded-lg bg-blue-50 p-4 text-sm">
       <p><strong>自分の答え</strong>　{choice}。{reason}</p><p><strong>解答例</strong>　{lesson.answer}</p>
+      {newsletter && <p>{choice === lesson.choices[0]
+        ? '押した直後に完了を表示したら、その後で失敗したお客さんには何が伝わるでしょう。作例で初回の失敗を試し、理由を書き直してみましょう。'
+        : '成功を待つ案ですね。登録中の二度押しをどう防ぐか、失敗後に何を残すかも作例で確かめましょう。'}</p>}
       {lesson.ids[0] === 'guide-pagination-vs-more' &&
         <button type="button" className="font-semibold text-blue-700 underline"
           onClick={() => onUsePagination(choice === lesson.choices[0] ? 'pages' : 'more', reason)}>
@@ -65,18 +69,50 @@ function Exercise({ lesson, renderCard, response, update, onUsePagination }: {
   </section>;
 }
 
-export function ExerciseBook({ renderCard, onUsePagination }: { renderCard: (id: string) => ReactNode; onUsePagination: UsePagination }) {
-  const [index, setIndex] = useState(0);
-  const [responses, setResponses] = useState<Record<number, Response>>({});
-  const response = responses[index] ?? { choice: '', reason: '', revealed: false };
+type Progress = { active: string; answers: Record<string, Response> };
+const storageKey = 'katakata_motion_exercises_v1';
+const emptyResponse = { choice: '', reason: '', revealed: false };
+
+function readProgress(): Progress {
+  const initial = { active: lessons[0].ids[0], answers: {} };
+  try {
+    const raw = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+    if (!raw) return initial;
+    const answers: Record<string, Response> = {};
+    for (const lesson of lessons) {
+      const entry = raw.answers?.[lesson.ids[0]];
+      if (!entry || typeof entry.reason !== 'string') continue;
+      const choice = lesson.choices.find(value => value === entry.choice) ?? '';
+      const reason = entry.reason.slice(0, 160);
+      answers[lesson.ids[0]] = { choice, reason, revealed: Boolean(choice && reason.trim() && entry.revealed === true) };
+    }
+    return { active: lessons.find(lesson => lesson.ids[0] === raw.active)?.ids[0] ?? initial.active, answers };
+  } catch { return initial; }
+}
+
+export function useExerciseProgress() {
+  const [progress, setProgress] = useState<Progress>(readProgress);
+  useEffect(() => {
+    try { localStorage.setItem(storageKey, JSON.stringify(progress)); } catch { /* Keep in-session progress. */ }
+  }, [progress]);
+  return { progress, setProgress };
+}
+
+export function ExerciseBook({ renderCard, onUsePagination, progress, setProgress }: {
+  renderCard: (id: string) => ReactNode; onUsePagination: UsePagination;
+} & ReturnType<typeof useExerciseProgress>) {
+  const index = lessons.findIndex(lesson => lesson.ids[0] === progress.active);
+  const lesson = lessons[index] ?? lessons[0];
+  const id = lesson.ids[0];
+  const response = progress.answers[id] ?? emptyResponse;
   return <div className="space-y-4">
     <label className="block text-sm font-semibold">取り組む課題
-      <select value={index} onChange={e => setIndex(Number(e.target.value))} className="ml-2 max-w-full rounded-lg border border-zinc-300 bg-white p-2">
+      <select value={index} onChange={e => { const next = lessons[Number(e.target.value)]; if (next) setProgress(prev => ({ ...prev, active: next.ids[0] })); }} className="ml-2 max-w-full rounded-lg border border-zinc-300 bg-white p-2">
         {lessons.map((lesson, i) => <option key={lesson.title} value={i}>{lesson.title}</option>)}
       </select>
     </label>
-    <Exercise key={index} lesson={lessons[index] ?? lessons[0]} renderCard={renderCard}
-      response={response} update={patch => setResponses(prev => ({ ...prev, [index]: { ...response, ...patch } }))}
+    <Exercise key={index} lesson={lesson} renderCard={renderCard}
+      response={response} update={patch => setProgress(prev => ({ ...prev, answers: { ...prev.answers, [id]: { ...(prev.answers[id] ?? emptyResponse), ...patch } } }))}
       onUsePagination={onUsePagination} />
   </div>;
 }

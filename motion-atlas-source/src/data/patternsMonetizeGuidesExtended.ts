@@ -991,9 +991,9 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
     id: 'guide-pagination-vs-more',
     category: 'guides',
     title: 'ページ送り「1・2・3」vs「もっと見る追加」の使い分け（静的）',
-    subtitle: '昨日見た青いペンは3ページ目にありました。もう一度探すなら、ページ番号と「もっと見る」のどちらを選びますか？',
+    subtitle: '昨日見た青いペンをもう一度探すなら、ページ番号と「もっと見る」のどちらを選びますか？',
     mechanismTag: 'ページ分割番号 vs 追記スライス読み込み（静的配置）',
-    xRayCaption: 'ページ番号なら3ページ目に直接戻れます。「もっと見る」なら、それまでの項目を残したまま次の項目を読み足せます。',
+    xRayCaption: 'ページ番号なら前に見たページに直接戻れます。「もっと見る」なら、それまでの項目を残したまま次の項目を読み足せます。',
     interactiveHint: '上の切り替えタブで「ページ番号」と「もっと見る」の両方の動きを試せます',
     hasPlayback: false,
     hasViewportToggle: true,
@@ -1003,7 +1003,7 @@ export const MONETIZE_GUIDES_EXTENDED_PATTERNS: MotionPattern[] = [
     hasEasingControl: false,
     steps: [
       {
-        title: '① 「あとで3ページ目に戻りたい」サイトは番号（1・2・3）',
+        title: '① 「あとで同じページに戻りたい」サイトは番号（1・2・3）',
         detail: 'EC商品や検索結果ではページ位置が記憶でき、フッターにもすぐ辿り着けます。',
         codeHint: 'items.slice((page - 1) * perPage, page * perPage)'
       },
