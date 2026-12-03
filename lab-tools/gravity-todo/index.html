@@ -36,7 +36,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Noto+Sans+JP:wght@700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20261121-task-controls">
+  <link rel="stylesheet" href="style.css?v=20261203-layout">
 
   <script src="vendor/matter.min.js"></script>
 </head>
@@ -61,11 +61,8 @@
             <h1>GRAVITY TODO</h1>
           </div>
           <div class="header-controls">
-            <button id="install-btn" class="icon-btn hidden" aria-label="アプリをインストール" title="アプリをインストール">📱</button>
             <button id="rearrange-btn" class="icon-btn" aria-label="ブロックを落として整列" title="ブロックを落として整列" disabled aria-disabled="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M5 21h14"/></svg></button>
-            <button id="bgm-btn" class="icon-btn" aria-label="BGM ON/OFF" title="BGM ON/OFF">🎵</button>
-            <button id="sfx-mute-btn" class="icon-btn" aria-label="効果音 ON/OFF" title="効果音 ON/OFF" aria-pressed="false">🔇</button>
-            <button id="settings-btn" class="icon-btn" aria-label="カラー設定" aria-expanded="false" aria-controls="settings-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg></button>
+            <button id="settings-btn" class="icon-btn" aria-label="色・音の設定" aria-expanded="false" aria-controls="settings-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></svg>設定</button>
             <button id="nuke-btn" class="hidden">全爆破</button>
           </div>
         </div>
@@ -85,7 +82,12 @@
           <button type="button" id="redo-btn" class="undo-btn" disabled>やり直す</button>
         </div>
         <p class="settings-note today-destroy-note">今日の爆破数は単件の手動爆破を数えます。元に戻しても減らず、やり直しでは増えません。</p>
-        <div id="settings-panel" class="settings-panel hidden" role="dialog" aria-label="カラー設定">
+        <div id="settings-panel" class="settings-panel hidden" role="dialog" aria-label="色・音の設定">
+          <div class="sound-settings">
+            <button type="button" id="bgm-btn" class="settings-text-btn" aria-label="BGM ON/OFF" title="BGM ON/OFF">BGM</button>
+            <button type="button" id="sfx-mute-btn" class="settings-text-btn" aria-label="効果音をミュート" title="効果音 ON/OFF" aria-pressed="false">効果音</button>
+            <button type="button" id="install-btn" class="settings-text-btn hidden" aria-label="アプリをインストール">アプリをインストール</button>
+          </div>
           <label class="settings-note"><input type="checkbox" id="reduced-effects"> 演出を控えめにする</label>
           <p class="settings-note">OSの「動きを減らす」設定も優先します。</p><p id="settings-save-status" role="status"></p>
           <p class="settings-heading">ブロックカラー</p>
@@ -227,7 +229,7 @@
   </div>
 
 
-  <script type="module" src="src/main.js?v=20261121-task-controls"></script>
+  <script type="module" src="src/main.js?v=20261203-layout"></script>
   <script>
     if ('serviceWorker' in navigator) {
       const register = () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(err => console.warn('SW registration failed:', err));

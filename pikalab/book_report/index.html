@@ -88,8 +88,9 @@
  
         <div id="progress-container" class="progress-container" role="progressbar" aria-valuenow="25" aria-valuemin="0" aria-valuemax="100" aria-label="進捗状況">
             <div class="flex justify-between mb-2 px-2 font-bold text-adventure-ocean text-sm">
-                <span>START</span>
-                <span>GOAL</span>
+                <span id="book-progress-book" aria-current="step">本の情報</span>
+                <span id="book-progress-questions">質問</span>
+                <span>構成メモ</span>
             </div>
             <div class="progress-track">
                 <div id="progress-bar" class="progress-bar" style="width: 25%">
@@ -101,6 +102,28 @@
             <div id="progress-announcement" class="sr-only" aria-live="polite"></div>
         </div>
  
+        <!-- マイ本棚（保存スロット切り替え） -->
+        <div class="slot-selector-container mb-6 p-4 bg-adventure-paper/60 border-2 border-dashed border-adventure-sky/30 rounded-2xl">
+            <span class="label text-xs text-adventure-ocean font-black mb-2 flex items-center gap-1">
+                <span class="material-symbols-rounded text-sm" aria-hidden="true">book</span>
+                📚 マイ本棚（ほぞんする場所をえらんでね）
+            </span>
+            <div class="flex gap-2" id="slot-tabs" role="tablist" aria-label="保存スロット">
+                <button type="button" class="slot-tab flex-1 active" data-slot="1" role="tab" aria-selected="true" id="slot-tab-1">
+                    <span class="slot-num font-black">1</span>
+                    <span class="slot-title text-xs font-bold block truncate" id="slot-title-1">からっぽ</span>
+                </button>
+                <button type="button" class="slot-tab flex-1" data-slot="2" role="tab" aria-selected="false" id="slot-tab-2">
+                    <span class="slot-num font-black">2</span>
+                    <span class="slot-title text-xs font-bold block truncate" id="slot-title-2">からっぽ</span>
+                </button>
+                <button type="button" class="slot-tab flex-1" data-slot="3" role="tab" aria-selected="false" id="slot-tab-3">
+                    <span class="slot-num font-black">3</span>
+                    <span class="slot-title text-xs font-bold block truncate" id="slot-title-3">からっぽ</span>
+                </button>
+            </div>
+        </div>
+
         <div id="wizard-form" class="wizard-card">
  
             <!-- Step 1 -->
@@ -110,28 +133,6 @@
                     <h2 id="step-1-title" class="text-2xl font-bold text-adventure-ocean">冒険の書（本の情報）</h2>
                 </div>
 
-                <!-- マイ本棚（保存スロット切り替え） -->
-                <div class="slot-selector-container mb-6 p-4 bg-adventure-paper/60 border-2 border-dashed border-adventure-sky/30 rounded-2xl">
-                    <span class="label text-xs text-adventure-ocean font-black mb-2 flex items-center gap-1">
-                        <span class="material-symbols-rounded text-sm" aria-hidden="true">book</span>
-                        📚 マイ本棚（ほぞんする場所をえらんでね）
-                    </span>
-                    <div class="flex gap-2" id="slot-tabs" role="tablist" aria-label="保存スロット">
-                        <button type="button" class="slot-tab flex-1 active" data-slot="1" role="tab" aria-selected="true" id="slot-tab-1">
-                            <span class="slot-num font-black">1</span>
-                            <span class="slot-title text-xs font-bold block truncate" id="slot-title-1">からっぽ</span>
-                        </button>
-                        <button type="button" class="slot-tab flex-1" data-slot="2" role="tab" aria-selected="false" id="slot-tab-2">
-                            <span class="slot-num font-black">2</span>
-                            <span class="slot-title text-xs font-bold block truncate" id="slot-title-2">からっぽ</span>
-                        </button>
-                        <button type="button" class="slot-tab flex-1" data-slot="3" role="tab" aria-selected="false" id="slot-tab-3">
-                            <span class="slot-num font-black">3</span>
-                            <span class="slot-title text-xs font-bold block truncate" id="slot-title-3">からっぽ</span>
-                        </button>
-                    </div>
-                </div>
- 
                 <div class="space-y-6">
                     <div class="input-wrapper mb-4">
                         <span class="label mb-2 flex items-center gap-1">
@@ -226,7 +227,7 @@
             <section id="step-2" class="step-card" aria-labelledby="step-2-title">
                 <div class="flex items-center gap-4 mb-6">
                     <div class="step-number rotate-neg-3">2</div>
-                    <h2 id="step-2-title" class="text-2xl font-bold text-adventure-ocean">旅のきっかけ（選んだ理由）</h2>
+                    <h2 id="step-2-title" tabindex="-1" class="text-2xl font-bold text-adventure-ocean">旅のきっかけ（選んだ理由）</h2>
                 </div>
                 <p class="text-gray-500 font-bold mb-6 bg-blue-50 p-3 rounded-lg inline-block">💡 正直な理由でOK！近いものを選んでね。</p>
  
@@ -388,10 +389,17 @@
         <section id="result-section" class="hidden mt-8" aria-labelledby="result-title">
             <div class="bg-white rounded-3xl overflow-hidden card-shadow border-4 border-white">
                 <div class="result-header">
+                    <span class="book-result-stage">3 / 3　構成メモ</span>
                     <h2 id="result-title" class="text-3xl font-black text-white mb-2 relative z-10 drop-shadow-md">🎉 クエストクリア！</h2>
                     <p class="text-white font-bold relative z-10 opacity-90">これが君だけの読書感想文「設計図」だ！</p>
                 </div>
  
+                <div class="book-paper-handoff">
+                    <a href="../paper_gen/?load_draft=true" target="_blank" rel="noopener noreferrer" class="btn-adventure bg-adventure-sun text-adventure-ocean font-bold py-3 px-6 rounded-xl flex items-center justify-center gap-2 hover:scale-105 active:scale-95 transition-all text-center" id="print-genko-btn" style="text-decoration: none;">
+                        <span class="material-symbols-rounded" aria-hidden="true">grid_goldenratio</span> 原稿用紙で印刷 🪄
+                    </a>
+                </div>
+
                 <!-- 原稿用紙メーター -->
                 <div class="meter-container bg-adventure-paper border-b-4 border-adventure-sand p-6 text-center relative z-10">
                     <h4 class="text-lg font-black text-adventure-ocean mb-3 flex items-center justify-center gap-2">
@@ -411,7 +419,19 @@
                     <p class="text-xs text-adventure-ocean opacity-70 font-bold mt-3">※あらすじの文字数は含みません。構成案を繋ぎ合わせたときのおおよその目安です ✏️</p>
                 </div>
  
-                <div class="result-body space-y-10">
+                <div class="book-review">
+                    <details id="book-answers" class="book-answers">
+                        <summary>自分の回答を見返す</summary>
+                        <dl>
+                            <dt>この本を選んだ理由</dt><dd id="answer-reason"></dd>
+                            <dt>心に残った場面</dt><dd id="answer-scene"></dd>
+                            <dt>そのときの気持ち</dt><dd id="answer-feeling"></dd>
+                            <dt>自分だったら</dt><dd id="answer-myself"></dd>
+                            <dt>読んだあとに考えたこと</dt><dd id="answer-conclusion"></dd>
+                        </dl>
+                        <button type="button" id="edit-book-answers">回答を直す</button>
+                    </details>
+                    <div class="result-body space-y-10">
                     <div class="timeline-item">
                         <h3 class="text-xl font-bold text-adventure-ocean mb-4 flex items-center gap-2"><span class="paragraph-badge">第１段落</span><span class="material-symbols-rounded" aria-hidden="true">edit_note</span> 【はじめ】書き出しを選ぼう</h3>
                         <p class="text-sm text-gray-500 mb-4 font-bold">👇 好きなパターンを1つ選んで書き始めよう！</p>
@@ -472,6 +492,8 @@
                             <p id="conclusion-text" class="text-gray-800 font-bold bg-white p-4 rounded-xl border-2 border-orange-100 shadow-sm"></p>
                         </div>
                     </div>
+                </div>
+
                 </div>
 
                 <!-- 下書き清書エディタ -->
@@ -537,9 +559,7 @@
                     </button>
  
                     <button type="button" class="btn-adventure bg-adventure-ocean text-white font-bold py-3 px-6 rounded-xl flex items-center justify-center gap-2" id="download-text-btn"><span class="material-symbols-rounded" aria-hidden="true">save</span> 保存する</button>
-                    <a href="../paper_gen/?load_draft=true" target="_blank" rel="noopener noreferrer" class="btn-adventure bg-adventure-sun text-adventure-ocean font-bold py-3 px-6 rounded-xl flex items-center justify-center gap-2 hover:scale-105 active:scale-95 transition-all text-center" id="print-genko-btn" style="text-decoration: none;">
-                        <span class="material-symbols-rounded" aria-hidden="true">grid_goldenratio</span> 原稿用紙で印刷 🪄
-                    </a>
+
                     <button type="button" class="btn-secondary bg-white border-2 border-gray-200 text-gray-600 font-bold py-3 px-6 rounded-xl flex items-center justify-center gap-2" id="print-btn"><span class="material-symbols-rounded" aria-hidden="true">print</span> 画面を印刷</button>
                     <button type="button" class="text-gray-400 font-bold py-3 px-6 rounded-xl flex items-center justify-center gap-2 hover:text-red-400 text-sm" id="reset-btn"><span class="material-symbols-rounded" aria-hidden="true">refresh</span> 最初から</button>
                 </div>

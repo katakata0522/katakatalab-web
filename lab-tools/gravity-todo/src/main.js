@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bgm = engine.bgmManager;
   const updateBgmBtn = (playing) => {
     if (!bgmBtn) return;
-    bgmBtn.textContent = playing ? '🔊' : '🎵';
+    bgmBtn.textContent = playing ? 'BGM オン' : 'BGM オフ';
     bgmBtn.setAttribute('aria-pressed', String(playing));
     bgmBtn.classList.toggle('is-active', playing);
     bgmBtn.title = playing ? 'BGM OFF' : 'BGM ON';
@@ -63,7 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const sfxMuteBtn = document.getElementById('sfx-mute-btn');
   const updateSfxBtn = (muted) => {
     if (!sfxMuteBtn) return;
-    sfxMuteBtn.textContent = muted ? '🔇' : '🔈';
+    sfxMuteBtn.textContent = muted ? '効果音 オフ' : '効果音 オン';
     sfxMuteBtn.setAttribute('aria-pressed', String(muted));
     sfxMuteBtn.title = muted ? '効果音を出す' : '効果音を止める';
   };
@@ -184,6 +184,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const isOpen = !settingsPanel.classList.contains('hidden');
     settingsPanel.classList.toggle('hidden');
     settingsBtn.setAttribute('aria-expanded', String(!isOpen));
+    if (!isOpen) bgmBtn?.focus({preventScroll:true});
+  });
+  settingsPanel?.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      settingsPanel.classList.add('hidden');
+      settingsBtn.setAttribute('aria-expanded', 'false');
+      settingsBtn.focus({preventScroll:true});
+    }
   });
   document.addEventListener('click', (e) => {
     if (!settingsPanel?.classList.contains('hidden') &&

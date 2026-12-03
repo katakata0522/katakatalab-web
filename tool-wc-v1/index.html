@@ -22,10 +22,10 @@
   <link rel="icon" type="image/png" href="/icon-192.png">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"実用ネタ文字変換","url":"https://katakatalab.com/tool-wc-v1/","description":"19種類の実用・ネタ文字変換","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"}}</script>
   <script src="./theme.js?v=20261201-wc1"></script>
-  <link rel="stylesheet" href="./style.css?v=20261201-wc1">
+  <link rel="stylesheet" href="./style.css?v=20261203-layout">
   <script src="./conversions.js?v=20261129-wc2" defer></script>
   <script src="./methods.js?v=20261129-wc2" defer></script>
-  <script src="./app.js?v=20261201-wc2" defer></script>
+  <script src="./app.js?v=20261203-layout" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -49,15 +49,20 @@
     <div class="tool-layout" id="toolLayout" hidden>
       <section class="method-section" aria-labelledby="methodHeading">
         <h2 id="methodHeading">変換方法</h2>
-        <div class="category-tabs" role="tablist" aria-label="変換カテゴリ">
-          <button id="tab-practical" type="button" role="tab" aria-selected="true" aria-controls="practicalPanel">実用 <span>10</span></button>
-          <button id="tab-fun" type="button" role="tab" aria-selected="false" aria-controls="funPanel" tabindex="-1">ネタ <span>9</span></button>
-        </div>
-        <div id="practicalPanel" class="method-panel" role="tabpanel" aria-labelledby="tab-practical">
-          <div id="practicalTabsContainer" class="method-grid" role="group" aria-label="実用変換"></div>
-        </div>
-        <div id="funPanel" class="method-panel" role="tabpanel" aria-labelledby="tab-fun" hidden>
-          <div id="funTabsContainer" class="method-grid" role="group" aria-label="ネタ変換"></div>
+        <button id="methodToggle" type="button" aria-controls="methodChoices" aria-expanded="false" aria-labelledby="methodHeading activeMethodName methodToggleAction" hidden>
+          <strong id="activeMethodName"></strong><span id="methodToggleAction">変更</span>
+        </button>
+        <div id="methodChoices">
+          <div class="category-tabs" role="tablist" aria-label="変換カテゴリ">
+            <button id="tab-practical" type="button" role="tab" aria-selected="true" aria-controls="practicalPanel">実用 <span>10</span></button>
+            <button id="tab-fun" type="button" role="tab" aria-selected="false" aria-controls="funPanel" tabindex="-1">ネタ <span>9</span></button>
+          </div>
+          <div id="practicalPanel" class="method-panel" role="tabpanel" aria-labelledby="tab-practical">
+            <div id="practicalTabsContainer" class="method-grid" role="group" aria-label="実用変換"></div>
+          </div>
+          <div id="funPanel" class="method-panel" role="tabpanel" aria-labelledby="tab-fun" hidden>
+            <div id="funTabsContainer" class="method-grid" role="group" aria-label="ネタ変換"></div>
+          </div>
         </div>
         <div class="method-example">
           <div class="example-label">変換イメージ</div>
@@ -104,11 +109,13 @@
       </section>
     </div>
     <section class="guide" aria-labelledby="guideHeading">
-      <h2 id="guideHeading">使い方と注意点</h2>
-      <p>変換方法を選び、文章を入力して「変換する」を押すと結果が表示されます。「入力に戻す」で別の変換を続けて試せます。結果はコピーして自由にご利用ください。</p>
-      <p>全角・半角の英数字変換は記号を変更しません。ランダムなネタ文字は翻訳ではなく、意味のない文字列です。「突然の死」の囲みは等幅フォントを想定しており、投稿先のフォントによって見え方が異なります。</p>
-      <p>文字数は見た目の文字のまとまりで数え、入力上限は2000 UTF-16コード単位（絵文字などは複数と数えます）。オフライン起動は、オンラインで必要なファイルの保存が完了した後に利用できます。</p>
-      <p id="pwaStatus" class="muted" role="status"></p>
+      <details id="usageNotes">
+        <summary><h2 id="guideHeading">使い方と注意点</h2></summary>
+        <p>変換方法を選び、文章を入力して「変換する」を押すと結果が表示されます。「入力に戻す」で別の変換を続けて試せます。結果はコピーして自由にご利用ください。</p>
+        <p>全角・半角の英数字変換は記号を変更しません。ランダムなネタ文字は翻訳ではなく、意味のない文字列です。「突然の死」の囲みは等幅フォントを想定しており、投稿先のフォントによって見え方が異なります。</p>
+        <p>文字数は見た目の文字のまとまりで数え、入力上限は2000 UTF-16コード単位（絵文字などは複数と数えます）。オフライン起動は、オンラインで必要なファイルの保存が完了した後に利用できます。</p>
+        <p id="pwaStatus" class="muted" role="status"></p>
+      </details>
     </section>
   </main>
   <footer><a href="/">KatakataLab</a><a href="/guides/tool-updates.html#word-changer" target="_blank" rel="noopener" aria-label="更新履歴（新しいタブで開く）">更新履歴</a><a href="/terms.html">利用規約</a><span>© かたかた</span></footer>

@@ -1115,3 +1115,10 @@ body.dark-mode .btn-copy-meta:hover {
   box-sizing: border-box;
 }
 
+.sizing-link { display: block; margin-block: 18px; }
+.sizing-link > summary { padding: 12px 16px; cursor: pointer; font-weight: 700; }
+.sizing-link .sister-banner-card { margin: 0 12px 12px; }
+@media (min-width: 760px) and (max-width: 900px) {
+  .two-column-layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 14px; }
+  .preview-panel { padding: 14px; }
+}

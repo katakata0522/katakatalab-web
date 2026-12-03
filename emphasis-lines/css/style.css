@@ -711,3 +711,32 @@ input[type="checkbox"] {
         transition: none !important;
     }
 }
+
+.canvas-history {
+    position: absolute; left: .5rem; bottom: .5rem; z-index: 10;
+    display: flex; align-items: center; gap: .125rem; padding: .125rem;
+    border-radius: .5rem; background: rgba(31, 41, 55, .94);
+}
+.canvas-history button { min-width: 40px; min-height: 40px; }
+.export-mode { margin-bottom: .5rem; }
+.return-to-canvas { display: none; }
+.export-mode > label { margin-bottom: .25rem; }
+.export-mode .mode-btn { min-height: 36px; }
+@media (max-width: 767px), (max-width: 1024px) and (max-height: 500px) {
+    .settings-panel .export-panel { padding-block: .4rem calc(.4rem + env(safe-area-inset-bottom)); }
+    .settings-panel .export-panel > .export-mode { padding-bottom: 0; }
+    .export-mode > label { display: inline-block; }
+    .export-mode #modeDesc { margin-top: .15rem; }
+    .export-mode .mode-btn { padding-block: .25rem; }
+}
+@media (max-height: 500px) {
+    .settings-panel .export-panel { position: static; }
+}
+@media (max-width: 767px) and (min-height: 650px) {
+    #canvasContainer { position: sticky; top: 0; z-index: 21; height: clamp(170px, 28svh, 250px); }
+    html:has(#canvasContainer) { scroll-padding-block: clamp(170px, 28svh, 250px) 10rem; }
+}
+@media (max-width: 767px) and (max-height: 649px), (max-width: 1024px) and (max-height: 500px) {
+    .return-to-canvas { float: right; display: inline-flex; align-items: center; color: #93c5fd; font-size: .75rem; text-decoration: underline; min-height: 28px; }
+    .export-mode > .flex { clear: both; }
+}

@@ -357,6 +357,7 @@ const app = {
     dom: {},
     initDOMReferences() {
         this.dom.timerDisplay = document.getElementById('timer-display');
+        this.dom.mixerTimer = document.getElementById('mixer-timer');
         this.dom.timerLabel = document.getElementById('timer-label');
         this.dom.progressCircle = document.getElementById('progress-ring');
         this.dom.playIcon = document.getElementById('icon-timer');
@@ -670,6 +671,7 @@ const app = {
         const m = Math.floor(this.timeLeft / 60);
         const s = this.timeLeft % 60;
         this.dom.timerDisplay.innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        if (this.dom.mixerTimer) this.dom.mixerTimer.textContent = this.dom.timerDisplay.innerText;
         const nextTitle = this.isRunning ? `(${m}:${s.toString().padStart(2, '0')}) Focus Studio` : 'Focus Studio';
         if (document.title !== nextTitle) document.title = nextTitle;
         const percent = this.totalTime > 0 ? ((this.totalTime - this.timeLeft) / this.totalTime) * 100 : 0;

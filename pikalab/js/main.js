@@ -91,6 +91,21 @@ function bindUiEvents() {
         volumeSlider.addEventListener('input', (e) => setVolume(e.target.value));
     }
 
+    const categoryTabs = document.getElementById('category-tabs');
+    const categoryReturn = document.getElementById('category-return');
+    if (categoryTabs && categoryReturn && 'IntersectionObserver' in window) {
+        new IntersectionObserver(([entry]) => {
+            categoryReturn.classList.toggle('is-floating', entry.boundingClientRect.bottom < 0);
+        }).observe(categoryTabs);
+        categoryReturn.addEventListener('click', event => {
+            const selected = categoryTabs.querySelector('[aria-pressed="true"]');
+            if (!selected) return;
+            event.preventDefault();
+            categoryTabs.scrollIntoView({ block: 'start' });
+            selected.focus({ preventScroll: true });
+        });
+    }
+
     // タブボタン
     TAB_BUTTON_IDS.forEach(id => {
         const btn = document.getElementById(id);

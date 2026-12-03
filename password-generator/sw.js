@@ -1,12 +1,12 @@
 // Service Worker for Password Gen
 const CACHE_PREFIX = 'password-gen-';
-const CACHE_NAME = 'password-gen-v24';
+const CACHE_NAME = 'password-gen-v25';
 const RUNTIME_CACHE = 'password-gen-runtime-v5';
 const ASSETS = [
     './',
     './index.html',
-    './style.css?v=20261121-tools',
-    './script.js?v=20261121-tools',
+    './style.css?v=20261203-layout',
+    './script.js?v=20261203-layout',
     './pwd-logic.js',
     './vault.js',
     './manifest.json',

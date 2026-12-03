@@ -6,7 +6,7 @@
   <title>PX to REM 変換ラボ｜Web制作・デザイナー向け計算ツール - KatakataLab</title>
   <meta name="description" content="Web制作で必須のPXとREMを相互変換できる計算ツール。基準値(Root)の変更、リアルタイムプレビュー、CSSコピペ用の一覧表生成機能付き。">
   
-  <link rel="stylesheet" href="style.css?v=20261125-refactored">
+  <link rel="stylesheet" href="style.css?v=20261203-layout">
 
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://katakatalab.com/px-rem-converter/">
@@ -65,6 +65,7 @@
     </div>
   </header>
 
+  <div class="converter-workspace">
   <section class="converter-panel">
     <div class="input-card" id="pxCard">
       <div class="input-card-head">
@@ -90,13 +91,11 @@
       </div>
     </div>
   </section>
-
-  <div class="root-explain">
-    <p>ブラウザの既定はだいたい <strong>16px = 1rem</strong> です。root を 10 にすると <strong>14px = 1.4rem</strong> になります。</p>
-    <p><code>font-size: 62.5%</code> は「ユーザー既定の 62.5%」なので、既定が 16px なら約 10px、ユーザーが 20px なら 12.5px です。<code>font-size: 10px</code> 固定とは別です。</p>
-    <p>このページの基準入力には、プロジェクトの実際の root を入れてください。</p>
-  </div>
-
+  <nav class="converter-links" aria-label="換算ツール内の移動">
+    <a href="#rootBase">PX / REM</a>
+    <a href="#sizeList">早見表・CSS生成</a>
+    <a href="#clampSection">clamp() 計算</a>
+  </nav>
   <section class="preview-area">
     <h2 class="sub-title">見た目の確認</h2>
     <div class="preview-box">
@@ -110,8 +109,15 @@
     <p id="previewLimitNotice" class="helper-text" role="status" aria-live="polite" hidden></p>
     <p class="preview-note">プレビュー箱の文字サイズはこのページの基準値です。本文は箱を擬似ルートにした rem 相当（親基準の em）で見せています。本物の rem は文書の html を見ます。これはこのページの基準値での見た目です。OSの文字サイズ変更そのものではありません。</p>
   </section>
+  </div>
 
-  <section class="cheatsheet-area">
+  <div class="root-explain">
+    <p>ブラウザの既定はだいたい <strong>16px = 1rem</strong> です。root を 10 にすると <strong>14px = 1.4rem</strong> になります。</p>
+    <p><code>font-size: 62.5%</code> は「ユーザー既定の 62.5%」なので、既定が 16px なら約 10px、ユーザーが 20px なら 12.5px です。<code>font-size: 10px</code> 固定とは別です。</p>
+    <p>このページの基準入力には、プロジェクトの実際の root を入れてください。</p>
+  </div>
+
+  <section class="cheatsheet-area" id="sizeList" tabindex="-1">
     <div class="list-header">
       <h2 class="sub-title">Quick List & Code Generator</h2>
       <div class="copy-controls">
@@ -197,7 +203,7 @@
   </section>
 
   <section class="article-content">
-    <h2>1秒でもコーディングを速くするために──pxとremのやさしい使い分け</h2>
+    <details class="unit-article"><summary><h2>1秒でもコーディングを速くするために──pxとremのやさしい使い分け</h2></summary>
     <p>
       「デザインカンプのこの文字、24pxだから……ええっと、16で割るから1.5remか」<br>
       「じゃあ、この14pxは……？ 14 ÷ 16 ＝ ……0.875rem！？ 暗算できるわけがないでしょ！！」
@@ -285,6 +291,8 @@
         </div>
       </div>
     </div>
+
+    </details>
 
     <!-- アコーディオン式コラムセクション -->
     <details class="pwd-column-details">

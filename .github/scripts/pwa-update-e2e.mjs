@@ -126,12 +126,14 @@ export async function verifyWordChangerUpdate(browser, publicRoot) {
 
     const working = await context.newPage();
     await working.goto(url);
+    await working.locator('#methodToggle').click();
     await working.getByRole('button', { name: '全角英数→半角' }).click();
     const input = working.getByRole('textbox', { name: '入力' });
     await input.fill('ＡＢＣ１２３');
     await working.getByRole('button', { name: '変換する' }).click();
     const result = working.locator('#resultText');
     assert.equal(await result.innerText(), 'ABC123');
+    await working.locator('#usageNotes > summary').click();
 
     const cleared = await context.newPage();
     await cleared.goto(url);

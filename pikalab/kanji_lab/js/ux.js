@@ -40,7 +40,7 @@
         if (document.querySelector('link[data-kanji-ux-style]')) return;
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = './ux.css?v=20260831b';
+        link.href = './ux.css?v=20261203layout';
         link.dataset.kanjiUxStyle = 'true';
         document.head.appendChild(link);
     }

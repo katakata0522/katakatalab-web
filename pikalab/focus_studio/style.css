@@ -404,3 +404,5 @@ summary:focus-visible {
     #btn-main-action, #restart-btn { width: max(44px, 1.75rem); height: max(44px, 1.75rem); }
     #next-break-display { position: static; margin-top: 0.25rem; }
 }
+
+.mixer-remaining { margin-inline: .5rem; white-space: nowrap; font-variant-numeric: tabular-nums; }

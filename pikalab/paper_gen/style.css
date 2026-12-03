@@ -546,3 +546,10 @@ body.theme-night #paper-workspace > .no-print {
     border-color: #44403C !important;
     color: #D6D3D1 !important;
 }
+
+#draft-flow-panel[hidden] { display: none; }
+#draft-flow-panel summary { cursor: pointer; }
+#paper-workspace #paper-actions { display: flex; flex-wrap: wrap; flex: 0 0 auto; align-items: center; justify-content: center; gap: .4rem .8rem; padding: .6rem .8rem; }
+#paper-actions > button { width: auto; min-height: 44px; padding: .5rem .85rem; margin: 0; }
+#paper-actions > p { margin: 0; }
+@media print { #paper-workspace #paper-actions { display: none; } }

@@ -121,7 +121,7 @@
             </div>
 
             <!-- 実験メインエリア：左「原子パレット」＋右「合成ポッド（リアルタイムレシピ付き）」 -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div class="atom-workbench grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
 
                 <!-- 左：原子パレット（必要な原子が一目でわかるガイド付き） -->
                 <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
@@ -136,6 +136,9 @@
                             </span>
                         </div>
                         <div id="atomPaletteGrid" class="grid grid-cols-2 gap-2.5"></div>
+                        <a class="atom-chamber-link" href="#craftChamberArea">
+                            集めた原子 <span id="paletteAtomCount">0個</span><span aria-hidden="true">↓</span>
+                        </a>
                     </div>
 
                     <!-- 目標ヒント＆ワンタップお手本ボタン -->
@@ -164,7 +167,7 @@
                     </div>
 
                     <!-- ポッド中央キャンバス -->
-                    <div id="craftChamberArea" class="relative min-h-[230px] sm:min-h-[250px] rounded-2xl bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-700 flex flex-col items-center justify-center p-4 overflow-hidden transition-colors">
+                    <div id="craftChamberArea" tabindex="-1" class="relative min-h-[230px] sm:min-h-[250px] rounded-2xl bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 border-2 border-dashed border-slate-300 dark:border-slate-700 flex flex-col items-center justify-center p-4 overflow-hidden transition-colors">
                         <!-- 投入された原子の粒 -->
                         <div id="chamberAtomsContainer" class="flex flex-wrap items-center justify-center gap-3 z-10 max-w-md"></div>
 

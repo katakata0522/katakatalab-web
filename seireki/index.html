@@ -24,7 +24,7 @@
     <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
     
     <link rel="stylesheet" href="../style.css?v=40684c3">
-    <link rel="stylesheet" href="style.css?v=20261125">
+    <link rel="stylesheet" href="style.css?v=20261203-layout">
     <link rel="icon" href="../icon.svg" type="image/svg+xml">
     
     <script type="application/ld+json">
@@ -171,6 +171,7 @@
                             </div>
                             <div class="seireki-btn-container">
                                 <button type="button" id="copyBtn" class="seireki-copy-btn">📋 結果をコピー</button>
+                                <a id="showYearRow" href="#hayamiTable" hidden>該当する年の行へ</a>
                             </div>
                         </section>
                     </div>
@@ -346,7 +347,7 @@
     <!-- スクリプト読込 -->
     <script src="../script.js?v=40684c3"></script>
     <script src="seireki-logic.js?v=20261121-tools"></script>
-    <script src="script.js?v=20261121-tools"></script>
+    <script src="script.js?v=20261203-layout"></script>
     <script>
         // フッターのコピーライト年の同期
         const footerCopyrightYear = document.getElementById('footerCopyrightYear');

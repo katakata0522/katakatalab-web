@@ -217,3 +217,18 @@ html:not(.dark) .doujin-page .text-emerald-600 { color: #047857; }
 @media (max-width: 640px) {
   #tab-cost-unit, #tab-cost-total { min-height: 36px; }
 }
+
+.doujin-desktop-nav { display: none; }
+.doujin-task { align-self: start; }
+.doujin-task > summary { padding-block: 4px; cursor: pointer; }
+.doujin-task > summary h3 { display: inline; font-size: .875rem; }
+.doujin-task[open] > summary { margin-bottom: 10px; }
+@media screen and (min-width: 640px) {
+  .doujin-desktop-nav {
+    display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 18px;
+    border-top: 1px solid rgba(148, 163, 184, .25); font-weight: 700; font-size: .83rem;
+  }
+  .doujin-desktop-nav a { display: flex; align-items: center; padding: 6px; min-height: 36px; }
+  .doujin-desktop-nav a:hover { text-decoration: underline; }
+  .doujin-page main [id^="section-"], .doujin-task { scroll-margin-top: 10rem; }
+}

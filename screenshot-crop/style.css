@@ -2507,3 +2507,19 @@ body.dark-mode .noscript-block {
   color: #fed7aa;
 }
 
+.crop-example {
+  align-self: start;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.crop-example summary, .crop-verification summary { cursor: pointer; padding-block: 8px; }
+.crop-example summary h3, .crop-verification summary h2 { display: inline; }
+.crop-verification p { color: var(--muted); line-height: 1.8; }
+.redaction-panel .redaction-safety { margin: 0 0 8px; }
+@media (min-width: 760px) and (max-width: 820px) and (min-height: 651px) {
+  body.has-editor .page-shell { width: calc(100% - 24px); }
+  .editor-grid { grid-template-columns: minmax(0, 1.2fr) minmax(285px, .85fr); gap: 14px; }
+  .preview-column { position: sticky; top: 50px; }
+}

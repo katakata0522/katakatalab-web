@@ -2742,3 +2742,21 @@ body.text-large .btn {
   /* 画面用のタイムライン丸印を見出しアイコンへ重ねて印刷しない。 */
   .timeline-item::before { display: none !important; }
 }
+
+#progress-container [aria-current="step"] { text-decoration: underline; text-decoration-thickness: .18em; text-underline-offset: .22em; }
+main:has(#result-section.hidden):has(#step-1:not(.active)) > .slot-selector-container { display: none; }
+.slot-selector-container .slot-tab { min-width: 0; }
+.book-result-stage { display: block; margin-bottom: .35rem; color: white; font-weight: bold; }
+.book-paper-handoff { display: flex; justify-content: center; padding: .8rem 1rem; }
+.book-paper-handoff #print-genko-btn { background: #0369a1; color: #fff; }
+.book-answers { margin: 1rem; padding: .7rem 1rem; align-self: start; background: #f0f9ff; border: 1px solid #b9dded; border-radius: 1rem; overflow-wrap: anywhere; }
+.book-answers summary { cursor: pointer; color: #164c65; font-weight: bold; padding: .35rem 0; }
+.book-answers dt { font-weight: bold; margin-top: .8rem; color: #164c65; }
+.book-answers dd { margin: .2rem 0 0; white-space: pre-wrap; }
+.book-answers button { min-height: 44px; margin-top: .7rem; color: #164c65; font-weight: bold; text-decoration: underline; }
+@media screen and (min-width: 960px) {
+    main:has(#result-section:not(.hidden)) { max-width: 72rem; }
+    .book-review { display: grid; grid-template-columns: minmax(15rem, 1fr) minmax(0, 2.3fr); align-items: start; }
+    .book-answers { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; }
+}
+@media print { .book-answers, .book-paper-handoff, main > .slot-selector-container { display: none; } }

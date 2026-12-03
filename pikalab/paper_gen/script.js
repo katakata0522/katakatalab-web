@@ -804,6 +804,7 @@ const app = {
         this.dom.kanjiStyleRadios = document.querySelectorAll('input[name="kanji-style"]');
 
         // 流し込み連携用
+        this.dom.draftFlowPanel = document.getElementById('draft-flow-panel');
         this.dom.draftTextarea = document.getElementById('paper-draft-textarea');
         this.dom.loadDraftBtn = document.getElementById('load-draft-btn');
         this.dom.draftCharCount = document.getElementById('draft-char-count');
@@ -1016,6 +1017,10 @@ const app = {
 
         // 原稿用紙以外のときは流し込みフォームを無効化
         const isGenko = isGenkoPaperType(safeType);
+        if (this.dom.draftFlowPanel) {
+            this.dom.draftFlowPanel.hidden = !isGenko;
+            if (isGenko && this.dom.draftTextarea?.value) this.dom.draftFlowPanel.open = true;
+        }
         if (this.dom.draftTextarea) {
             this.dom.draftTextarea.disabled = !isGenko;
         }

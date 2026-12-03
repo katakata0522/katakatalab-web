@@ -895,3 +895,10 @@ body.dark-mode .sample-select {
   }
 }
 
+.control-bar > .actions:only-child { margin-left: 0; }
+.compare-controls { margin-block: 14px; }
+.compare-controls #compareBtn { margin-inline-start: auto; }
+.result-container .legend { margin: 0 0 12px; }
+@media (max-width: 640px) {
+  .compare-controls #compareBtn { width: 100%; justify-content: center; min-height: 44px; }
+}

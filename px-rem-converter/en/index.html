@@ -7,7 +7,7 @@
   <title>PX to REM Converter with CSS Scale Table | KatakataLab</title>
   <meta name="description" content="Convert pixels and rem units in both directions, change the root font size, preview readable text, and copy CSS variables, SCSS variables, or utility-class output.">
   
-  <link rel="stylesheet" href="style.css?v=20261125-refactored">
+  <link rel="stylesheet" href="style.css?v=20261203-layout">
 
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://katakatalab.com/px-rem-converter/en/">
@@ -60,6 +60,7 @@
     </div>
   </header>
 
+  <div class="converter-workspace">
   <section class="converter-panel">
     <div class="input-card" id="pxCard">
       <div class="input-card-head">
@@ -85,13 +86,11 @@
       </div>
     </div>
   </section>
-
-  <div class="root-explain">
-    <p>Browsers commonly default to <strong>16px = 1rem</strong>. If the root is 10, <strong>14px = 1.4rem</strong>.</p>
-    <p><code>font-size: 62.5%</code> is 62.5% of the user’s default. At 16px that is about 10px; at 20px it is 12.5px. That is not the same as <code>font-size: 10px</code>.</p>
-    <p>Put your project’s actual root in this page’s base-size field.</p>
-  </div>
-
+  <nav class="converter-links" aria-label="Converter tools">
+    <a href="/px-rem-converter/en/#rootBase">PX / REM</a>
+    <a href="/px-rem-converter/en/#sizeList">Size table &amp; CSS</a>
+    <a href="/px-rem-converter/en/#clampSection">clamp() calculator</a>
+  </nav>
   <section class="preview-area">
     <h2 class="sub-title">Size preview</h2>
     <div class="preview-box">
@@ -105,8 +104,15 @@
     <p id="previewLimitNotice" class="helper-text" role="status" aria-live="polite" hidden></p>
     <p class="preview-note">The preview box uses this page’s root size. The sample text uses em against that box, as a rem-like demo. Real rem looks at the document html. This shows size at this page’s root value. It is not the same as changing the OS text size.</p>
   </section>
+  </div>
 
-  <section class="cheatsheet-area">
+  <div class="root-explain">
+    <p>Browsers commonly default to <strong>16px = 1rem</strong>. If the root is 10, <strong>14px = 1.4rem</strong>.</p>
+    <p><code>font-size: 62.5%</code> is 62.5% of the user’s default. At 16px that is about 10px; at 20px it is 12.5px. That is not the same as <code>font-size: 10px</code>.</p>
+    <p>Put your project’s actual root in this page’s base-size field.</p>
+  </div>
+
+  <section class="cheatsheet-area" id="sizeList" tabindex="-1">
     <div class="list-header">
       <h2 class="sub-title">Quick List & Code Generator</h2>
       <div class="copy-controls">

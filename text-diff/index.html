@@ -23,7 +23,7 @@
   <meta name="twitter:title" content="テキスト差分チェックツール【無料】文章・コードの差分を比較（ブラウザ完結・安全） - KatakataLab">
 
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="style.css?v=20261125-refactored">
+  <link rel="stylesheet" href="style.css?v=20261203-layout">
   <script src="diff-engine.js?v=20261125"></script>
   <link rel="stylesheet" href="../tool-chrome.css?v=20261125">
 </head>
@@ -71,41 +71,6 @@
   </header>
 
   <nav class="control-bar" aria-label="ツール操作メニュー">
-    <div class="control-group">
-      <span class="control-label">比較方式:</span>
-      <div class="toggle-switch">
-        <label class="radio-label">
-          <input type="radio" name="diffMode" value="chars" aria-label="文字単位で比較する">
-          <span class="radio-btn">文字単位（文章向け）</span>
-        </label>
-        <label class="radio-label">
-          <input type="radio" name="diffMode" value="lines" checked aria-label="行単位で比較する">
-          <span class="radio-btn">行単位（コード向け）</span>
-        </label>
-      </div>
-    </div>
-
-    <div class="control-group is-hidden" id="viewToggle">
-      <span class="control-label">表示:</span>
-      <div class="toggle-switch">
-        <label class="radio-label">
-          <input type="radio" name="viewMode" value="split" checked aria-label="左右分割で表示する">
-          <span class="radio-btn">左右</span>
-        </label>
-        <label class="radio-label">
-          <input type="radio" name="viewMode" value="unified" aria-label="統合ビューで表示する">
-          <span class="radio-btn">統合</span>
-        </label>
-      </div>
-    </div>
-    
-    <div class="control-group">
-      <label class="ignore-ws-label">
-        <input type="checkbox" id="ignoreWhitespace">
-        <span>空白・改行差を無視</span>
-      </label>
-    </div>
-
     <div class="actions">
       <select id="sampleSelect" class="sample-select" aria-label="サンプルの種類">
         <option value="pricing">例: 料金改定</option>
@@ -119,9 +84,6 @@
         <span class="icon-swap">⇄</span> 入れ替え
       </button>
       <button type="button" id="clearBtn" class="btn-text" aria-label="両方の入力をすべてクリア">🗑 全クリア</button>
-      <button type="button" id="compareBtn" class="btn-primary" aria-label="差分を比較 (Ctrl+Enter)">
-        <span class="icon-search">🔍</span> 差分を比較
-      </button>
     </div>
   </nav>
 
@@ -169,6 +131,46 @@
     </div>
   </section>
 
+  <div class="control-bar compare-controls" role="group" aria-label="比較設定">
+    <div class="control-group">
+      <span class="control-label">比較方式:</span>
+      <div class="toggle-switch">
+        <label class="radio-label">
+          <input type="radio" name="diffMode" value="chars" aria-label="文字単位で比較する">
+          <span class="radio-btn">文字単位（文章向け）</span>
+        </label>
+        <label class="radio-label">
+          <input type="radio" name="diffMode" value="lines" checked aria-label="行単位で比較する">
+          <span class="radio-btn">行単位（コード向け）</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="control-group is-hidden" id="viewToggle">
+      <span class="control-label">表示:</span>
+      <div class="toggle-switch">
+        <label class="radio-label">
+          <input type="radio" name="viewMode" value="split" checked aria-label="左右分割で表示する">
+          <span class="radio-btn">左右</span>
+        </label>
+        <label class="radio-label">
+          <input type="radio" name="viewMode" value="unified" aria-label="統合ビューで表示する">
+          <span class="radio-btn">統合</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label class="ignore-ws-label">
+        <input type="checkbox" id="ignoreWhitespace">
+        <span>空白・改行差を無視</span>
+      </label>
+    </div>
+      <button type="button" id="compareBtn" class="btn-primary" aria-label="差分を比較 (Ctrl+Enter)">
+        <span class="icon-search">🔍</span> 差分を比較
+      </button>
+  </div>
+
   <section id="resultSection" class="result-container is-hidden">
 <p id="comparisonStatus" role="status" aria-live="polite"></p>
     <div class="result-header">
@@ -199,6 +201,11 @@
     </div>
     
 <textarea id="manualCopyDiff" readonly hidden aria-label="手動コピー用テキスト"></textarea>
+    <div class="legend">
+      <span class="legend-item del"><span class="swatch"></span>削除</span>
+      <span class="legend-item add"><span class="swatch"></span>追加</span>
+      <span class="legend-item note"><small>※ 緑は追加、赤は削除です。改行の増減も同じ色で示します</small></span>
+    </div>
     <div id="diffViewSplit" class="diff-viewer split-view">
       <div class="pane diff-pane">
         <div class="pane-sticky-header">変更前</div>
@@ -217,11 +224,6 @@
       </div>
     </div>
     
-    <div class="legend" aria-hidden="true">
-      <span class="legend-item del"><span class="swatch"></span>削除</span>
-      <span class="legend-item add"><span class="swatch"></span>追加</span>
-      <span class="legend-item note"><small>※ 緑は追加、赤は削除です。改行の増減も同じ色で示します</small></span>
-    </div>
   </section>
 
   <div id="loadingOverlay" class="loading-overlay is-hidden" aria-live="assertive">
@@ -250,7 +252,7 @@
     </section>
 
     <!-- アコーディオン 1: 差分結果の読み方と使いどころ -->
-    <details class="tool-accordion" open>
+    <details class="tool-accordion">
       <summary class="tool-accordion__summary">
         <span>🧩 差分結果の読み方と使いどころ（文字単位・行単位の比較）</span>
         <span class="tool-accordion__icon">▼</span>
@@ -390,6 +392,6 @@
 </script>
 
 <script src="../theme-sync.js?v=20261125" defer></script>
-<script src="script.js?v=20261125" defer></script>
+<script src="script.js?v=20261203-layout" defer></script>
 </body>
 </html>

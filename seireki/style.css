@@ -493,6 +493,16 @@ body.dark-mode .seireki-clear-btn {
   transform: translateY(0);
   pointer-events: auto;
 }
+#showYearRow:not([hidden]) {
+  display:inline-flex;
+  min-height:44px;
+  align-items:center;
+  margin-inline:.65rem;
+  color:inherit;
+  text-underline-offset:.2em;
+}
+.seireki-table tr[id] { scroll-margin-block:3.5rem 1rem; }
+.seireki-table tr:focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
 
 .seireki-copy-btn:hover {
   background: var(--c-accent);

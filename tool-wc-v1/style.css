@@ -106,3 +106,22 @@ h2 {
 @media(max-width:760px){.topbar{padding:5px 14px}.workspace{padding:14px 12px 24px}.intro{margin-bottom:12px}.intro p{font-size:.875rem}.tool-layout{grid-template-columns:minmax(0,1fr)}.method-section,.editor-section{padding:12px}.method-section{border-right:0;border-bottom:1px solid var(--border)}textarea{height:110px;min-height:110px}.method-example{margin-top:8px;padding-top:7px;min-height:0}.category-tabs{margin-bottom:8px}.method-section h2{margin-bottom:4px}.convert-row{align-items:stretch}.primary{flex:1;min-width:0}.shortcut{display:none}.history{margin-top:13px}.guide{margin-top:24px}.theme-control label{display:none}footer{padding:14px 12px}.result-box{max-height:300px}}
 @media(max-width:350px){.brand span{display:none}.method-section{padding-inline:10px}.method-grid{gap:6px}.method-grid button{padding-inline:.375rem}.result-actions button{flex:1;min-width:fit-content}.intro h1{font-size:1.48rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+.guide { max-width:none; }
+.guide details { border-block:1px solid var(--border); }
+.guide summary { min-height:48px; padding:10px 4px; color:var(--ink); display:flex; align-items:center; justify-content:space-between; gap:.8rem; cursor:pointer; list-style:none; }
+.guide summary::-webkit-details-marker { display:none; }
+.guide summary h2 { margin:0; font-size:1rem; }
+.guide summary::after { content:'+'; color:var(--action); font-size:1.4rem; line-height:1; }
+.guide details[open] summary::after { content:'−'; }
+.guide details p { max-width:760px; margin:0 4px 12px; }
+.guide details p:first-of-type { margin-top:.35rem; }
+#methodToggle { width:100%; border:1px solid var(--border); background:var(--field); display:flex; justify-content:space-between; align-items:center; text-align:start; gap:12px; }
+#methodToggleAction { font-size:.88rem; color:var(--action); font-weight:700; white-space:nowrap; }
+@media(max-width:760px) {
+  .method-section h2 { font-size:.88rem; color:var(--muted); margin:0 0 5px; }
+  #methodChoices:not([hidden]) { padding-top:.65rem; }
+  .method-example { margin-top:7px; border:0; padding:0; }
+  .method-example .example-label { display:inline; margin-right:6px; }
+  #exampleText { display:inline; }
+  .guide { margin-top:16px; }
+}

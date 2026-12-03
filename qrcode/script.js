@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', () => {
         contrastWarning: '色が似すぎて読み取れない可能性があります',
         placeholder: 'テキストを入力すると<br>即座に表示されます',
         downloadDefault: 'PNGで保存する',
-        colorDetails: '色と詳細設定', openLogo: 'ロゴを入れる · Pro', printQr: '印刷', printNote: '印刷は現在のQRのみ。透過背景は白地になります。',
+        colorDetails: '色・余白と詳細設定', openLogo: 'ロゴを入れる · Pro', printQr: '印刷', printNote: '印刷は現在のQRのみ。透過背景は白地になります。',
         templatePlaceholder: 'テンプレート入力から自動生成されます'
       },
       sidebar: {
@@ -454,7 +454,7 @@ document.addEventListener('DOMContentLoaded', () => {
         contrastWarning: 'Low contrast may reduce scan accuracy.',
         placeholder: 'Enter text or URL<br>to preview instantly',
         downloadDefault: 'Save as PNG',
-        colorDetails: 'Color and advanced settings', openLogo: 'Add a logo · Pro', printQr: 'Print', printNote: 'Prints only the current QR. Transparent backgrounds print on white.',
+        colorDetails: 'Colors, scan margin and advanced settings', openLogo: 'Add a logo · Pro', printQr: 'Print', printNote: 'Prints only the current QR. Transparent backgrounds print on white.',
         templatePlaceholder: 'Auto-generated from the selected template'
       },
       sidebar: {
@@ -2928,7 +2928,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (printButton) printButton.disabled = els.downloadBtn.disabled;
     const safety = document.getElementById('previewSafety');
     if (safety) safety.textContent = [
-      state.lastContrastRatio < 4.5 ? t('main.contrastWarning') : '',
+      Number.isFinite(state.lastContrastRatio) && state.lastContrastRatio < 4.5 ? t('main.contrastWarning') : '',
       els.transparentBg.checked ? t('sidebar.transparencyWarning') : ''
     ].filter(Boolean).join(' ');
   };
@@ -2953,6 +2953,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (isSidebarOpen()) return;
 
     sidebarReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (window.matchMedia('(min-width: 780px)').matches) {
+      document.getElementById('qr-preview')?.scrollIntoView({ block: 'start' });
+    }
     document.body.classList.add('sidebar-open');
     els.openSidebarBtn.setAttribute('aria-expanded', 'true');
     els.settingsSidebar.inert = false;
@@ -3365,6 +3368,15 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    document.querySelectorAll('[data-settings-panel]').forEach(button => {
+      button.addEventListener('click', () => {
+        const panel = els.settingsSidebar.querySelector('details[data-details-id="' + button.dataset.settingsPanel + '"]');
+        if (!panel) return;
+        openSidebar();
+        panel.open = true;
+        panel.querySelector('summary')?.focus();
+      });
+    });
     document.getElementById('openLogoBtn')?.addEventListener('click', () => {
       openSidebar();
       const panel = els.settingsSidebar.querySelector('details[data-details-id="logo"]');

@@ -68,6 +68,11 @@ export function renderCraftMissionsAndPalette() {
 export function renderCraftChamber() {
     const currentRecipe = getSelectedRecipe();
     const currentCounts = getCompositionCounts(state.chamberAtoms);
+    const paletteCount = document.getElementById('paletteAtomCount');
+    if (paletteCount) {
+        paletteCount.textContent = Object.entries(currentCounts)
+            .map(([symbol, count]) => `${symbol} × ${count}`).join('、') || '0個';
+    }
 
     /* 目標レシピのチェックリスト表示（あといくつ必要か一目でわかる） */
     const checklistEl = getEl('recipeChecklist');

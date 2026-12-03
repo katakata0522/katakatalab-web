@@ -29,7 +29,7 @@
   <meta name="twitter:description" content="Create QR codes for URLs, Wi-Fi, email, phone, social profiles, and contacts, check contrast and quiet zone quality, then save the result from your browser.">
   <meta name="twitter:image" content="https://katakatalab.com/qrcode/ogp.png">
 
-  <link rel="stylesheet" href="../style.css?v=20261121-tools">
+  <link rel="stylesheet" href="../style.css?v=20261203-layout">
   <link rel="stylesheet" href="/international/english-shell.css?v=20260805-lab">
     <link rel="stylesheet" href="../../tool-chrome.css?v=source">
 </head>
@@ -201,7 +201,7 @@
             <p id="errorMsg" class="error-text" role="alert" style="display:none;" data-i18n="main.errorTooLong">⚠️ Too many characters (Max 1000)</p>
           </div>
 
-          <div class="divider"></div><details class="advanced-settings" id="colorDetails"><summary data-i18n="main.colorDetails">Color and advanced settings</summary><div class="advanced-settings-body"><div class="setting-item">
+          <div class="divider"></div><details class="advanced-settings" id="colorDetails"><summary data-i18n="main.colorDetails">Colors, scan margin and advanced settings</summary><div class="advanced-settings-body"><div class="setting-item">
               <div class="label-row">
                 <label class="setting-label" data-i18n="main.colorLabel">Colors</label>
                 <button type="button" id="swapColorsBtn" class="btn-icon-small" title="Swap colors" aria-label="Swap colors" data-i18n-html="main.swapButton" data-i18n-title="main.swapAria" data-i18n-aria-label="main.swapAria">
@@ -231,6 +231,9 @@
                 <span data-i18n="main.contrastWarning">Low contrast may reduce scan accuracy.</span>
               </div>
             </div><div class="setting-item">
+            <label class="setting-label" for="qrPadding"><span data-i18n="sidebar.paddingLabel">Scan Margin</span>: <span id="paddingValue">4</span>px</label>
+            <input type="range" id="qrPadding" min="0" max="20" step="1" value="4">
+          </div><div class="setting-item">
             <label class="setting-label" for="eccLevel" data-i18n="sidebar.eccLevel">Error Correction Level</label>
             <select id="eccLevel" class="select-input">
               <option value="auto" data-i18n-option="sidebar.eccAuto">Auto (Recommended)</option>
@@ -240,9 +243,6 @@
               <option value="L" data-i18n-option="sidebar.eccL">L (Low)</option>
             </select>
             <p class="helper-text" data-i18n="sidebar.eccHelp">This controls scan error tolerance. If unsure, keep "Auto (Recommended)".</p>
-          </div><div class="setting-item">
-            <label class="setting-label"><span data-i18n="sidebar.paddingLabel">Scan Margin</span>: <span id="paddingValue">4</span>px</label>
-            <input type="range" id="qrPadding" min="0" max="20" step="1" value="4">
           </div><div class="setting-item">
             <label class="check-input"><input id="transparentBg" type="checkbox"> <span data-i18n="sidebar.transparentBg">Transparent Background</span></label>
             <div id="transparencyWarning" class="warning-box" style="display:none;">
@@ -262,6 +262,10 @@
             </div>
 
 
+          </div>
+          <div class="workspace-shortcuts">
+            <button type="button" class="btn-secondary" data-settings-panel="preset" aria-controls="settingsSidebar" data-i18n="pro.presetTitle">Brand presets (Pro)</button>
+            <button type="button" class="btn-secondary" data-settings-panel="bulk" aria-controls="settingsSidebar" data-i18n="sidebar.bulkTitle">Bulk CSV generation</button>
           </div>
         </section>
 
@@ -603,7 +607,7 @@
 <script type="module" src="../js/pwa.js?v=20261203-scope"></script>
 <script src="../js/pro-config.js" defer></script>
 <script src="../vendor/qrious.min.js" defer></script>
-<script src="../script.js?v=20261203-tools" defer></script>
+<script src="../script.js?v=20261203-layout" defer></script>
 <script src="../js/details-ui.js" defer></script>
   <script src="/international/english-runtime.js" defer></script>
 <div id="qrPrintArea" aria-hidden="true"><canvas id="qrPrintImage" aria-label="QR"></canvas></div>

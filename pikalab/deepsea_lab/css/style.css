@@ -898,3 +898,16 @@ nav [data-action="parents-modal-open"] {
     #sea-modal-content > :first-child > div.field-layer { min-width: 0; overflow-wrap: anywhere; }
     #btn-close-modal { align-self: flex-start; padding: 4px; }
 }
+
+@media (min-width: 1050px) {
+    #sea-modal-content { max-width: min(60rem, 94vw); }
+    #sea-modal-content > .p-5 { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: 1rem 1.5rem; }
+    #sea-modal-content > .p-5 > * { margin-top: 0; }
+    #modal-creature-visual-container { grid-column: 1; grid-row: 1 / 3; }
+    #sea-photo-credit { grid-column: 1; grid-row: 3; }
+    #sea-modal-content > .p-5 > :has(#sea-depth) { grid-area: 1 / 2; }
+    #sea-desc-container { grid-area: 2 / 2; }
+    #sea-macro-container { grid-area: 3 / 2; }
+    #sea-modal-content .note-panel { grid-area: 4 / 2; }
+    #quiz-container { grid-area: 4 / 1; }
+}
