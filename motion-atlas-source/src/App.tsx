@@ -52,6 +52,7 @@ export const App: React.FC = () => {
   const { favoriteSet, favoriteCount, toggleFavorite } = useFavorites(validPatternIds);
 
   const mobileMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const mobileDrawerRef = useRef<HTMLElement | null>(null);
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const trimmedQuery = searchQuery.trim().toLowerCase();
@@ -120,7 +121,7 @@ export const App: React.FC = () => {
   const closeMobileDrawer = useCallback(() => {
     setMobileMenuOpen(false);
     window.requestAnimationFrame(() => {
-      mobileMenuTriggerRef.current?.focus();
+      mobileMenuTriggerRef.current?.focus({ preventScroll: true });
     });
   }, []);
 
@@ -129,27 +130,44 @@ export const App: React.FC = () => {
     if (!mobileMenuOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const drawer = mobileDrawerRef.current;
+    drawer?.querySelector('button')?.focus({ preventScroll: true });
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const onWidthChange = () => { if (desktop.matches) setMobileMenuOpen(false); };
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         closeMobileDrawer();
+      } else if (e.key === 'Tab' && drawer) {
+        const controls = Array.from(drawer.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled)'))
+          .filter(control => control.getClientRects().length > 0);
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
+        if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
       }
     };
     window.addEventListener('keydown', onKeyDown);
+    desktop.addEventListener('change', onWidthChange);
 
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
+      desktop.removeEventListener('change', onWidthChange);
     };
   }, [mobileMenuOpen, closeMobileDrawer]);
 
   const selectCategory = useCallback((cat: NavFilterMode) => {
+    if (mobileMenuOpen && cat === activeCategory && !trimmedQuery) {
+      closeMobileDrawer();
+      return;
+    }
     setActiveCategory(cat);
     setSearchQuery('');
-    setMobileMenuOpen(false);
+    if (mobileMenuOpen) closeMobileDrawer();
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-  }, []);
+  }, [activeCategory, trimmedQuery, mobileMenuOpen, closeMobileDrawer]);
 
   return (
     <div id="top" className="page-dot-grid min-h-screen text-zinc-900">
@@ -426,7 +444,7 @@ export const App: React.FC = () => {
             className="absolute inset-0 bg-zinc-900/30 backdrop-blur-[1px]"
             onClick={closeMobileDrawer}
           />
-          <aside className="relative z-10 flex h-full w-72 flex-col bg-white p-4 shadow-xl">
+          <aside ref={mobileDrawerRef} className="relative z-10 flex h-full w-72 max-w-full flex-col bg-white p-4 shadow-xl">
             <div className="mb-4 flex items-center justify-between border-b border-zinc-100 pb-3">
               <span className="text-sm font-bold text-zinc-900">カテゴリを選ぶ</span>
               <button

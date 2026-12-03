@@ -22,7 +22,7 @@
   <meta name="twitter:card" content="summary_large_image">
 
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="style.css?v=20261125-refactored">
+  <link rel="stylesheet" href="style.css?v=20261203-layout">
   <script src="diff-engine.js?v=20261125"></script>
   <link rel="stylesheet" href="/international/english-shell.css?v=20260805-lab">
   <link rel="stylesheet" href="../../tool-chrome.css?v=20261125">
@@ -66,39 +66,6 @@
   </header>
 
   <nav class="control-bar" aria-label="Tool actions">
-    <div class="control-group">
-      <span class="control-label">Method:</span>
-      <div class="toggle-switch">
-        <label class="radio-label">
-          <input type="radio" name="diffMode" value="chars" aria-label="Compare by character">
-          <span class="radio-btn">Character</span>
-        </label>
-        <label class="radio-label">
-          <input type="radio" name="diffMode" value="lines" checked aria-label="Compare by line">
-          <span class="radio-btn">Line</span>
-        </label>
-      </div>
-    </div>
-
-    <div class="control-group is-hidden" id="viewToggle">
-      <span class="control-label">View:</span>
-      <div class="toggle-switch">
-        <label class="radio-label">
-          <input type="radio" name="viewMode" value="split" checked aria-label="Show split view">
-          <span class="radio-btn">Split</span>
-        </label>
-        <label class="radio-label">
-          <input type="radio" name="viewMode" value="unified" aria-label="Show unified view">
-          <span class="radio-btn">Unified</span>
-        </label>
-      </div>
-    </div>
-    
-    <label class="checkbox-label" title="Normalize CRLF, trailing spaces, and repeated spaces before comparing">
-      <input type="checkbox" id="ignoreWhitespace">
-      <span>Ignore whitespace &amp; line-ending diffs</span>
-    </label>
-
     <div class="actions">
       <select id="sampleSelect" class="sample-select" aria-label="Sample type">
         <option value="pricing">Example: Pricing update</option>
@@ -112,9 +79,6 @@
         <span class="icon-swap">⇄</span> Swap
       </button>
       <button type="button" id="clearBtn" class="btn-text" aria-label="Clear both inputs">🗑 Clear all</button>
-      <button type="button" id="compareBtn" class="btn-primary" aria-label="Compare (Ctrl+Enter)">
-        <span class="icon-search">🔍</span> Compare
-      </button>
     </div>
   </nav>
 
@@ -162,6 +126,44 @@
     </div>
   </section>
 
+  <div class="control-bar compare-controls" role="group" aria-label="Comparison settings">
+    <div class="control-group">
+      <span class="control-label">Method:</span>
+      <div class="toggle-switch">
+        <label class="radio-label">
+          <input type="radio" name="diffMode" value="chars" aria-label="Compare by character">
+          <span class="radio-btn">Character</span>
+        </label>
+        <label class="radio-label">
+          <input type="radio" name="diffMode" value="lines" checked aria-label="Compare by line">
+          <span class="radio-btn">Line</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="control-group is-hidden" id="viewToggle">
+      <span class="control-label">View:</span>
+      <div class="toggle-switch">
+        <label class="radio-label">
+          <input type="radio" name="viewMode" value="split" checked aria-label="Show split view">
+          <span class="radio-btn">Split</span>
+        </label>
+        <label class="radio-label">
+          <input type="radio" name="viewMode" value="unified" aria-label="Show unified view">
+          <span class="radio-btn">Unified</span>
+        </label>
+      </div>
+    </div>
+
+    <label class="checkbox-label" title="Normalize CRLF, trailing spaces, and repeated spaces before comparing">
+      <input type="checkbox" id="ignoreWhitespace">
+      <span>Ignore whitespace &amp; line-ending diffs</span>
+    </label>
+      <button type="button" id="compareBtn" class="btn-primary" aria-label="Compare (Ctrl+Enter)">
+        <span class="icon-search">🔍</span> Compare
+      </button>
+  </div>
+
   <section id="resultSection" class="result-container is-hidden">
 <p id="comparisonStatus" role="status" aria-live="polite"></p>
     <div class="result-header">
@@ -192,6 +194,11 @@
     </div>
     
 <textarea id="manualCopyDiff" readonly hidden aria-label="Text to copy manually"></textarea>
+    <div class="legend">
+      <span class="legend-item del"><span class="swatch"></span>Deleted</span>
+      <span class="legend-item add"><span class="swatch"></span>Added</span>
+      <span class="legend-item note"><small>↵ indicates a line-break change.</small></span>
+    </div>
     <div id="diffViewSplit" class="diff-viewer split-view">
       <div class="pane diff-pane">
         <div class="pane-sticky-header">Original</div>
@@ -210,11 +217,6 @@
       </div>
     </div>
     
-    <div class="legend" aria-hidden="true">
-      <span class="legend-item del"><span class="swatch"></span>Deleted</span>
-      <span class="legend-item add"><span class="swatch"></span>Added</span>
-      <span class="legend-item note"><small>↵ indicates a line-break change.</small></span>
-    </div>
   </section>
 
   <div id="loadingOverlay" class="loading-overlay is-hidden" aria-live="assertive">
@@ -285,7 +287,7 @@
   </script>
 
 <script src="../theme-sync.js?v=20261125" defer></script>
-<script src="script.js?v=20261125" defer></script>
+<script src="script.js?v=20261203-layout" defer></script>
   <!-- Dynamic UI messages are localized in script.js. Never translate user diff content. -->
 </body>
 </html>

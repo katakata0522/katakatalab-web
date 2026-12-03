@@ -1105,3 +1105,25 @@ body.dark-mode .clamp-field input {
   }
 }
 
+.converter-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 16px; }
+.converter-links a { display: inline-flex; min-height: 40px; align-items: center; color: var(--primary-color); font-weight: 700; }
+.converter-workspace > * { min-width: 0; }
+.unit-article > summary { cursor: pointer; }
+.unit-article > summary h2 { display: inline; }
+@media (min-width: 760px) {
+  .tool-wrapper { max-width: 1100px; }
+  .converter-workspace {
+    display: grid; align-items: start; gap: 10px 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "values preview" "links preview";
+  }
+  .converter-workspace .converter-panel { grid-area: values; flex-direction: column; align-items: stretch; gap: 4px; padding: 14px; margin: 0; }
+  .converter-workspace .input-card { padding: 12px 16px; }
+  .converter-workspace .exchange-icon { display: none; }
+  .converter-workspace .converter-links { grid-area: links; }
+  .converter-workspace .preview-area { grid-area: preview; margin-bottom: 12px; }
+}
+@media (min-width: 641px) and (max-width: 1040px) {
+  .cheatsheet-area .list-header, .cheatsheet-area .copy-controls { flex-wrap: wrap; gap: 10px; }
+  .cheatsheet-area .copy-controls > * { flex-shrink: 0; max-width: 100%; }
+}

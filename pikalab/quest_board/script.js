@@ -704,6 +704,7 @@ function initializeElements() {
     elements.stampGrid = document.getElementById('stamp-grid');
     elements.questCard = document.getElementById('quest-card');
     elements.questContainer = document.querySelector('.quest-container');
+    elements.settingsToggle = document.getElementById('quest-settings-toggle');
     elements.printBtn = document.getElementById('print-btn');
     elements.toastContainer = document.getElementById('toast-container');
     elements.stampIconTemplate = document.getElementById('stamp-icon-template');
@@ -753,6 +754,11 @@ function validateRequiredElements() {
 }
 
 function setupEventListeners() {
+    const settings = elements.settingsToggle;
+    settings?.addEventListener('click', () => {
+        settings.setAttribute('aria-expanded', String(settings.getAttribute('aria-expanded') !== 'true'));
+        requestScale();
+    });
     const pendingCount = debounce(() => {
         if (questBoardState.composing.size) return;
         questBoardState.dirtyCount = false;

@@ -64,6 +64,7 @@ function cacheDOM() {
     // タブ1: 年齢・和暦
     resultArea: document.getElementById('resultArea'),
     copyBtn: document.getElementById('copyBtn'),
+    showYearRow: document.getElementById('showYearRow'),
     hayamiTableBody: document.querySelector('#hayamiTable tbody'),
     
     // タブ2: 履歴書学歴
@@ -459,6 +460,8 @@ function generateHayamiTable() {
     }
     
     tr.dataset.year = String(targetYear);
+    tr.id = 'year-' + targetYear;
+    tr.tabIndex = -1;
     const yearCell = document.createElement('td');
     yearCell.className = 'year-en';
     yearCell.textContent = `${targetYear}年`;
@@ -581,6 +584,8 @@ function highlightHayamiRow(birthYear) {
     container.scrollTop += row.top - box.top - (container.clientHeight - row.height) / 2;
   }
   lastHighlightedYear = target ? String(birthYear) : null;
+  UI.showYearRow.hidden = !target;
+  if (target) UI.showYearRow.href = '#' + target.id;
 }
 
 function calculateMainResult(birthYear) {

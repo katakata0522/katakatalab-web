@@ -826,6 +826,15 @@ function createBookReportApp() {
                 }
 
                 // Action buttons
+                getElement('edit-book-answers')?.addEventListener('click', () => {
+                    if (!this.saveData()) return;
+                    this.cancelNavigation();
+                    this.currentStep = 2;
+                    this.restoreStep();
+                    this.showWizard();
+                    this.saveStep();
+                    getElement('step-2-title')?.focus();
+                });
                 getElement('copy-all-btn')?.addEventListener('click', () => this.copyAllText());
                 getElement('download-text-btn')?.addEventListener('click', () => this.downloadText());
                 getElement('print-btn')?.addEventListener('click', () => this.print());
@@ -1055,6 +1064,12 @@ function createBookReportApp() {
                 }
                 if (container) {
                     container.setAttribute('aria-valuenow', String(percent));
+                    container.setAttribute('aria-valuetext', this.currentStep === 1 ? '本の情報' : `質問 ${this.currentStep - 1} / 3`);
+                }
+                for (const [id, active] of [['book-progress-book', this.currentStep === 1], ['book-progress-questions', this.currentStep > 1]]) {
+                    const label = getElement(id);
+                    if (active) label?.setAttribute('aria-current', 'step');
+                    else label?.removeAttribute('aria-current');
                 }
                 if (announcement) {
                     announcement.textContent = `ステップ ${this.currentStep} / ${CONFIG.TOTAL_STEPS}`;
@@ -1313,12 +1328,16 @@ function createBookReportApp() {
                 this.loadSavedData(slotNum);
                 this.restoreStep();
                 this.applyGenreUI();
+                this.showWizard();
+                this.showToast(`本棚のしおり ${slotNum} を開いたよ！📖`);
+            },
+
+            showWizard() {
                 const wizard = getElement(SELECTORS.WIZARD_FORM);
                 const progress = getElement(SELECTORS.PROGRESS_CONTAINER);
                 if (wizard) { wizard.style.display = 'block'; wizard.style.opacity = '1'; }
                 if (progress) progress.style.display = 'block';
                 getElement(SELECTORS.RESULT_SECTION)?.classList.add('hidden');
-                this.showToast(`本棚のしおり ${slotNum} を開いたよ！📖`);
             },
 
             updateSlotTabsUI() {
@@ -1471,6 +1490,22 @@ function createBookReportApp() {
                 }
 
                 const d = this.formData;
+                const answers = {
+                    'answer-reason': reasonText,
+                    'answer-scene': d.sceneDesc,
+                    'answer-feeling': d.sceneFeeling,
+                    'answer-myself': d.sceneMyself,
+                    'answer-conclusion': d.conclusionChange
+                };
+                for (const [id, value] of Object.entries(answers)) {
+                    const field = getElement(id);
+                    if (field) field.textContent = value || '未記入';
+                }
+                const review = getElement('book-answers');
+                if (review && !review.dataset.initialized) {
+                    review.open = Boolean(window.matchMedia?.('(min-width: 960px)').matches);
+                    review.dataset.initialized = 'true';
+                }
                 const safeTitle = Utils.escapeHTML(d.title);
                 const safeAuthor = Utils.escapeHTML(d.author || '作');
                 const safeReason = Utils.escapeHTML(reasonText);

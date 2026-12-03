@@ -86,6 +86,28 @@ class DoujinApp {
 
     d.themeToggle?.addEventListener('click', () => this.toggleTheme());
     d.btnPrint?.addEventListener('click', () => window.print());
+    const taskPanels = Array.from(document.querySelectorAll('details.doujin-task'));
+    const openLinkedPanel = () => {
+      const panel = taskPanels.find(item => '#' + item.id === window.location.hash);
+      if (panel) panel.open = true;
+    };
+    openLinkedPanel();
+    window.addEventListener('hashchange', openLinkedPanel);
+    document.querySelector('.doujin-desktop-nav a[href="#settlement-tools"]')?.addEventListener('click', () => {
+      document.getElementById('settlement-tools').open = true;
+    });
+
+    let panelsToClose = [];
+    window.addEventListener('beforeprint', () => {
+      for (const panel of taskPanels) {
+        if (!panel.open) { panelsToClose.push(panel); panel.open = true; }
+      }
+    });
+    window.addEventListener('afterprint', () => {
+      panelsToClose.forEach(panel => { panel.open = false; });
+      panelsToClose = [];
+    });
+
 
     // プリセット選択
     d.presetContainer?.addEventListener('click', (e) => {

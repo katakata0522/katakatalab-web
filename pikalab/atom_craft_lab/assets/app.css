@@ -1,5 +1,14 @@
 @import url("../tailwind.generated.css");
 
+.atom-chamber-link { display: none; }
+@media (max-width: 767px) {
+    .atom-chamber-link { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; min-height: 44px; margin-top: .5rem; text-decoration: underline; }
+    #craftChamberArea { min-height: 9rem; scroll-margin-top: 1rem; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+    .atom-workbench { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
+}
+
 body {
     font-family: 'M PLUS Rounded 1c', 'Inter', sans-serif;
     -webkit-tap-highlight-color: transparent;

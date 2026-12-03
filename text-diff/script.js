@@ -126,7 +126,11 @@ document.addEventListener('DOMContentLoaded', () => {
       showUndoToast();
     });
 
-    els.editBtn.addEventListener('click', () => { invalidateComparison(); toggleSection('input'); });
+    els.editBtn.addEventListener('click', () => {
+      invalidateComparison();
+      toggleSection('input');
+      els.textOriginal.focus();
+    });
 
     // Swap機能
     els.swapBtn.addEventListener('click', () => {

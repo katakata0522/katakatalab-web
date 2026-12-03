@@ -4,14 +4,14 @@
  */
 
 const CACHE_PREFIX = 'doujin-calc-';
-const CACHE_NAME = 'doujin-calc-v1.6';
+const CACHE_NAME = 'doujin-calc-v1.7';
 
 const STATIC_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/tailwind.built.css?v=20261125',
-  './css/style.css?v=20261124-mobile-design',
+  './css/style.css?v=20261203-layout',
   '../theme-sync.js?v=20261125',
   './js/config.js?v=20261121-tools',
   './js/toast.js',
@@ -20,7 +20,7 @@ const STATIC_ASSETS = [
   './js/plan-link.js?v=20261203',
   './js/state.js?v=20261203',
   './js/renderer.js?v=20261203',
-  './js/app.js?v=20261203',
+  './js/app.js?v=20261203-layout',
   './js/lucide.min.js'
 ];
 

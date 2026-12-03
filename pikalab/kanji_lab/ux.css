@@ -335,3 +335,39 @@
     padding-top: 0.375rem;
     padding-bottom: 0.375rem;
 }
+
+@media (max-width: 767px) {
+    #view-lab .kanji-stage-panel { min-height: 0; padding: .7rem 1rem 1rem; }
+    .kanji-stage-panel > div:has(> #open-wrong-btn) { position: static; order: -1; align-self: flex-end; margin-bottom: .75rem; }
+    #holo-ticket-container { position: static; order: -2; align-self: flex-start; }
+    #stage-container { flex-direction: row; width: 100%; gap: .35rem; }
+    #stage-container > .material-symbols-rounded { transform: none; font-size: 1.35rem; }
+    #parts-container { gap: .25rem; }
+    #parts-container :is(#display-left, #display-right), #result-box { width: clamp(2.5rem, 14vw, 4.5rem); height: auto; aspect-ratio: 1; border-radius: .8rem; }
+    #parts-container :is(#display-left, #display-right), #result-char { font-size: clamp(1.6rem, 8vw, 3rem); }
+    #result-box { width: clamp(4.1rem, 22vw, 6.5rem); }
+    #result-char { white-space: nowrap; }
+    #result-char > span { margin-left: .05em; font-size: .48em; }
+    #parts-container > .material-symbols-rounded { font-size: 1.25rem; }
+    #stage-container > div:last-child { min-width: 0; flex: 1; max-width: 9rem; }
+    #result-info { position: static; transform: none; width: 100%; }
+}
+@media (min-width: 1100px) {
+    main:has(#view-lab:not(.hidden)) { max-width: 84rem; }
+    #view-lab:not(.hidden) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(19rem, 1.1fr) minmax(0, 1fr);
+        grid-template-areas: "mode mode mode" "actions actions actions" "first stage second";
+        gap: 1rem;
+        align-items: start;
+    }
+    #view-lab > :first-child { grid-area: mode; }
+    #view-lab > .kanji-ux-actions { grid-area: actions; }
+    #view-lab .kanji-candidates { display: contents; }
+    .kanji-candidates > :first-child { grid-area: first; }
+    .kanji-candidates > :last-child { grid-area: second; }
+    #view-lab .kanji-stage-panel { grid-area: stage; position: sticky; top: 1rem; min-height: 0; padding: 4.5rem 1rem 1rem !important; }
+    #stage-container { flex-direction: column; gap: .65rem; }
+    #stage-container > .material-symbols-rounded { transform: rotate(90deg); font-size: 1.75rem; }
+    #result-info { position: static; transform: none; width: 100%; margin-inline: auto; }
+}

@@ -23,6 +23,32 @@
   let methodId = null, output = null, undo = null, revision = 0, composing = false, copyPending = false, pastePending = false;
   const categoryButtons = new Map(Object.keys(groups).map(c=>[c,$('tab-'+c)]));
   const methodButtons = new Map();
+  const compactMethods = window.matchMedia('(max-width:760px)');
+  const methodToggle = $('methodToggle');
+  const choices = $('methodChoices');
+  function showChoices(open) {
+    const expanded = compactMethods.matches && open;
+    methodToggle.hidden = !compactMethods.matches;
+    choices.hidden = compactMethods.matches && !expanded;
+    methodToggle.setAttribute('aria-expanded', String(expanded));
+    $('methodToggleAction').textContent = expanded ? '閉じる' : '変更';
+  }
+  methodToggle.addEventListener('click', () => showChoices(choices.hidden));
+  choices.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && compactMethods.matches) {
+      event.preventDefault();
+      showChoices(false);
+      methodToggle.focus({preventScroll:true});
+    }
+  });
+  compactMethods.addEventListener('change', () => {
+    const focusInChoices = choices.contains(document.activeElement);
+    const focusOnToggle = document.activeElement === methodToggle;
+    showChoices(false);
+    if (focusInChoices && compactMethods.matches) methodToggle.focus({preventScroll:true});
+    if (focusOnToggle && !compactMethods.matches) methodButtons.get(methodId)?.focus({preventScroll:true});
+  });
+  showChoices(false);
   const status = (message='', error=false)=>{$('operationStatus').textContent=message;$('operationStatus').classList.toggle('error',error);};
   function updateInput() {
     const count = input.value.length;
@@ -51,6 +77,7 @@
     }
     for (const [value,button] of methodButtons) button.setAttribute('aria-pressed',String(value===id));
     $('exampleText').textContent=method.example;
+    $('activeMethodName').textContent = method.label;
     $('methodNote').textContent=method.note??''; $('methodNote').hidden=!method.note;
     write(keys.category,category);write(keys.sub+category,id);
     invalidate();
@@ -80,7 +107,14 @@
       } else {
         button.textContent = method.label;
       }
-      button.addEventListener('click',()=>choose(method.id));panel.append(button);methodButtons.set(method.id,button);
+      button.addEventListener('click', () => {
+        choose(method.id);
+        if (compactMethods.matches) {
+          showChoices(false);
+          methodToggle.focus({preventScroll:true});
+        }
+      });
+      panel.append(button);methodButtons.set(method.id,button);
     }
     categoryButtons.get(c).addEventListener('click',()=>chooseCategory(c));
     categoryButtons.get(c).addEventListener('keydown',event=>{

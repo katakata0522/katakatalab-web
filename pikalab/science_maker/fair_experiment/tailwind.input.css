@@ -208,3 +208,13 @@ a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}button:d
   .scene-header{margin-bottom:9px}
   .compare-row,.comparison-head{padding-inline:9px}
 }
+
+@media (min-width: 1150px) {
+  .case-desk { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; gap: 1.4rem; }
+  .case-desk .files-section { position: sticky; top: 1rem; margin: 0; max-height: calc(100vh - 2rem); overflow: auto; padding: .9rem; }
+  .case-desk .case-list { grid-template-columns: minmax(0, 1fr); }
+  .case-desk .case-chapters { display: flex; flex-wrap: wrap; }
+  .case-desk .case-ticket { width: 100%; }
+  .case-desk .investigation { margin-top: 0; min-width: 0; }
+  .case-desk .workbench { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

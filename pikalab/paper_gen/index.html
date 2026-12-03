@@ -163,10 +163,10 @@
                 </div>
 
                 <!-- 文字流し込み連携パネル -->
-                <div class="p-6 border-t border-stone-100 bg-stone-50/50" id="draft-flow-panel">
-                    <h2 class="text-sm font-bold text-stone-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <details class="p-6 border-t border-stone-100 bg-stone-50/50" id="draft-flow-panel" hidden>
+                    <summary class="text-sm font-bold text-stone-400 uppercase tracking-wider mb-3 flex items-center gap-2">
                         <span class="material-symbols-rounded text-base" aria-hidden="true">edit_note</span> 文字流し込み (任意)
-                    </h2>
+                    </summary>
                     <button type="button"
                         class="w-full bg-white hover:bg-stone-50 text-teal-600 font-bold py-2 px-3 border border-teal-200 rounded-lg text-xs flex items-center justify-center gap-1 shadow-sm transition active:scale-[0.98] mb-3"
                         id="load-draft-btn">
@@ -179,25 +179,8 @@
                         <span>文字数: <span id="draft-char-count">0</span>文字</span>
                         <span id="draft-sheet-estimate">目安: 0.0枚</span>
                     </div>
-                </div>
+                </details>
 
-                <div id="paper-actions" class="mt-auto p-6 border-t border-stone-100 bg-stone-50 space-y-3">
-                    <button type="button"
-                        class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl transition flex items-center justify-center gap-2 transform active:scale-[0.98] text-base"
-                        id="print-paper-btn" aria-label="印刷またはPDFとして保存">
-                        <span class="material-symbols-rounded text-xl" aria-hidden="true">print</span>
-                        <span>印刷・PDFとして保存</span>
-                    </button>
-                    <button type="button"
-                        class="w-full bg-[#06C755] hover:bg-[#05B04B] text-white font-bold py-3 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 transform active:scale-[0.98] text-sm"
-                        id="share-paper-btn" aria-label="家族に共有する">
-                        <span class="material-symbols-rounded text-lg" aria-hidden="true">share</span>
-                        <span>家族に共有する</span>
-                    </button>
-                    <p class="text-center text-[10px] text-stone-400 mt-2 font-medium">
-                        ※A4用紙に100%（倍率なし）で印刷してください
-                    </p>
-                </div>
             </aside>
 
             <div id="paper-workspace" class="flex-1 bg-stone-200 relative overflow-hidden flex flex-col">
@@ -222,6 +205,23 @@
                         <div class="transition-transform duration-200 ease-out flex flex-col gap-8 items-center" id="print-target">
                         </div>
                     </div>
+                </div>
+                <div id="paper-actions" class="no-print mt-auto p-6 border-t border-stone-100 bg-stone-50 space-y-3">
+                    <button type="button"
+                        class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-4 rounded-xl shadow-lg hover:shadow-xl transition flex items-center justify-center gap-2 transform active:scale-[0.98] text-base"
+                        id="print-paper-btn" aria-label="印刷またはPDFとして保存">
+                        <span class="material-symbols-rounded text-xl" aria-hidden="true">print</span>
+                        <span>印刷・PDFとして保存</span>
+                    </button>
+                    <button type="button"
+                        class="w-full bg-[#06C755] hover:bg-[#05B04B] text-white font-bold py-3 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 transform active:scale-[0.98] text-sm"
+                        id="share-paper-btn" aria-label="家族に共有する">
+                        <span class="material-symbols-rounded text-lg" aria-hidden="true">share</span>
+                        <span>家族に共有する</span>
+                    </button>
+                    <p class="text-center text-[10px] text-stone-400 mt-2 font-medium">
+                        ※A4用紙に100%（倍率なし）で印刷してください
+                    </p>
                 </div>
             </div>
         </div>

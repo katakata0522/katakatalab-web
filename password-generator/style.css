@@ -1406,3 +1406,10 @@ body.dark-mode .pwd-item:hover {
   font-size: 0.85rem;
 }
 
+#active-generation-settings {
+  display:block;
+  margin-block-start:.18rem;
+  font-size:.83rem;
+  font-weight:500;
+  overflow-wrap:anywhere;
+}

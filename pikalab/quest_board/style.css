@@ -791,3 +791,14 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
     /* 印刷メディアへ切り替えた瞬間の背景色・縮尺の補間値を紙へ残さない。 */
     body, .quest-card, .stamp-spot { transition: none !important; animation: none !important; }
 }
+
+#quest-settings { display: contents; }
+#quest-settings-toggle { display: none; }
+@media screen and (max-width: 767px) {
+    #quest-settings-toggle { display: block; flex: 0 0 auto; min-height: 44px; padding: .6rem 1rem; text-align: left; font-weight: bold; }
+    #quest-settings-toggle::after { content: ' ▾'; }
+    #quest-settings-toggle[aria-expanded="true"]::after { content: ' ▴'; }
+    #quest-settings-toggle[aria-expanded="false"] + #quest-settings { display: none; }
+    #quest-settings-toggle[aria-expanded="true"] + #quest-settings { display: block; overflow: auto; min-height: 0; }
+    #main-content > aside { max-height: 52dvh; }
+}

@@ -1369,4 +1369,9 @@ body {
     #dressup-modal > div { min-width: 0; padding: 12px; }
 }
 
-
+.color-jumps, .color-return { display: none; }
+@media (max-width: 767px) {
+    .color-jumps { display: flex; flex-wrap: wrap; gap: .35rem .75rem; }
+    .color-jumps a, .color-return { display: inline-flex; min-height: 44px; align-items: center; font-size: .875rem; font-weight: bold; color: #334155; text-decoration: underline; }
+    #color-recipes > :first-child, #color-recipes > :first-child > :first-child, #color-favorites > :first-child { flex-wrap: wrap; }
+}

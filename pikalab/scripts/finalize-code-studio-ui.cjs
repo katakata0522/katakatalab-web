@@ -28,6 +28,8 @@ const TOOLBAR_STYLE = `<style id="code-studio-review-ui">
 #editor-pane>.pane-header .type-selector-wrap{min-width:0;max-width:100%}
 #editor-pane>.pane-header .type-select{max-width:100%}
 #mobile-open-preview {display:none}
+#sidebar-toggle {display:inline-flex;align-items:center;gap:.35em;min-height:40px;width:auto;white-space:nowrap}
+#sidebar-toggle .menu-label {font-size:.78rem;font-weight:600}
 @media (max-width:640px) {
   .workspace-wrapper .workspace {position:relative;flex:1 1 0;min-width:0;min-height:0;height:100%;overflow:hidden}
   .workspace-wrapper .resizer {display:none}
@@ -81,7 +83,8 @@ function configureLocalLibraries(source) {
         'e.customLibs.forEach(e=>{let t=(' + previewLibraryUrl.toString() + ')(e,location.href);if(!t)return;', 'プレビュー用カスタムURL');
     for (const [language, title] of [['ja', '📦 外部ライブラリ (CDN)'], ['en', '📦 External Libraries (CDN)']]) {
         const heading = language === 'ja' ? '📦 ライブラリ' : '📦 Libraries';
-        bundle = replaceOnce(bundle, 'title_libs:`' + title + '`', 'title_libs:`' + heading + '`,preview_library_help:' + JSON.stringify(LIBRARY_HELP[language]), 'ライブラリの説明（' + language + '）');
+        const menuLabel = language === 'ja' ? '保存・読込など' : 'File tools';
+        bundle = replaceOnce(bundle, 'title_libs:`' + title + '`', 'title_libs:`' + heading + '`,file_menu:' + JSON.stringify(menuLabel) + ',preview_library_help:' + JSON.stringify(LIBRARY_HELP[language]), 'ツールの表示名（' + language + '）');
     }
     return bundle;
 }
@@ -128,6 +131,8 @@ function restoreProjectEditors(source) {
 
 function fixHtmlControls(source) {
     let html = source;
+    html = replaceOnce(html, '<button class="sidebar-toggle" id="sidebar-toggle" title="サイドバー開閉">☰</button>',
+        '<button type="button" class="sidebar-toggle" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true"><span aria-hidden="true">☰</span><span class="menu-label" data-i18n="file_menu">保存・読込など</span></button>', 'サイドバーの開閉ボタン');
     html = replaceOnce(html, 'プレビューは任意のJSとCDNを読みます。', 'プレビューでは入力したJavaScriptと同梱版のLucide Iconsが動きます。', 'プレビューの説明');
     html = replaceOnce(html, '<h4 data-i18n="title_libs">📚 外部ライブラリ (CDN)</h4>',
         '<h4 data-i18n="title_libs">📦 ライブラリ</h4><p data-i18n="preview_library_help">' + LIBRARY_HELP.ja + '</p><a href="./assets/third-party-notices.txt" target="_blank" rel="noopener">Licenses</a>', 'Toolsのライブラリ説明');
@@ -150,7 +155,24 @@ function initializeMobileNavigation(source) {
     const setup = 'window.CodeStudio.UI.setupSwipeNavigation();';
     if (source.split(setup).length !== 3) throw new Error('Code Studioのナビゲーション初期化箇所が変わりました');
     // プレビュー切替はDOMだけで動く。エディターの準備を待つ分岐から外し、一度だけ登録する。
-    const ready = `if (window.innerWidth <= CONFIG.MOBILE_WIDTH) document.getElementById('sidebar')?.classList.add('closed');\n        ${setup}\n        pollEditorInitialization();`;
+    const ready = `const panel = document.getElementById('sidebar');
+        const trigger = document.getElementById('sidebar-toggle');
+        if (window.innerWidth <= CONFIG.MOBILE_WIDTH) panel.classList.add('closed');
+        const syncSidebar = () => {
+            panel.inert = panel.classList.contains('closed');
+            trigger.setAttribute('aria-expanded', String(!panel.inert));
+        };
+        syncSidebar();
+        new MutationObserver(syncSidebar).observe(panel, {attributes:true, attributeFilter:['class']});
+        panel.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !panel.inert) {
+                event.preventDefault();
+                panel.classList.add('closed');
+                trigger.focus();
+            }
+        });
+        ${setup}
+        pollEditorInitialization();`;
     return replaceOnce(source.replaceAll(setup, ''), 'pollEditorInitialization();', ready, 'エディター初期化');
 }
 

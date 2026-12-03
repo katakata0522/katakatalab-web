@@ -116,7 +116,7 @@
             id="view-lab" role="tabpanel" aria-labelledby="tab-lab" aria-hidden="false">
 
             <div class="w-full md:w-5/12 flex flex-col gap-4 lab-col-controls">
-                <div class="pop-card p-5 flex-shrink-0">
+                <div id="color-adjust" tabindex="-1" class="pop-card p-5 flex-shrink-0">
                     <div class="flex items-center gap-2 mb-4">
                         <span class="text-2xl" aria-hidden="true">🎨</span>
                         <h2 class="text-xl font-bold text-slate-700">あか・みどり・あおの ひかりを かさねよう！</h2>
@@ -159,6 +159,9 @@
                         <input id="slider-b" max="255" min="0" type="range" value="128">
                     </div>
 
+                        <nav class="color-jumps" aria-label="作る画面の移動">
+                            <a href="#color-recipes">いろのレシピ</a><a href="#color-favorites">おきにいり</a>
+                        </nav>
                     <!-- 反対の色ボタン -->
                     <div class="mt-4 flex gap-2">
                         <button type="button" id="complementary-color-btn"
@@ -169,11 +172,12 @@
                     </div>
                 </div>
 
-                <div class="pop-card p-4 flex-1 bg-white/80">
+                <div id="color-recipes" tabindex="-1" class="pop-card p-4 flex-1 bg-white/80">
                     <div class="flex justify-between items-center mb-3">
                         <div class="flex items-center gap-2">
                             <span class="text-2xl" aria-hidden="true">📖</span>
                             <h2 class="text-lg font-bold text-slate-700">いろのレシピ</h2>
+                            <a href="#color-adjust" class="color-return">色の調節へ</a>
                         </div>
                         <div class="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs items-center" role="tablist" aria-label="レシピカテゴリ">
                             <button type="button" role="tab" id="recipe-tab-basic" aria-selected="true" tabindex="0" class="px-2.5 py-1 rounded-lg font-bold bg-white text-slate-700 shadow-sm transition-all focus:outline-none">ベーシック</button>
@@ -351,10 +355,11 @@
                 </div>
 
                 <!-- おきにいりのいろパレット -->
-                <div class="pop-card p-4 flex-shrink-0 bg-white/80 lab-palette-card">
+                <div id="color-favorites" tabindex="-1" class="pop-card p-4 flex-shrink-0 bg-white/80 lab-palette-card">
                     <div class="flex items-center gap-2 mb-3">
                         <span class="text-2xl" aria-hidden="true">⭐</span>
                         <h2 class="text-lg font-bold text-slate-700">おきにいりのいろ</h2>
+                            <a href="#color-adjust" class="color-return">色の調節へ</a>
                     </div>
                     <p class="mb-3 text-sm font-semibold text-slate-700">2色を えらんで、まんなかの いろを つくろう。</p>
                     <div class="flex gap-3 justify-start flex-wrap items-center" id="saved-colors-container">

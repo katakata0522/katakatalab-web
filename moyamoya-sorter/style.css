@@ -1062,6 +1062,10 @@ body.dark-mode .history-action-taken { color: #a5b4fc; }
 .article-guide {
   margin-top: 2rem;
 }
+.sorting-hints > summary { cursor:pointer; min-height:44px; padding-block:.5rem; }
+.next-action-link { display:inline-flex; align-items:center; min-height:44px; color:var(--c-primary); font-weight:700; text-underline-offset:.2em; }
+.sorting-hints > summary h2 { display:inline; margin:0; }
+.sorting-hints[open] > summary { margin-bottom:1rem; }
 .guide-heading {
   font-size: 1.25rem;
   font-weight: 800;

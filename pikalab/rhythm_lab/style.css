@@ -572,3 +572,9 @@ html.dark #share-close-btn:hover {
     background-color: rgba(255, 255, 255, 0.25);
 }
 
+@media (max-width: 767px) {
+    .rhythm-controls { display: contents; }
+    .rhythm-playback { order: 0; }
+    .rhythm-pad { order: 1; }
+    .rhythm-controls > :last-child { order: 2; }
+}

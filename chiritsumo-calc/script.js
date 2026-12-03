@@ -1029,7 +1029,20 @@
 
       // Stickyジャンプボタン
       DOM.stickyJumpBtn.addEventListener('click', () => {
-        document.getElementById('rewardSection').scrollIntoView({ behavior: 'smooth' });
+        const list = document.getElementById('rewardList');
+        list.open = true;
+        list.querySelector('summary').focus({preventScroll:true});
+        document.getElementById('rewardSection').scrollIntoView({ block: 'start' });
+      });
+      // 印刷には折り畳んだ本文も含め、印刷後に画面を元に戻す。
+      let closedBeforePrint = [];
+      window.addEventListener('beforeprint', () => {
+        closedBeforePrint = Array.from(document.querySelectorAll('details.optional-content:not([open])'));
+        closedBeforePrint.forEach(detail => { detail.open = true; });
+      });
+      window.addEventListener('afterprint', () => {
+        closedBeforePrint.forEach(detail => { detail.open = false; });
+        closedBeforePrint = [];
       });
       // Once rewards are on screen, the jump bar no longer needs to cover them.
       if (typeof IntersectionObserver === 'function') {

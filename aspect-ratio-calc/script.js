@@ -505,6 +505,7 @@ if (typeof document !== 'undefined') {
           });
           setStatus('');
           updatePreview();
+          if (button.hasAttribute('data-example')) els.width.focus();
         });
       });
 

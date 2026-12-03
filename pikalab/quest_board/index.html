@@ -201,6 +201,8 @@
 
         <aside
             class="w-full md:w-80 bg-white border-b md:border-b-0 md:border-r border-stone-200 flex flex-col z-20 shadow-lg md:shadow-none shrink-0 no-print max-h-[50vh] md:max-h-none md:overflow-y-auto">
+            <button type="button" id="quest-settings-toggle" aria-expanded="false" aria-controls="quest-settings">課題の編集・印刷・共有</button>
+            <div id="quest-settings">
             <div class="p-6 space-y-6 overflow-y-auto flex-1">
                 <div class="bg-orange-50 p-4 rounded-xl border border-orange-100">
                     <h2 class="text-sm font-bold text-orange-800 mb-2 flex items-center gap-2">
@@ -260,6 +262,7 @@
                     id="share-btn" aria-label="ボードを共有" aria-haspopup="dialog" aria-expanded="false" aria-controls="share-modal">
                     <span class="material-symbols-rounded" aria-hidden="true">share</span> 別の端末と共有する
                 </button>
+            </div>
             </div>
         </aside>
 

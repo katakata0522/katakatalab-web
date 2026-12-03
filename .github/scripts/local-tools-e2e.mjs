@@ -12,6 +12,11 @@ async function verifyDiscountMemo(page, width) {
   assert.equal(await page.locator('#cartDrawer').isVisible(), false);
   await page.locator('#price').fill('1000');
   await page.locator('#customRate').fill('20');
+  const rates = page.locator('#rate-comparison');
+  assert.equal(await rates.evaluate(panel => panel.open), width >= 800);
+  if (width < 800) await rates.locator('summary').click();
+  await rates.locator('.btn-select-rate[data-percent="20"]').click();
+  assert.match(await page.locator('#customPrice').innerText(), /800/);
   await page.locator('#memoShop').fill('検証用の店');
   await page.locator('#memoDate').fill('2026-10-11');
   await page.locator('#btnCartCustom').click();
@@ -650,6 +655,8 @@ try {
   await doujinPage.locator('#input-custom-price').fill('500');
   await doujinPage.waitForFunction(()=>document.querySelector('#custom-breakeven')?.textContent==='90部');
   assert.match(await doujinPage.locator('#label-slider-breakeven').textContent(),/89部 \(損益分岐\)/);
+  await doujinPage.locator('#settlement-tools summary').click();
+  assert.ok(await doujinPage.locator('#textarea-menu-memo').isVisible());
   assert.match(await doujinPage.locator('#textarea-menu-memo').inputValue(),/黒字化ライン: 90部で黒字化/);
   await doujinPage.locator('#input-custom-price').fill('899');
   await doujinPage.waitForFunction(()=>document.querySelector('#change-1')?.textContent.startsWith('40枚'));
@@ -675,6 +682,9 @@ for (const width of [320, 390, 1440]) {
     if (width < 600) await detect.tap();
     else await detect.click();
     assert.equal(await page.locator('#infoRatio').textContent(), '16 : 9');
+    await page.locator('[data-example]').click();
+    assert.equal(await page.locator('#width').inputValue(), '1200');
+    assert.equal(await page.locator('#height').inputValue(), '675');
 
     await page.goto(base + '/seireki/');
     const year = page.locator('#inputYear');
@@ -693,6 +703,8 @@ for (const width of [320, 390, 1440]) {
     assert.ok(await table.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await page.locator('#pxInput').fill('24');
     assert.equal(await page.locator('#remInput').inputValue(), '1.5');
+    await page.locator('.converter-links a[href="#sizeList"]').click();
+    assert.equal(new URL(page.url()).hash, '#sizeList');
   } finally {
     await page.close();
   }

@@ -139,6 +139,11 @@ document.addEventListener('DOMContentLoaded', () => {
      5. CONTROLLER (操作・イベント)
      ========================================= */
   function init() {
+    const comparison = document.getElementById('rate-comparison');
+    if (comparison && typeof window.matchMedia === 'function') {
+      comparison.open = window.matchMedia('(min-width: 800px)').matches;
+    }
+
     bindEvents();
     const dateField = document.getElementById('memoDate');
     if (dateField) dateField.value = localDate();

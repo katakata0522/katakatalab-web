@@ -1201,6 +1201,8 @@ class SpeedReaderApp {
     }
 
     updatePlayButtonUI(playing) {
+        const options = document.getElementById('reader-options');
+        if (options) options.hidden = playing;
         const btn = this.els.mainPlayBtn;
         if (!btn) return;
         const icon = btn.querySelector('.material-symbols-rounded');
@@ -1374,6 +1376,7 @@ class SpeedReaderApp {
             this.state.startTime = null;
         }
         if (wasCountingDown) this.renderWord(this.state.words[this.state.index]);
+        this.rememberLibraryPosition();
     }
 
     toggleReader() {
@@ -1388,6 +1391,7 @@ class SpeedReaderApp {
         this.state.startTime = null;
         this.state.completed = false;
         this.state.completionRecorded = false;
+        this.rememberLibraryPosition();
         this.updateProgress();
         this.renderWord(this.state.words[0]);
     }
@@ -1397,6 +1401,7 @@ class SpeedReaderApp {
         const safeAmount = Number.isFinite(amount) && amount > 0 ? Math.floor(amount) : STEP_AMOUNT;
         this.pauseReader();
         this.state.index = Math.max(0, this.state.index - safeAmount);
+        this.rememberLibraryPosition();
         this.updateProgress();
         this.renderWord(this.state.words[this.state.index]);
     }
@@ -1406,6 +1411,7 @@ class SpeedReaderApp {
         const safeAmount = Number.isFinite(amount) && amount > 0 ? Math.floor(amount) : STEP_AMOUNT;
         this.pauseReader();
         this.state.index = Math.min(this.state.words.length - 1, this.state.index + safeAmount);
+        this.rememberLibraryPosition();
         this.updateProgress();
         this.renderWord(this.state.words[this.state.index]);
     }
@@ -1662,6 +1668,8 @@ class SpeedReaderApp {
             return;
         }
 
+        const sameCustomText = source === 'custom' && this.state.hasPreparedText && !this.state.libraryKey
+            && text === this.state.rawText && !this.state.completed;
         // 以前の進捗率を保存 (rechunk時のみ有効)
         const prevProgress = this.state.words.length > 0
             ? this.state.index / this.state.words.length
@@ -1674,25 +1682,59 @@ class SpeedReaderApp {
         this.state.words = this.processText(text, this.state.chunkSize);
 
         // 進捗の復元 or リセット
-        if (source === 'rechunk') {
+        if (source === 'rechunk' || sameCustomText) {
             const nextIndex = Math.floor(prevProgress * this.state.words.length);
             this.state.index = Math.min(Math.max(nextIndex, 0), Math.max(this.state.words.length - 1, 0));
             this.renderWord(this.state.words[this.state.index]);
             this.updateProgress();
         } else {
-            this.state.index = 0;
-            this.state.totalElapsedTime = 0;
+            this.state.libraryKey = source === 'library' ? key : null;
+            const saved = this.readLibraryPosition();
+            this.state.index = Math.min(this.state.words.length - 1, Math.round(saved.progress * this.state.words.length));
+            this.state.totalElapsedTime = saved.elapsed;
             this.state.startTime = null;
             this.state.completed = false;
             this.state.completionRecorded = false;
             this.updateProgress();
-            this.renderWord(this.state.words[0]);
+            this.renderWord(this.state.words[this.state.index]);
             if (this.els.sourceBadge) {
                 this.els.sourceBadge.textContent = title;
                 this.els.sourceBadge.classList.remove('opacity-0');
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+    }
+
+    rememberLibraryPosition() {
+        const key = this.state.libraryKey;
+        if (!key || !Object.hasOwn(libraries, key)) return;
+        const storageKey = 'pikalab_speed_reader_bookmark_' + key;
+        try {
+            if (this.state.completed || this.state.index <= 0 || this.state.index >= this.state.words.length) {
+                localStorage.removeItem(storageKey);
+            } else {
+                localStorage.setItem(storageKey, JSON.stringify({
+                    progress: this.state.index / this.state.words.length,
+                    elapsed: this.state.totalElapsedTime
+                }));
+            }
+        } catch {
+            // ブラウザの保存が無効なときも、この画面の読書は続けられる。
+        }
+    }
+
+    readLibraryPosition() {
+        const key = this.state.libraryKey;
+        if (key && Object.hasOwn(libraries, key)) {
+            try {
+                const saved = JSON.parse(localStorage.getItem('pikalab_speed_reader_bookmark_' + key));
+                if (saved && Number.isFinite(saved.progress) && saved.progress > 0 && saved.progress < 1
+                    && Number.isFinite(saved.elapsed) && saved.elapsed >= 0) return saved;
+            } catch {
+                // 記録のない作品は先頭から読む。
+            }
+        }
+        return { progress: 0, elapsed: 0 };
     }
 
     loadLibrary(key, recommendedSpeed) {

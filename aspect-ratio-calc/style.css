@@ -759,4 +759,20 @@ body.dark-mode .ratio-compare-item.is-current .ratio-compare-label {
   }
 }
 
-
+.ratio-workspace { display: grid; gap: 16px; }
+.ratio-workspace > * { min-width: 0; margin-bottom: 0; }
+@media (min-width: 760px) {
+  .tool-wrapper { max-width: 1140px; }
+  .ratio-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-rows: max-content 1fr;
+    grid-template-areas: "inputs preview" "presets preview";
+    align-items: start;
+  }
+  .ratio-workspace .calc-panel { grid-area: inputs; flex-direction: column; gap: 10px; padding: 16px; }
+  .ratio-workspace .divider { display: none; }
+  .ratio-workspace .preset-area { grid-area: presets; }
+  .ratio-workspace .preview-area { grid-area: preview; padding: 18px; }
+  .ratio-workspace .controls-row { flex-wrap: wrap; }
+  .ratio-workspace .preset-grid { grid-template-columns: repeat(auto-fit, minmax(65px, 1fr)); }
+}

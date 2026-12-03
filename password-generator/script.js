@@ -404,6 +404,12 @@ document.addEventListener('DOMContentLoaded', () => {
         let cnt = parseInt(inputs.count.value, 10);
         len = clampLength(len);
         cnt = clampCount(cnt);
+        const activeSettings = $('active-generation-settings');
+        const characterTypes = [[inputs.useLower, '英小文字'], [inputs.useUpper, '英大文字'], [inputs.useNumber, '数字'], [inputs.useSymbol, '記号']]
+            .filter(([option]) => option.checked).map(([, name]) => name);
+        activeSettings.textContent = isPassphrase
+            ? `${ppWords.value}語 × ${cnt}件`
+            : `${len}文字 × ${cnt}件・${characterTypes.join('／') || '文字種を選択'}`;
         try {
             if (isPassphrase) {
                 currentPasswords = logic.generatePassphrase({

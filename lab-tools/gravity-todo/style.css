@@ -239,6 +239,10 @@ h1 {
   pointer-events: auto; animation: fadeIn 0.2s ease;
 }
 .settings-panel.hidden { display: none; }
+#settings-btn { display:inline-flex; width:auto; align-items:center; gap:.25rem; padding-inline:.55rem; }
+.sound-settings { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:.65rem; }
+.sound-settings button { min-height:44px; }
+.settings-panel { max-height:min(70vh,calc(100dvh - 100px)); overflow-y:auto; overscroll-behavior:contain; }
 .settings-heading {
   font-family: var(--font-display); font-size: 0.68rem;
   letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-dim);

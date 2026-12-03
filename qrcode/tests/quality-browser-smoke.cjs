@@ -49,8 +49,9 @@ const root = path.resolve(__dirname,'../..');
     assert.match(pdf, /\/Subtype\s*\/Image\b/);
     assert.match(pdf, /%%EOF\s*$/);
     await page.locator('#exportFormat').selectOption('png');
-    await page.locator('#openSidebarBtn').click();
-    await page.locator('#bulkCsvText').locator('xpath=ancestor::details').evaluate(node => { node.open = true; });
+    await page.locator('[data-settings-panel="bulk"]').click();
+    assert.ok(await page.locator('details[data-details-id="bulk"] > summary').evaluate(summary =>
+      summary.parentElement.open && document.activeElement === summary));
     await page.locator('#bulkCsvText').fill('value,name\nMorning workshop,morning\nAfternoon workshop,afternoon');
     await page.locator('#bulkPreviewBtn').click();
     waiting = page.waitForEvent('download');

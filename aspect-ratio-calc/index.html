@@ -22,7 +22,7 @@
   <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
 
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="style.css?v=20261125">
+  <link rel="stylesheet" href="style.css?v=20261203-layout">
   <link rel="canonical" href="https://katakatalab.com/aspect-ratio-calc/">
   <link rel="alternate" hreflang="ja" href="https://katakatalab.com/aspect-ratio-calc/">
   <link rel="alternate" hreflang="en" href="https://katakatalab.com/aspect-ratio-calc/en/">
@@ -69,38 +69,7 @@
     </div>
   </header>
 
-  <section class="preset-area" aria-label="比率プリセット">
-    <div class="preset-grid">
-      <button type="button" class="btn-preset active" data-w="16" data-h="9">
-        <span class="ratio-text">16:9</span><span class="ratio-label">YouTube</span>
-      </button>
-      <button type="button" class="btn-preset" data-w="4" data-h="3">
-        <span class="ratio-text">4:3</span><span class="ratio-label">Standard</span>
-      </button>
-      <button type="button" class="btn-preset" data-w="1" data-h="1">
-        <span class="ratio-text">1:1</span><span class="ratio-label">Square</span>
-      </button>
-      <button type="button" class="btn-preset" data-w="9" data-h="16">
-        <span class="ratio-text">9:16</span><span class="ratio-label">Story</span>
-      </button>
-      <button type="button" class="btn-preset" data-w="4" data-h="5">
-        <span class="ratio-text">4:5</span><span class="ratio-label">縦長</span>
-      </button>
-      <button type="button" class="btn-preset special" data-w="1" data-h="1.618">
-        <span class="ratio-text">Golden</span><span class="ratio-label">1 : 1.618</span>
-      </button>
-    </div>
-    <div class="size-preset-row" role="group" aria-label="用途別サイズプリセット">
-      <span class="size-preset-heading">用途別サイズ:</span>
-      <button type="button" class="btn-size-preset" data-width="1920" data-height="1080" data-w="16" data-h="9">YouTube 1920×1080</button>
-      <button type="button" class="btn-size-preset" data-width="1200" data-height="630" data-w="40" data-h="21">OGP 1200×630</button>
-      <button type="button" class="btn-size-preset" data-width="1080" data-height="1080" data-w="1" data-h="1">正方形 1080×1080</button>
-      <button type="button" class="btn-size-preset" data-width="1080" data-height="1350" data-w="4" data-h="5">Instagram 1080×1350</button>
-      <button type="button" class="btn-size-preset" data-width="1080" data-height="1920" data-w="9" data-h="16">ショート 1080×1920</button>
-      <button type="button" class="btn-size-preset" data-width="1500" data-height="500" data-w="3" data-h="1">Xヘッダー 1500×500</button>
-    </div>
-  </section>
-
+  <div class="ratio-workspace">
   <section class="calc-panel">
     
     <div class="panel-section section-ratio">
@@ -215,6 +184,39 @@
     </div>
   </section>
 
+  <section class="preset-area" aria-label="比率プリセット">
+    <div class="preset-grid">
+      <button type="button" class="btn-preset active" data-w="16" data-h="9">
+        <span class="ratio-text">16:9</span><span class="ratio-label">YouTube</span>
+      </button>
+      <button type="button" class="btn-preset" data-w="4" data-h="3">
+        <span class="ratio-text">4:3</span><span class="ratio-label">Standard</span>
+      </button>
+      <button type="button" class="btn-preset" data-w="1" data-h="1">
+        <span class="ratio-text">1:1</span><span class="ratio-label">Square</span>
+      </button>
+      <button type="button" class="btn-preset" data-w="9" data-h="16">
+        <span class="ratio-text">9:16</span><span class="ratio-label">Story</span>
+      </button>
+      <button type="button" class="btn-preset" data-w="4" data-h="5">
+        <span class="ratio-text">4:5</span><span class="ratio-label">縦長</span>
+      </button>
+      <button type="button" class="btn-preset special" data-w="1" data-h="1.618">
+        <span class="ratio-text">Golden</span><span class="ratio-label">1 : 1.618</span>
+      </button>
+    </div>
+    <div class="size-preset-row" role="group" aria-label="用途別サイズプリセット">
+      <span class="size-preset-heading">用途別サイズ:</span>
+      <button type="button" class="btn-size-preset" data-width="1920" data-height="1080" data-w="16" data-h="9">YouTube 1920×1080</button>
+      <button type="button" class="btn-size-preset" data-width="1200" data-height="630" data-w="40" data-h="21">OGP 1200×630</button>
+      <button type="button" class="btn-size-preset" data-width="1080" data-height="1080" data-w="1" data-h="1">正方形 1080×1080</button>
+      <button type="button" class="btn-size-preset" data-width="1080" data-height="1350" data-w="4" data-h="5">Instagram 1080×1350</button>
+      <button type="button" class="btn-size-preset" data-width="1080" data-height="1920" data-w="9" data-h="16">ショート 1080×1920</button>
+      <button type="button" class="btn-size-preset" data-width="1500" data-height="500" data-w="3" data-h="1">Xヘッダー 1500×500</button>
+    </div>
+  </section>
+  </div>
+
   <article class="article-content">
     <h2>アスペクト比計算の使い方</h2>
     <p>このページの用事は、片方の辺からもう片方のピクセルを出すことです。画像ファイルの読み込みや切り抜きはせず、入力した数値の計算と枠プレビューだけを行います。</p>
@@ -239,6 +241,7 @@
         <li><strong>結果:</strong> 高さ675px（1,200 ÷ 16 × 9）と表示され、プレビューも16:9へ更新されることを確認しました。</li>
         <li><strong>確認範囲:</strong> 比率計算と画面プレビューまでです。SNS側の自動トリミングや媒体ごとの安全域は変わるため、公開先でも最終確認してください。</li>
       </ul>
+      <button type="button" class="btn-size-preset" data-example data-width="1200" data-height="675" data-w="16" data-h="9">この値で試す（1,200 × 675）</button>
       <p><a href="../about-katakatalab.html#verification-policy" class="guide-link" target="_blank" rel="noopener noreferrer">KatakataLabの検証方法を見る →</a> | <a href="../guides/case-studies.html" class="guide-link" target="_blank" rel="noopener noreferrer">入力・出力の実例集を見る →</a></p>
     </section>
 
@@ -349,6 +352,6 @@
 </script>
 
 <script src="../theme-sync.js?v=20261125" defer></script>
-<script src="script.js?v=20260817-2" defer></script>
+<script src="script.js?v=20261203-layout" defer></script>
 </body>
 </html>

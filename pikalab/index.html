@@ -46,6 +46,19 @@
 
     <link rel="stylesheet" href="style.css?v=20260722a">
     <style>
+        #category-return.is-floating {
+            position: fixed;
+            z-index: 25;
+            right: max(1rem, env(safe-area-inset-right));
+            bottom: max(1rem, env(safe-area-inset-bottom));
+            padding-inline: .85rem;
+            color: #3730a3;
+            background: white;
+            border: 1px solid #c7d2fe;
+            border-radius: .8rem;
+            box-shadow: 0 2px 8px #47556940;
+        }
+        #category-tabs { scroll-margin-top: 7rem; }
         #login-modal .modal-content {
             overflow-y: auto;
             overscroll-behavior: contain;
@@ -267,7 +280,7 @@
         <main id="main-content" class="flex-1 max-w-6xl mx-auto w-full p-4 md:p-6 pb-24" tabindex="-1">
 
             <nav class="flex justify-center mb-8 relative z-10">
-                <div id="category-tabs"
+                <div id="category-tabs" tabindex="-1"
                     class="bg-slate-200/80 p-1.5 rounded-2xl flex flex-wrap justify-center gap-1 md:gap-2 shadow-inner overflow-hidden max-w-full">
                     <button type="button" id="btn-low" aria-pressed="false"
                         class="px-4 py-2 rounded-xl font-bold text-sm md:text-base hover:text-slate-700 transition-all flex items-center gap-1.5 whitespace-nowrap min-w-[100px] justify-center tab-active">
@@ -400,6 +413,9 @@
                         <span>検索をリセットする</span>
                     </button>
                 </div>
+                <a id="category-return" href="#category-tabs" class="inline-flex items-center gap-2 min-h-[44px] mt-4 font-bold text-indigo-700 underline">
+                    <span class="material-symbols-rounded" aria-hidden="true">arrow_upward</span>学年・目的の選択に戻る
+                </a>
             </section>
         </main>
 

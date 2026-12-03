@@ -40,7 +40,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=20261124-mobile-design">
+  <link rel="stylesheet" href="style.css?v=20261203-layout">
 </head>
 <body>
   <script>try{if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark-mode');}catch(e){}</script>
@@ -133,6 +133,7 @@
             <span>✏️</span> モヤモヤを書き直す
           </button>
         </div>
+        <a class="next-action-link" href="#step3Title">次の2分アクションを見る</a>
 
         <div class="personalized-note" id="personalizedNote" role="status">
           <!-- パーソナライズされた共感メッセージ -->
@@ -174,7 +175,7 @@
       <!-- 2分アクション提案カード -->
       <div class="action-proposal-box" id="actionProposalBox" aria-labelledby="step3Title">
         <div class="proposal-badge">🎯 Step 3：今すぐできる最小アクション</div>
-        <h3 class="proposal-title" id="step3Title">まずはこれだけ。「2分間」やってみよう</h3>
+        <h3 class="proposal-title" id="step3Title" tabindex="-1">まずはこれだけ。「2分間」やってみよう</h3>
 
         <div class="action-science-tip">
           💡 <strong>2分の区切り：</strong> 大きな作業を、今できる小さな一歩に分けるための目安です。途中で休んだり、別の提案を選んだりしても構いません。</div>
@@ -297,21 +298,23 @@
 
     <!-- ガイド・解説セクション -->
     <article class="article-guide">
-      <h2 class="guide-heading">💡 モヤモヤを整理するときのヒント</h2>
-      <div class="guide-grid">
-        <div class="guide-item">
-          <h3>1. 頭の中のことを書き出す</h3>
-          <p>気になっていることを文字にすると、内容を見返しながら順番を考えられます。すぐ解決しなくても、今取り組むことを1つ選ぶためのメモとして使えます。</p>
+      <details class="sorting-hints">
+        <summary><h2 class="guide-heading">💡 モヤモヤを整理するときのヒント</h2></summary>
+        <div class="guide-grid">
+          <div class="guide-item">
+            <h3>1. 頭の中のことを書き出す</h3>
+            <p>気になっていることを文字にすると、内容を見返しながら順番を考えられます。すぐ解決しなくても、今取り組むことを1つ選ぶためのメモとして使えます。</p>
+          </div>
+          <div class="guide-item">
+            <h3>2. 「変えられないこと」にエネルギーを使わない</h3>
+            <p>「相手はどう思うか」「失敗したらどうしよう」は、未来や他人の領域です。あなたが今コントロールできるのは「自分の次の1手」だけ。そこに集中するのが今できることを考えるための目安です。</p>
+          </div>
+          <div class="guide-item">
+            <h3>3. 小さく始めて、続けるかを選ぶ</h3>
+            <p>2分は作業を小さく区切るための目安です。時間が来たら、続ける・休む・別のことを選ぶ、のどれでも構いません。やる気や気分の変化を約束するものではありません。</p>
+          </div>
         </div>
-        <div class="guide-item">
-          <h3>2. 「変えられないこと」にエネルギーを使わない</h3>
-          <p>「相手はどう思うか」「失敗したらどうしよう」は、未来や他人の領域です。あなたが今コントロールできるのは「自分の次の1手」だけ。そこに集中するのが今できることを考えるための目安です。</p>
-        </div>
-        <div class="guide-item">
-          <h3>3. 小さく始めて、続けるかを選ぶ</h3>
-          <p>2分は作業を小さく区切るための目安です。時間が来たら、続ける・休む・別のことを選ぶ、のどれでも構いません。やる気や気分の変化を約束するものではありません。</p>
-        </div>
-      </div>
+      </details>
     </article>
 
     <!-- 共通フッター -->

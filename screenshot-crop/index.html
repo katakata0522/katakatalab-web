@@ -33,7 +33,7 @@
   <link rel="icon" href="./pwa-icon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="apple-touch-icon" href="./pwa-icon.svg">
-  <link rel="stylesheet" href="./style.css?v=20261125-upgrade">
+  <link rel="stylesheet" href="./style.css?v=20261203-layout">
   <script src="./theme.js?v=20261125-upgrade"></script>
   <script type="application/ld+json">
   {
@@ -273,6 +273,7 @@
             </summary>
             <div class="redaction-panel-body">
               <p class="redaction-help" id="redactionHelp">隠し方を選び、画像上で隠したい範囲をなぞります。</p>
+              <p class="redaction-safety">確実に隠したい情報は「黒塗り」を使ってください。 ぼかしは背景を目立たなくする用途に向いています。</p>
               <div class="redaction-tools" role="group" aria-label="隠し方">
                 <button class="secondary-button compact redaction-tool" type="button" data-redaction-tool="black" aria-pressed="false">黒塗り</button>
                 <button class="secondary-button compact redaction-tool" type="button" data-redaction-tool="blur" aria-pressed="false">ぼかし</button>
@@ -281,7 +282,6 @@
                 <button class="text-button" id="undoRedactionButton" type="button" disabled>1つ戻す</button>
                 <button class="text-button danger-lite" id="clearRedactionButton" type="button" disabled>全部消す</button>
               </div>
-              <p class="redaction-safety">確実に隠したい情報は「黒塗り」を使ってください。</p>
             </div>
           </details>
 
@@ -468,21 +468,18 @@
         </figure>
       </div>
       <div class="use-cases">
-        <article>
-          <span aria-hidden="true">📱</span>
-          <h3>スマホのスクショ</h3>
+        <details class="crop-example">
+          <summary><h3><span aria-hidden="true">📱</span> スマホのスクショ</h3></summary>
           <p>縦・横やロングスクショを見分け、以前使った同じ端末なら前回のpx位置をそのまま合わせます。</p>
-        </article>
-        <article>
-          <span aria-hidden="true">🖥️</span>
-          <h3>PCのスクショ</h3>
+        </details>
+        <details class="crop-example">
+          <summary><h3><span aria-hidden="true">🖥️</span> PCのスクショ</h3></summary>
           <p>下端のタスクバーらしい境界を探し、見つからないときは勝手に大きく切りません。</p>
-        </article>
-        <article>
-          <span aria-hidden="true">↔</span>
-          <h3>左右も必要なら</h3>
+        </details>
+        <details class="crop-example">
+          <summary><h3><span aria-hidden="true">↔</span> 左右も必要なら</h3></summary>
           <p>画像上の黄色いバーか詳細スライダーで、4辺すべてを1px単位で手動調整できます。</p>
-        </article>
+        </details>
       </div>
     </section>
 
@@ -514,11 +511,13 @@
     <section class="explain-section" data-verification-note aria-labelledby="crop-verification-title">
       <div class="explain-main">
         <p class="eyebrow">動作確認メモ</p>
-        <h2 id="crop-verification-title">実際の操作で確認した内容と範囲</h2>
+        <details class="crop-verification">
+          <summary><h2 id="crop-verification-title">実際の操作で確認した内容と範囲</h2></summary>
         <p><strong>確認日: 2026年11月28日</strong>（Chrome）</p>
         <p>「サンプル画像で試す」から画像を読み込み、上・下・左・右の辺選択、黄色いバーおよび1pxスライダーでの微調整、黒塗り・ぼかし、角丸・背景フレームの適用、Canvasからの画像書き出しがブラウザ内で完了することを確認しています。</p>
         <p><strong>確認範囲:</strong> 自動判定は画面端の候補を出す補助機能であり、すべての端末・OS・アプリでの完全一致を保証するものではありません。書き出し前に必ずプレビューで切り位置と隠したい範囲を確認してください。</p>
         <p><a href="../about-katakatalab.html#verification-policy">KatakataLabの検証方法を見る →</a></p>
+        </details>
       </div>
     </section>
 

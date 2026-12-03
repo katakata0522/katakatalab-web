@@ -3,9 +3,9 @@ const CACHE_PREFIX = 'tool-wc-v1-cache-';
 const CACHE_NAME = 'tool-wc-v1-cache-auto-v1';
 const ASSETS = [
   './', './index.html', './manifest.json',
-  './theme.js?v=20261201-wc1', './style.css?v=20261201-wc1',
+  './theme.js?v=20261201-wc1', './style.css?v=20261203-layout',
   './conversions.js?v=20261129-wc2', './methods.js?v=20261129-wc2',
-  './app.js?v=20261201-wc2',
+  './app.js?v=20261203-layout',
   '/icon-192.png', '/icon-512.png',
 ];
 importScripts('/pwa-runtime.js?v=20261121-recommendations');

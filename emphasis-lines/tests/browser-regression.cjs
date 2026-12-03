@@ -179,10 +179,13 @@ async function main() {
     }, async page => {
       const panel = await page.locator('#panelContent').evaluate(el => [el.clientHeight, el.scrollHeight]);
       assert.ok(panel[0] >= 240 && panel[1] <= panel[0] + 1, '設定はページ全体のスクロールで読める');
-      await page.locator('[data-mode="lines"]').tap();
+      assert.ok(await page.locator('#canvasContainer #btnUndo').isVisible());
+      await page.locator('.export-panel [data-mode="lines"]').tap();
       await page.locator('#canvasPreset').selectOption('1280x720');
+      assert.equal(await page.locator('#paramMinLen').isVisible(), false);
       await page.locator('#toggleAdvanced').tap();
       assert.equal(await page.locator('#toggleAdvanced').getAttribute('aria-expanded'), 'true');
+      assert.ok(await page.locator('#paramMinLen').isVisible());
       const { bytes } = await download(page, '#btnExport');
       assert.equal(bytes.readUInt32BE(16), 1280);
       assert.equal(bytes.readUInt32BE(20), 720);

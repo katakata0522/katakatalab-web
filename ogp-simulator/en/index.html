@@ -25,7 +25,7 @@
   <meta name="twitter:image" content="https://katakatalab.com/ogp-simulator/ogp.png">
 
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="../style.css?v=20261121-tools">
+  <link rel="stylesheet" href="../style.css?v=20261203-layout">
   <link rel="stylesheet" href="/international/english-shell.css?v=20260805-lab">
     <link rel="stylesheet" href="../../tool-chrome.css?v=source">
 </head>
@@ -272,8 +272,19 @@
       <div class="preview-note">
         Actual layouts can differ after app and platform updates.
       </div>
+      <div class="ogp-code-box" aria-label="HTML meta tags">
+        <div class="ogp-code-header">
+          <span class="ogp-code-title">HTML meta tags</span>
+          <button type="button" id="copyOgpMetaBtn" class="btn-copy-meta">Copy tags</button>
+        </div>
+        <pre id="ogpCodeOutput" class="ogp-code-output" aria-label="Generated HTML meta tags"></pre>
+        <p id="ogpCopyStatus" class="ogp-copy-status" role="status" aria-live="polite"></p>
+        <textarea id="manualOgpMetaCopy" class="manual-ogp-copy" readonly hidden rows="6" aria-label="Meta tags for manual copying"></textarea>
+      </div>
     </section>
   </div>
+
+  <a class="sizing-link" href="/aspect-ratio-calc/en/">Calculate image dimensions →</a>
 
   <section class="article-content english-content" aria-labelledby="english-guide-title">
     <header>

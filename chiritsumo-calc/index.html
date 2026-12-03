@@ -40,7 +40,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=20261124-mobile-design">
+  <link rel="stylesheet" href="style.css?v=20261203-layout">
 </head>
 <body>
   <script>try{if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark-mode');}catch(e){}</script>
@@ -51,10 +51,11 @@
   <!-- スマホ用 Sticky ボトム追従バー -->
   <aside class="sticky-summary-bar" id="stickySummaryBar" aria-label="現在のチリツモ合計">
     <div class="sticky-bar-inner">
-      <div class="sticky-bar-info">
+      <a class="sticky-bar-info" href="#summarySection">
         <span class="sticky-period-badge" id="stickyPeriodBadge">1年間</span>
         <span class="sticky-amount" id="stickyAmount" aria-live="polite">¥0</span>
-      </div>
+        <span class="summary-link-label">試算結果へ</span>
+      </a>
       <div class="sticky-reward-preview" id="stickyRewardPreview">
         <span class="sticky-reward-icon" id="stickyRewardIcon" aria-hidden="true">✨</span>
         <span class="sticky-reward-text" id="stickyRewardText">ご褒美を計算中…</span>
@@ -95,7 +96,7 @@
     </header>
 
     <!-- Step 1: 出費アイテム選択 -->
-    <section class="card-container" id="expenseSection" aria-labelledby="step1Title">
+    <section class="card-container" id="expenseSection" aria-labelledby="step1Title" tabindex="-1">
       <div class="card-header">
         <div class="card-header-left">
           <span class="step-num">Step 1</span>
@@ -137,10 +138,11 @@
     </section>
 
     <!-- Step 2: チリツモ金額のサマリー & 期間シミュレーション -->
-    <section class="card-container summary-card" id="summarySection" aria-labelledby="step2Title">
+    <section class="card-container summary-card" id="summarySection" aria-labelledby="step2Title" tabindex="-1">
       <div class="card-header">
         <span class="step-num">Step 2</span>
         <h2 class="card-title" id="step2Title">あなたの「チリツモ未来資金」</h2>
+        <a class="adjust-expenses" href="#expenseSection">出費を調整</a>
       </div>
 
       <!-- リアルタイム集計メイン表示 -->
@@ -206,37 +208,6 @@
           ※年率5%は計算用の仮定で、過去の実績や将来の利益を示す値ではありません。月率を5%÷12として、毎月末に積み立て、税金・手数料・値動きを含めず計算します。<br>実際の投資では元本割れがあり得ます。<a href="https://www.fsa.go.jp/policy/nisa2/invest/" target="_blank" rel="noopener noreferrer">金融庁の資産形成の基本</a>
         </p>
       </div>
-    </section>
-
-    <!-- Step 3: ワクワクご褒美（体験価値）への換算 -->
-    <section class="card-container reward-card" id="rewardSection" aria-labelledby="step3Title">
-      <div class="card-header">
-        <div class="card-header-left">
-          <span class="step-num">Step 3</span>
-          <h2 class="card-title" id="step3Title">このお金で手に入る「ご褒美体験」</h2>
-        </div>
-        <button type="button" id="rewardSoundToggle" class="sound-toggle-btn muted" aria-label="アンロック音のミュート切り替え" aria-pressed="false">
-          <span id="rewardSoundIcon" aria-hidden="true">🔕</span> <span id="rewardSoundLabel">消音中</span>
-        </button>
-      </div>
-      <p class="card-desc">見直した資金で実現できるワクワク体験が自動でアンロックされます！</p>
-
-      <div class="reward-grid" id="rewardGrid" role="group" aria-label="ご褒美体験リスト">
-        <!-- JSでアンロック状況を描画 -->
-      </div>
-
-      <!-- かたかた流・生きたアドバイス -->
-      <div class="katakata-advice-box">
-        <div class="advice-avatar" aria-hidden="true">☕</div>
-        <div class="advice-content">
-          <h3 class="advice-title" id="adviceTitle">かたかたのアドバイス：全部ゼロにしなくて大丈夫</h3>
-          <p class="advice-text" id="adviceText">
-            大切なのは「全部我慢する」ことではありません。<br>
-            平日のコーヒーを週2日だけマイボトルにしたり、見ていないサブスクを1つ解約するだけで、<strong>年間数万円〜数十万円の「本当にやりたいこと資金」</strong>が生まれます。罪悪感なく楽しいことに使いましょう！
-          </p>
-        </div>
-      </div>
-
       <!-- シェア & アクション -->
       <div class="share-row">
         <button type="button" id="copyChiritsumoBtn" class="share-btn copy-btn">
@@ -254,6 +225,40 @@
       </div>
     </section>
 
+    <!-- Step 3: ワクワクご褒美（体験価値）への換算 -->
+    <section class="card-container reward-card" id="rewardSection" aria-labelledby="step3Title">
+      <div class="card-header">
+        <div class="card-header-left">
+          <span class="step-num">Step 3</span>
+          <h2 class="card-title" id="step3Title">このお金で手に入る「ご褒美体験」</h2>
+        </div>
+        <button type="button" id="rewardSoundToggle" class="sound-toggle-btn muted" aria-label="アンロック音のミュート切り替え" aria-pressed="false">
+          <span id="rewardSoundIcon" aria-hidden="true">🔕</span> <span id="rewardSoundLabel">消音中</span>
+        </button>
+      </div>
+      <p class="card-desc">見直した資金で実現できるワクワク体験が自動でアンロックされます！</p>
+
+      <details id="rewardList" class="optional-content">
+        <summary>ご褒美の一覧を見る</summary>
+        <div class="reward-grid" id="rewardGrid" role="group" aria-label="ご褒美体験リスト">
+          <!-- JSでアンロック状況を描画 -->
+        </div>
+
+      </details>
+      <!-- かたかた流・生きたアドバイス -->
+      <div class="katakata-advice-box">
+        <div class="advice-avatar" aria-hidden="true">☕</div>
+        <div class="advice-content">
+          <h3 class="advice-title" id="adviceTitle">かたかたのアドバイス：全部ゼロにしなくて大丈夫</h3>
+          <p class="advice-text" id="adviceText">
+            大切なのは「全部我慢する」ことではありません。<br>
+            平日のコーヒーを週2日だけマイボトルにしたり、見ていないサブスクを1つ解約するだけで、<strong>年間数万円〜数十万円の「本当にやりたいこと資金」</strong>が生まれます。罪悪感なく楽しいことに使いましょう！
+          </p>
+        </div>
+      </div>
+
+    </section>
+
     <!-- 相互リンク・おすすめカード -->
     <aside class="cross-promo-card">
       <div class="cross-promo-icon" aria-hidden="true">🌿</div>
@@ -266,31 +271,33 @@
 
     <!-- ガイド・コラム -->
     <article class="article-guide">
-      <h2 class="guide-heading">💡 「ラテマネー」を味方につける賢いチリツモ術</h2>
-      <div class="guide-grid">
-        <div class="guide-item">
-          <h3>1. ラテマネー（Latte Factor）とは？</h3>
-          <p>毎日のカフェ代やコンビニのお菓子など、1回数百円の何気ない出費のこと。1回は小さくても、1年で10万〜20万円、10年で100万円以上の大きな差になります。</p>
+      <details class="optional-content">
+        <summary><h2 class="guide-heading">💡 「ラテマネー」を味方につける賢いチリツモ術</h2></summary>
+        <div class="guide-grid">
+          <div class="guide-item">
+            <h3>1. ラテマネー（Latte Factor）とは？</h3>
+            <p>毎日のカフェ代やコンビニのお菓子など、1回数百円の何気ない出費のこと。1回は小さくても、1年で10万〜20万円、10年で100万円以上の大きな差になります。</p>
+          </div>
+          <div class="guide-item">
+            <h3>2. 「節約＝我慢」にするとリバウンドする</h3>
+            <p>好きなものを無理に断つとストレスが溜まり、後でドカンと無駄遣いしてしまいます。「やめる」のではなく「頻度を半分にする」「本当に価値を感じる体験に振り替える」のが成功の秘訣です。</p>
+          </div>
+          <div class="guide-item">
+            <h3>3. 固定費の見直しが最も効果的</h3>
+            <p>一度手続きするだけでずっと効果が続くのが「使っていないサブスクの解約」や「格安SIMへの乗り換え」です。使っていない契約があれば削減の候補です。解約条件・手数料・必要な機能を確認して比較しましょう。</p>
+          </div>
         </div>
-        <div class="guide-item">
-          <h3>2. 「節約＝我慢」にするとリバウンドする</h3>
-          <p>好きなものを無理に断つとストレスが溜まり、後でドカンと無駄遣いしてしまいます。「やめる」のではなく「頻度を半分にする」「本当に価値を感じる体験に振り替える」のが成功の秘訣です。</p>
+        <div class="katakata-advice-box" data-verification-note>
+          <div class="advice-avatar" aria-hidden="true">🧮</div>
+          <div class="advice-content">
+            <h3 class="advice-title">計算ロジックと検算例（2026年11月28日確認）</h3>
+            <p class="advice-text">
+              月額換算は 毎日 <code>×30.4</code>・平日 <code>×21.7</code>・毎週 <code>×4.33</code>・毎年 <code>÷12</code>（四捨五入）を使用しています。初期状態でONの2項目（平日カフェ350円＝月7,595円 ＋ 毎日コンビニ300円＝月9,120円）の合計は <strong>月16,715円</strong> です。<br>
+              これを5年間（60ヶ月）続けると単純貯金は <strong>1,002,900円</strong>・年利5%の毎月複利積立では <strong>1,136,722円</strong>、10年間（120ヶ月）では単純貯金 <strong>2,005,800円</strong>・年利5%複利積立 <strong>2,595,543円</strong> になります（税金・手数料を除く一定利回り前提の試算であり、将来の運用成果を保証するものではありません）。
+            </p>
+          </div>
         </div>
-        <div class="guide-item">
-          <h3>3. 固定費の見直しが最も効果的</h3>
-          <p>一度手続きするだけでずっと効果が続くのが「使っていないサブスクの解約」や「格安SIMへの乗り換え」です。使っていない契約があれば削減の候補です。解約条件・手数料・必要な機能を確認して比較しましょう。</p>
-        </div>
-      </div>
-      <div class="katakata-advice-box" data-verification-note>
-        <div class="advice-avatar" aria-hidden="true">🧮</div>
-        <div class="advice-content">
-          <h3 class="advice-title">計算ロジックと検算例（2026年11月28日確認）</h3>
-          <p class="advice-text">
-            月額換算は 毎日 <code>×30.4</code>・平日 <code>×21.7</code>・毎週 <code>×4.33</code>・毎年 <code>÷12</code>（四捨五入）を使用しています。初期状態でONの2項目（平日カフェ350円＝月7,595円 ＋ 毎日コンビニ300円＝月9,120円）の合計は <strong>月16,715円</strong> です。<br>
-            これを5年間（60ヶ月）続けると単純貯金は <strong>1,002,900円</strong>・年利5%の毎月複利積立では <strong>1,136,722円</strong>、10年間（120ヶ月）では単純貯金 <strong>2,005,800円</strong>・年利5%複利積立 <strong>2,595,543円</strong> になります（税金・手数料を除く一定利回り前提の試算であり、将来の運用成果を保証するものではありません）。
-          </p>
-        </div>
-      </div>
+      </details>
     </article>
 
     <!-- 共通フッター -->
@@ -391,6 +398,6 @@
   ]
   </script>
 
-  <script src="script.js?v=20261119-review" defer></script>
+  <script src="script.js?v=20261203-layout" defer></script>
 </body>
 </html>

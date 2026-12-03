@@ -27,7 +27,7 @@
   <meta name="twitter:image" content="https://katakatalab.com/discount-calc/ogp.png">
 
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="style.css?v=20261125">
+  <link rel="stylesheet" href="style.css?v=20261203-layout">
     <link rel="stylesheet" href="../tool-chrome.css?v=20261125">
 </head>
 <body>
@@ -70,6 +70,7 @@
     </div>
   </header>
 
+  <div class="discount-workspace">
   <section id="stickyHeader" class="calc-controls sticky-header">
     <div class="price-area">
       <div class="price-input-wrapper">
@@ -93,12 +94,18 @@
         <button type="button" class="btn-rate-chip btn-haptic" data-rate="50">半額 (50%)</button>
       </div>
     </div>
+    <div class="custom-rate-field">
+      <label for="customRate">任意の割引率（0〜100%）</label>
+      <input type="text" id="customRate" placeholder="例: 20" inputmode="decimal" aria-describedby="rateError">
+      <p id="rateError" role="alert" hidden></p>
+    </div>
     <div class="payment-summary">
       <a id="selectedRate" href="#discount-rate-options">割引率を選ぶ</a>
       <h2>支払額 <small id="payHeaderNote">(税込)</small></h2>
       <output id="customPrice" class="col-price">-</output>
       <button type="button" id="copyPriceBtn" class="btn-cart-remove" disabled>金額をコピー</button>
       <p id="customSave">-</p>
+      <p class="payment-rounding">端数は最後に1円未満を切り捨てます。</p>
     </div>
     <div class="settings-grid">
       <div class="segment-control" role="radiogroup" aria-label="元値の税区分">
@@ -130,11 +137,19 @@
     </div>
   </section>
 
+  <div class="comparison-card result-list-area">
+    <details class="tool-accordion" id="rate-comparison"><summary>ほかの割引率を見る</summary>
+      <ul id="resultList" class="discount-list"></ul>
+    </details>
+    <div id="emptyState" class="empty-state">
+      <span class="icon-cart">🛒</span>
+      <p>金額を入力してください</p>
+    </div>
+  </div>
+  </div>
+
   <section class="result-list-area">
     <div class="selected-result">
-      <label for="customRate">任意の割引率（0〜100%）</label>
-      <input type="text" id="customRate" placeholder="例: 20" inputmode="decimal" aria-describedby="rateError">
-      <p id="rateError" role="alert" hidden></p>
       <div class="memo-fields">
         <label>店名（任意）<input type="text" id="memoShop" maxlength="100" autocomplete="off"></label>
         <label>日付<input type="date" id="memoDate" aria-describedby="memoStatus"></label>
@@ -144,13 +159,7 @@
       <button type="button" id="memoRetry" hidden>同じメモの保存を再試行</button>
       <p class="tax-help">メモはこの端末のブラウザ内に保存します。別のブラウザとは共有されず、サイトデータを削除すると失われます。</p>
     </div>
-    <details class="tool-accordion"><summary>ほかの割引率を見る</summary>
-      <ul id="resultList" class="discount-list"></ul>
-    </details>
-    <div id="emptyState" class="empty-state">
-      <span class="icon-cart">🛒</span>
-      <p>金額を入力してください</p>
-    </div>
+
   </section>
 
   <!-- ショッピングカートドロワー (合算機能) -->
@@ -203,7 +212,7 @@
     </div>
 
     <section class="feature-box" data-verification-note aria-labelledby="discount-verification-title">
-      <h3 id="discount-verification-title">🧪 実際の入力で確認した結果</h3>
+      <details class="discount-example"><summary><h3 id="discount-verification-title">🧪 実際の入力で確認した結果</h3></summary>
       <p><strong>確認日: 2026年7月22日</strong>（Windows版Chrome）</p>
       <ul>
         <li><strong>入力:</strong> 税込10,000円、20%OFF、その後さらに10%OFF。</li>
@@ -212,6 +221,7 @@
         <li><strong>確認範囲:</strong> 本ツールの「最後だけ切り捨て」ルールでの計算結果です。店舗独自のクーポン順序、商品別計算、端数処理までは再現しません。</li>
       </ul>
       <p><a href="../about-katakatalab.html#verification-policy" class="guide-link">KatakataLabの検証方法を見る →</a> | <a href="../guides/case-studies.html" class="guide-link">重ね割引の入力・出力例を見る →</a></p>
+    </details>
     </section>
 
     <!-- アコーディオン 1: 計算結果を使うときの注意点 -->
@@ -348,7 +358,7 @@
 </script>
 
 <script src="../theme-sync.js?v=20261125" defer></script>
-<script src="script.js?v=20261126-tool-updates" defer></script>
+<script src="script.js?v=20261203-layout" defer></script>
 
 <script>
 // 個別manifestの入口からも、親PWAの同じ配信版を利用する。
