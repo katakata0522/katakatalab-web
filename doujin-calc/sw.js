@@ -4,7 +4,7 @@
  */
 
 const CACHE_PREFIX = 'doujin-calc-';
-const CACHE_NAME = 'doujin-calc-v1.5.6';
+const CACHE_NAME = 'doujin-calc-v1.6';
 
 const STATIC_ASSETS = [
   './',
@@ -16,46 +16,16 @@ const STATIC_ASSETS = [
   './js/config.js?v=20261121-tools',
   './js/toast.js',
   './js/calculator.js?v=20261121-tools',
-  './js/legal-tax-data.js',
-  './js/state.js?v=20261121-tools',
-  './js/renderer.js?v=20261121-tools',
-  './js/app.js?v=20261125',
+  './js/legal-tax-data.js?v=20261203',
+  './js/plan-link.js?v=20261203',
+  './js/state.js?v=20261203',
+  './js/renderer.js?v=20261203',
+  './js/app.js?v=20261203',
   './js/lucide.min.js'
 ];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
-    })
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    })
-  );
-  self.clients.claim();
-});
-
-self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(
-    fetch(e.request).then((networkRes) => {
-      const copy = networkRes.clone();
-      caches.open(CACHE_NAME).then((cache) => {
-        if (e.request.url.startsWith('http')) cache.put(e.request, copy);
-      });
-      return networkRes;
-    }).catch(() => caches.match(e.request).then((res) => res || caches.match('./index.html')))
-  );
+importScripts('/pwa-runtime.js?v=20261203');
+self.PwaRuntime.configure({
+  cacheName: CACHE_NAME, cachePrefix: CACHE_PREFIX, assets: STATIC_ASSETS,
+  precacheOnly: true, versionedPrecache: true,
 });

@@ -129,6 +129,11 @@
         "englishUrl": "/qrcode/en/",
         "entries": [
           {
+            "date": "2026-12-03",
+            "ja": "Wi-Fiや連絡先のQRコードには「wifi」「vcard」など、種類に応じたファイル名が自動で付くようになりました。入力したパスワードや電話番号はこの名前に含まれません。CSVの一括読み込みは、1回につき4 MiB、見出しを含めて2万行、1行あたり256列までです。",
+            "en": "Wi-Fi and contact QR codes now use file names based on their type, such as “wifi” or “vcard”. Passwords and phone numbers stay out of these automatic names. Each CSV import supports up to 4 MiB, 20,000 rows including the header, and 256 columns per row."
+          },
+          {
             "date": "2026-12-01",
             "ja": "URLなどを入力している間は、自動更新で画面が切り替わらないようにしました。更新を反映するために、すべてのタブを閉じ直す手間もなくなりました。",
             "en": "An automatic update no longer reloads the page while you are entering a URL or text. You can also receive an update without closing every tab."
@@ -212,7 +217,7 @@
         "entries": [
           {
             "date": "2026-12-03",
-            "ja": "スマホの釣銭早見表を横にスワイプして、100円玉の必要枚数と右端の釣銭準備金合計まで読めるようにしました。"
+            "ja": "部数や原価を入力しても、計算条件はページのURLに付きません。共有用のリンクは「部数・原価を含む計算条件のリンクをコピー」で作れます。スマホの釣銭早見表を横にスワイプして、100円玉の必要枚数と右端の釣銭準備金合計まで読めるようにしました。"
           },
           {
             "date": "2026-10-27",
@@ -263,6 +268,10 @@
         "url": "/pikalab/code-studio/",
         "entries": [
           {
+            "date": "2026-12-03",
+            "ja": "作品を取り込んだときにCSSやJavaScriptが消えることがあった問題を修正しました。編集したHTML・CSS・JavaScriptは、外部サイトに接続せずにZIPファイルとして保存できます。Lucideのアイコンもプレビューで確認できます。"
+          },
+          {
             "date": "2026-11-21",
             "ja": "スマホでコードを編集しているとき、プレビューをボタンで開けるようにしました。表示を確かめたら編集画面に戻れます。"
           }
@@ -279,6 +288,10 @@
         "name": "あそびポケット",
         "url": "/asobi-pocket/",
         "entries": [
+          {
+            "date": "2026-12-03",
+            "ja": "記事やゲームを開いたときのアクセス解析から、共有リンクに付いたメモや、記事のどの見出しを開いたかという情報を除きました。"
+          },
           {
             "date": "2026-11-28",
             "ja": "秘密投票とラウンドメモを追加しました。投票では、全員が投票を終えてから結果を発表します。"

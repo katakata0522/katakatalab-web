@@ -10,12 +10,12 @@ This project includes the following third-party libraries:
   - Upstream license: https://github.com/airmrcr/qrious/blob/4.0.2/LICENSE.md
   - This corrects the previous MIT attribution. It does not relicense the
     application or establish that all distribution obligations are satisfied.
-- JSZip (https://stuk.github.io/jszip/)
+- JSZip 3.10.1 (https://www.npmjs.com/package/jszip/v/3.10.1)
   - Distributed under the MIT License
   - Copyright (c) 2009-2016 Stuart Knightley, David Duponchel, Franz Buchinger, António Afonso
-- jsPDF (https://github.com/parallax/jsPDF)
+- jsPDF 4.2.1 (https://github.com/parallax/jsPDF/releases/tag/v4.2.1)
   - Distributed under the MIT License
-  - Copyright (c) 2010-2021 James Hall, yWorks GmbH and contributors
+  - Copyright (c) 2010-2025 James Hall, yWorks GmbH and contributors
 
 The library files are vendored at:
 - vendor/qrious.min.js

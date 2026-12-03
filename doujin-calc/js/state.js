@@ -5,6 +5,7 @@
 
 import { DOUJIN_CONFIG } from './config.js?v=20261121-tools';
 import { DoujinCalculator } from './calculator.js?v=20261121-tools';
+import { captureSharedPlan, takeSharedPlan, finishSharedPreview } from './plan-link.js?v=20261203';
 
 const COUNTER_KEYS = ['newBook', 'set', 'backNumber', 'goods'];
 
@@ -88,6 +89,14 @@ export class StateStore {
         this.render();
       }
     });
+    window.addEventListener?.('hashchange', () => {
+      const shared = captureSharedPlan(window);
+      if (shared) {
+        this.state = this.normalizeState(shared);
+        this.invalidPrice = null;
+        this.render(true);
+      }
+    });
   }
 
   subscribe(listener) {
@@ -100,45 +109,24 @@ export class StateStore {
     this.render();
   }
 
-  render() {
-    this.listeners.forEach(fn => fn(this.state, this.multiCounter, this.checklist));
+  render(replaceFocusedInput = false) {
+    this.listeners.forEach(fn => fn(this.state, this.multiCounter, this.checklist, replaceFocusedInput));
   }
 
   sanitizeNumber(val, defaultVal = 0, min = 0, max = Infinity) {
     if (val === null || val === undefined) return defaultVal;
-    if (typeof val === 'number') return isNaN(val) ? defaultVal : Math.min(max, Math.max(min, val));
+    if (typeof val === 'number') return Number.isFinite(val) ? Math.min(max, Math.max(min, val)) : defaultVal;
     const normalized = val.toString()
       .replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
       .replace(/,/g, '')
       .trim();
     const num = parseFloat(normalized);
-    return isNaN(num) ? defaultVal : Math.min(max, Math.max(min, num));
+    return Number.isFinite(num) ? Math.min(max, Math.max(min, num)) : defaultVal;
   }
 
   loadInitialState() {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.has('p') || urlParams.has('n')) {
-      return {
-        copies: this.sanitizeNumber(urlParams.get('n'), 100, 1),
-        nonSale: this.sanitizeNumber(urlParams.get('ns'), 2, 0),
-        costTotal: this.sanitizeNumber(urlParams.get('c'), 35000, 0),
-        costMode: urlParams.get('cm') === 'unit' ? 'unit' : 'total',
-        costUnit: this.sanitizeNumber(urlParams.get('cu'), 350, 0),
-        deadlineType: urlParams.get('dl') || 'normal',
-        changeMode: urlParams.get('chm') || 'standard',
-        fixedFee: this.sanitizeNumber(urlParams.get('f'), 7000, 0),
-        shippingFee: this.sanitizeNumber(urlParams.get('s'), 2500, 0),
-        otherFee: this.sanitizeNumber(urlParams.get('o'), 0, 0),
-        noveltyUnit: this.sanitizeNumber(urlParams.get('nu'), 0, 0),
-        noveltyCopies: this.sanitizeNumber(urlParams.get('nc'), 0, 0),
-        anthoMembers: this.sanitizeNumber(urlParams.get('am'), 0, 0),
-        anthoPageFee: this.sanitizeNumber(urlParams.get('ap'), 0, 0),
-        isCashless: urlParams.get('cl') === '1',
-        cashlessRatio: this.sanitizeNumber(urlParams.get('clr'), 30, 0, 100),
-        customPrice: this.sanitizeNumber(urlParams.get('p'), 800, 0),
-        soldPercent: this.sanitizeNumber(urlParams.get('sp'), 70, 0, 100)
-      };
-    }
+    const shared = takeSharedPlan(window);
+    if (shared) return this.normalizeState(shared);
 
     try {
       const saved = localStorage.getItem(this.storageKey);
@@ -151,8 +139,8 @@ export class StateStore {
   normalizeState(raw) {
     const defaults = defaultDoujinState();
     const src = raw && typeof raw === 'object' ? raw : {};
-    const deadlineType = DOUJIN_CONFIG.DEADLINE_DISCOUNTS[src.deadlineType] ? src.deadlineType : defaults.deadlineType;
-    const changeMode = DOUJIN_CONFIG.CHANGE_MODES[src.changeMode] ? src.changeMode : defaults.changeMode;
+    const deadlineType = Object.hasOwn(DOUJIN_CONFIG.DEADLINE_DISCOUNTS, src.deadlineType) ? src.deadlineType : defaults.deadlineType;
+    const changeMode = Object.hasOwn(DOUJIN_CONFIG.CHANGE_MODES, src.changeMode) ? src.changeMode : defaults.changeMode;
     return {
       copies: this.sanitizeNumber(src.copies, defaults.copies, 1),
       nonSale: this.sanitizeNumber(src.nonSale, defaults.nonSale, 0),
@@ -218,30 +206,9 @@ export class StateStore {
   saveState() {
     try {
       localStorage.setItem(this.storageKey, JSON.stringify(this.state));
+      finishSharedPreview(window);
       localStorage.setItem(this.checklistKey, JSON.stringify(this.checklist));
     } catch (e) {}
-
-    const params = new URLSearchParams({
-      p: this.state.customPrice,
-      n: this.state.copies,
-      ns: this.state.nonSale,
-      c: this.state.costTotal,
-      cm: this.state.costMode,
-      dl: this.state.deadlineType,
-      chm: this.state.changeMode,
-      f: this.state.fixedFee,
-      s: this.state.shippingFee,
-      o: this.state.otherFee,
-      nu: this.state.noveltyUnit,
-      nc: this.state.noveltyCopies,
-      am: this.state.anthoMembers,
-      ap: this.state.anthoPageFee,
-      cl: this.state.isCashless ? '1' : '0',
-      clr: this.state.cashlessRatio,
-      sp: this.state.soldPercent
-    });
-    if (this.state.costMode === 'unit') params.set('cu', this.state.costUnit);
-    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
   }
 
   setCustomPriceInput(raw) {

@@ -128,6 +128,7 @@ export class UIRenderer {
       textareaMenuMemo: document.getElementById('textarea-menu-memo'),
       btnCopyMenu: document.getElementById('btn-copy-menu'),
       btnCopyAnthoReport: document.getElementById('btn-copy-antho-report'),
+      btnCopyPlanLink: document.getElementById('btn-copy-plan-link'),
 
       // 委託販売
       melonNetPrice: document.getElementById('melon-net-price'),
@@ -229,29 +230,30 @@ export class UIRenderer {
     `).join('');
   }
 
-  syncFormValues(state, invalidPrice = null) {
-    if (this.dom.inputCopies && document.activeElement !== this.dom.inputCopies) {
+  syncFormValues(state, invalidPrice = null, replaceFocusedInput = false) {
+    const editing = replaceFocusedInput ? null : document.activeElement;
+    if (this.dom.inputCopies && editing !== this.dom.inputCopies) {
       this.dom.inputCopies.value = state.copies;
     }
-    if (this.dom.inputNonSale && document.activeElement !== this.dom.inputNonSale) {
+    if (this.dom.inputNonSale && editing !== this.dom.inputNonSale) {
       this.dom.inputNonSale.value = state.nonSale;
     }
-    if (this.dom.inputCostTotal && document.activeElement !== this.dom.inputCostTotal) {
+    if (this.dom.inputCostTotal && editing !== this.dom.inputCostTotal) {
       this.dom.inputCostTotal.value = state.costTotal;
     }
-    if (this.dom.inputCostUnit && document.activeElement !== this.dom.inputCostUnit) {
+    if (this.dom.inputCostUnit && editing !== this.dom.inputCostUnit) {
       this.dom.inputCostUnit.value = state.costUnit || Math.round(state.costTotal / Math.max(1, state.copies));
     }
     if (this.dom.selectDeadline) this.dom.selectDeadline.value = state.deadlineType || 'normal';
     if (this.dom.selectChangeMode) this.dom.selectChangeMode.value = state.changeMode || 'standard';
     
-    if (this.dom.inputFixedFee && document.activeElement !== this.dom.inputFixedFee) this.dom.inputFixedFee.value = state.fixedFee;
-    if (this.dom.inputShippingFee && document.activeElement !== this.dom.inputShippingFee) this.dom.inputShippingFee.value = state.shippingFee;
-    if (this.dom.inputOtherFee && document.activeElement !== this.dom.inputOtherFee) this.dom.inputOtherFee.value = state.otherFee;
-    if (this.dom.inputNoveltyUnit && document.activeElement !== this.dom.inputNoveltyUnit) this.dom.inputNoveltyUnit.value = state.noveltyUnit || 0;
-    if (this.dom.inputNoveltyCopies && document.activeElement !== this.dom.inputNoveltyCopies) this.dom.inputNoveltyCopies.value = state.noveltyCopies || 0;
-    if (this.dom.inputAnthoMembers && document.activeElement !== this.dom.inputAnthoMembers) this.dom.inputAnthoMembers.value = state.anthoMembers || 0;
-    if (this.dom.inputAnthoPageFee && document.activeElement !== this.dom.inputAnthoPageFee) this.dom.inputAnthoPageFee.value = state.anthoPageFee || 0;
+    if (this.dom.inputFixedFee && editing !== this.dom.inputFixedFee) this.dom.inputFixedFee.value = state.fixedFee;
+    if (this.dom.inputShippingFee && editing !== this.dom.inputShippingFee) this.dom.inputShippingFee.value = state.shippingFee;
+    if (this.dom.inputOtherFee && editing !== this.dom.inputOtherFee) this.dom.inputOtherFee.value = state.otherFee;
+    if (this.dom.inputNoveltyUnit && editing !== this.dom.inputNoveltyUnit) this.dom.inputNoveltyUnit.value = state.noveltyUnit || 0;
+    if (this.dom.inputNoveltyCopies && editing !== this.dom.inputNoveltyCopies) this.dom.inputNoveltyCopies.value = state.noveltyCopies || 0;
+    if (this.dom.inputAnthoMembers && editing !== this.dom.inputAnthoMembers) this.dom.inputAnthoMembers.value = state.anthoMembers || 0;
+    if (this.dom.inputAnthoPageFee && editing !== this.dom.inputAnthoPageFee) this.dom.inputAnthoPageFee.value = state.anthoPageFee || 0;
 
     if (this.dom.toggleCashless) this.dom.toggleCashless.checked = state.isCashless;
     if (this.dom.rangeCashlessRatio) this.dom.rangeCashlessRatio.value = state.cashlessRatio;
@@ -275,7 +277,7 @@ export class UIRenderer {
       if (this.dom.tabCostUnit) this.dom.tabCostUnit.className = 'px-2 py-0.5 rounded-md text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all';
     }
 
-    if (this.dom.inputCustomPrice && document.activeElement !== this.dom.inputCustomPrice) {
+    if (this.dom.inputCustomPrice && editing !== this.dom.inputCustomPrice) {
       this.dom.inputCustomPrice.value = invalidPrice ?? state.customPrice;
     }
     if (this.dom.rangeSoldPercent) this.dom.rangeSoldPercent.value = state.soldPercent;
@@ -409,7 +411,7 @@ export class UIRenderer {
     const invalidPrice = store.registerPrice === null;
     this.dom.inputCustomPrice?.setAttribute('aria-invalid', String(invalidPrice));
     if (this.dom.priceError) this.dom.priceError.hidden = !invalidPrice;
-    for (const button of [this.dom.btnCopyBankMemo, this.dom.btnCopyMenu, this.dom.btnCopyAnthoReport]) {
+    for (const button of [this.dom.btnCopyBankMemo, this.dom.btnCopyMenu, this.dom.btnCopyAnthoReport, this.dom.btnCopyPlanLink]) {
       if (button) button.disabled = invalidPrice;
     }
     if (this.dom.counterError) this.dom.counterError.textContent = store.counterError;

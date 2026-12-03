@@ -417,8 +417,18 @@ function localizeTool(config) {
   <link rel="alternate" hreflang="ja" href="${japanese}">
   <link rel="alternate" hreflang="en" href="${canonical}">
   <link rel="alternate" hreflang="x-default" href="${japanese}">`);
-  html = html.replace(/(<meta\s+name="viewport"[^>]*>)/i, `$1
+  html = html.replace(/(<a\b[^>]*?\bhref=")\.\.\/"/gi, '$1/en/"');
+  if (config.slug === 'qrcode' || config.slug === 'ogp-simulator') {
+    // ページ内リンクは英語版の入力・クエリを保ち、共有するCSSやスクリプトだけ親ツールから読む。
+    html = html.replace(/(<(?:link|script)\b[^>]*?\b(?:href|src)=")([^"]+)"/gi, (tag, prefix, value) => {
+      if (/^(?:[a-z][a-z\d+.-]*:|\/|#)/i.test(value)) return tag;
+      const asset = new URL(value, japanese);
+      return `${prefix}${asset.pathname}${asset.search}${asset.hash}"`;
+    });
+  } else {
+    html = html.replace(/(<meta\s+name="viewport"[^>]*>)/i, `$1
   <base href="/${config.slug}/">`);
+  }
   html = html.replace('</head>', `  ${englishShellStylesheet()}\n</head>`);
   html = html.replace(/<script\s+type="application\/ld\+json">[\s\S]*?<\/script>/i, schema(config));
   html = html.replace(/<script\b[^>]*pagead2\.googlesyndication\.com[\s\S]*?<\/script>\s*/gi, '');

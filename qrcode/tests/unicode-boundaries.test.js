@@ -2,6 +2,35 @@
 const test=require('node:test'), assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../script.js'),'utf8');
 function section(name){const start=source.indexOf(`  const ${name} =`),end=source.indexOf('\n  const ',start+1);return source.slice(start,end)}
+test('download names include the chosen prefix and extension without copying QR content into filenames', () => {
+  const scope = {
+    URL, state: { currentDataType: 'plain' },
+    els: { text: {}, filePrefix: { value: 'poster' }, exportFormat: { value: 'png' } }
+  };
+  vm.createContext(scope);
+  const names = ['EXT_BY_FORMAT', 'sanitizePrefix', 'sanitizeFileNamePart', 'getEffectiveExtension',
+    'getContentSlug', 'generateSmartFileName', 'buildBulkRowFileName'];
+  vm.runInContext(names.map(section).join('\n') + '\nglobalThis.files = { generateSmartFileName, buildBulkRowFileName };', scope);
+  for (const [type, value, suffix] of [
+    ['plain', 'Meeting notes for the art workshop', 'text'],
+    ['plain', 'WIFI:T:WPA;S:Demo;P:sample-only;;', 'text'],
+    ['wifi', 'WIFI:T:WPA;S:Demo;P:sample-only;;', 'wifi'],
+    ['mailto', 'mailto:reader@example.org?subject=Workshop', 'mailto'],
+    ['tel', 'tel:+12025550104', 'tel'],
+    ['sms', 'SMSTO:+12025550104:Workshop', 'sms'],
+    ['vcard', 'BEGIN:VCARD\nFN:Workshop Reader\nEND:VCARD', 'vcard'],
+    ['social', 'https://www.example.org/members/reader', 'example-org'],
+    ['plain', 'https://demo:sample@www.example.org/workshop?seat=5#reader', 'example-org']
+  ]) {
+    scope.state.currentDataType = type;
+    scope.els.text.value = value;
+    assert.equal(scope.files.generateSmartFileName(), 'poster_' + suffix + '.png');
+    assert.equal(scope.els.text.value, value);
+  }
+  scope.els.exportFormat.value = 'pdf';
+  assert.equal(scope.files.generateSmartFileName(), 'poster_example-org.pdf');
+  assert.equal(scope.files.buildBulkRowFileName({ name: 'chosen-name', value: 'Workshop notes' }, 1, 'poster', 'pdf'), 'poster_chosen-name.pdf');
+});
 function harness(){const calls=[];const engine={safeMatrixWidth:21,set(options){calls.push(options);Object.assign(this,options)}};const scope={state:{qr:engine},updatePaddingDisplay(){}};vm.createContext(scope);vm.runInContext(section('setQrWithSafePadding')+'\nglobalThis.setQr=setQrWithSafePadding;',scope);return{scope,calls,engine,run(value,level='H',size=250,padding=4){scope.setQr(engine,{value,level,size,padding})}}}
 test('shared adapter passes exact UTF-8 bytes without BOM for Japanese, astral, combining and special text',()=>{for(const text of ['ASCII %20 + & ?','日本語😀𝄞 café e\u0301','a\0b\n\t']){const h=harness();h.run(text);assert.equal(Buffer.from(h.calls[0].value,'latin1').toString('hex'),Buffer.from(text).toString('hex'))}});
 for(const [level,limit] of Object.entries({L:2953,M:2331,Q:1663,H:1273}))test(`${level} capacity permits exact limit and rejects next UTF-8 byte before engine mutation`,()=>{const h=harness();h.run('a'.repeat(limit),level,1000);assert.equal(h.calls[0].value.length,limit);const bad=harness();assert.throws(()=>bad.run('a'.repeat(limit+1),level,1000),/capacity/);assert.equal(bad.calls.length,0)});

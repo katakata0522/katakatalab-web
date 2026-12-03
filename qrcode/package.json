@@ -10,6 +10,28 @@
     "test:e2e:install": "playwright install chromium",
     "test:quality-browser": "node tests/quality-browser-smoke.cjs"
   },
+  "dependencies": {
+    "jspdf": "4.2.1",
+    "jszip": "3.10.1",
+    "qrious": "4.0.2"
+  },
+  "vendoredBrowserFiles": {
+    "jspdf@4.2.1": {
+      "file": "jspdf.umd.min.js",
+      "integrity": "sha512-YyAXyvnmjTbR4bHQRLzex3CuINCDlQnBqoSYyjJwTP2x9jDLuKDzy7aKUl0hgx3uhcl7xzg32agn5vlie6HIlQ==",
+      "sha256": "e6551fcdc32f09d6853b2c5126d18d01d9447e0da618a41a11ebeee0f6c20d54"
+    },
+    "jszip@3.10.1": {
+      "file": "jszip.min.js",
+      "integrity": "sha512-xXDvecyTpGLrqFrvkrUSoxxfJI5AH7U8zxxtVclpsUtMCq4JQ290LY8AW5c7Ggnr/Y/oK+bQMbqK2qmtk3pN4g==",
+      "sha256": "acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e"
+    },
+    "qrious@4.0.2": {
+      "file": "qrious.min.js",
+      "integrity": "sha512-xWPJIrK1zu5Ypn898fBp8RHkT/9ibquV2Kv24S/JY9VYEhMBMKur1gHVsOiNUh7PHP9uCgejjpZUHUIXXKoU/g==",
+      "sha256": "db99dcaf40a926181bce4522477c2efc5924f6c4b29111b6a97faea477c9528b"
+    }
+  },
   "devDependencies": {
     "@playwright/test": "^1.50.0"
   }

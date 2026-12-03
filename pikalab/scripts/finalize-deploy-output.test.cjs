@@ -16,6 +16,9 @@ function makeFixture() {
   const build = path.join(project, 'dist');
   fs.mkdirSync(path.join(build, 'color_lab'), { recursive: true });
   fs.mkdirSync(path.join(build, 'code-studio'), { recursive: true });
+  fs.mkdirSync(path.join(build, 'science_maker'), { recursive: true });
+  fs.mkdirSync(path.join(project, 'science_maker'), { recursive: true });
+  fs.writeFileSync(path.join(project, 'science_maker', '.htaccess'), 'Header always set X-Frame-Options "DENY"\n');
   fs.writeFileSync(path.join(build, 'index.html'), '<!doctype html><title>PikaLab</title>');
   fs.writeFileSync(path.join(build, 'color_lab', 'index.html'), '<!doctype html><title>Color Lab</title>');
   fs.writeFileSync(path.join(build, 'code-studio', 'index.html'), '<!doctype html><title>Code Studio</title>');
@@ -32,6 +35,7 @@ test('distに.htaccess、固定URLの共有画像、Kotobaを配置する', () =
   try {
     finalizeDeployOutput(project, build);
     assert.equal(fs.readFileSync(path.join(build, '.htaccess'), 'utf8'), 'Options -Indexes\n');
+    assert.deepEqual(fs.readFileSync(path.join(build, 'science_maker', '.htaccess')), fs.readFileSync(path.join(project, 'science_maker', '.htaccess')));
     assert.deepEqual(fs.readFileSync(path.join(build, 'pikalab_ogp_compressed.jpg')), fs.readFileSync(path.join(project, 'pikalab_ogp_compressed.jpg')));
     assert.match(fs.readFileSync(path.join(build, 'kotoba', 'index.html'), 'utf8'), /Kotoba/);
     assert.equal(fs.readFileSync(path.join(build, 'kotoba', 'assets', 'app.js'), 'utf8'), 'console.log("kotoba")');

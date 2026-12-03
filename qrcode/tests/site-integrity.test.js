@@ -270,10 +270,14 @@ test('details-ui.js は開閉状態保存とFAQ一括開閉を実装している
 
 test('日本語版・英語版は作業を保護する自動更新を読み込む', () => {
   for (const entry of ['index.html', 'en/index.html']) {
-    assert.match(read(entry), /<script type="module" src="js\/pwa\.js\?v=[^"]+"><\/script>/);
+    const html = read(entry);
+    const module = html.match(/<script type="module" src="([^"]*pwa\.js\?v=[^"]+)"><\/script>/)?.[1];
+    const url = new URL(module, 'https://katakatalab.com/qrcode/' + entry);
+    assert.equal(url.pathname, '/qrcode/js/pwa.js', entry);
+    assert.ok(read('sw.js').includes('./js/pwa.js' + url.search), entry);
   }
   const pwa = read('js/pwa.js');
-  assert.match(pwa, /registerToolUpdates\('\.\/sw\.js', '\.\/'/);
+  assert.match(pwa, /registerToolUpdates\(/);
   assert.doesNotMatch(pwa, /showUpdatePrompt|data-update-now/);
 });
 

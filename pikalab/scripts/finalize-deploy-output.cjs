@@ -60,6 +60,8 @@ function finalizeDeployOutput(projectRoot, buildRoot) {
   assertSafeDirectoryTree(kotobaSource);
 
   fs.copyFileSync(htaccessSource, path.join(build, '.htaccess'));
+  const sciencePolicy = 'science_maker/.htaccess';
+  fs.copyFileSync(path.join(project, sciencePolicy), path.join(build, sciencePolicy));
   const shareImage = 'pikalab_ogp_compressed.jpg';
   fs.copyFileSync(path.join(project, shareImage), path.join(build, shareImage));
 

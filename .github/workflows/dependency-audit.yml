@@ -31,5 +31,5 @@ jobs:
           PICOMATCH_REQUIRE_INSTALLED=true node --test .github/scripts/picomatch-hardening.test.cjs
       - name: Test advisory classification
         run: node --test .github/scripts/audit-dependencies.test.cjs
-      - name: Audit Root and PikaLab locks against current advisories
+      - name: Audit Root, PikaLab and QR browser dependencies against current advisories
         run: npm run audit:dependencies

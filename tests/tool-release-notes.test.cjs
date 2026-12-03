@@ -12,6 +12,19 @@ test('both release note pages match the dated catalog', () => {
   execFileSync(process.execPath, [path.join(root, 'scripts/build-tool-history.cjs'), '--check']);
 });
 
+test('sharing a release directory uses its own language and URL while keeping it out of search', () => {
+  for (const [file, locale] of [['guides/tool-updates.html', 'ja_JP'], ['en/tool-updates.html', 'en_US']]) {
+    const html = fs.readFileSync(path.join(root, file), 'utf8');
+    const canonical = 'https://katakatalab.com/' + file;
+    assert.ok(html.includes(`rel="canonical" href="${canonical}"`));
+    assert.ok(html.includes(`property="og:url" content="${canonical}"`));
+    assert.ok(html.includes(`property="og:locale" content="${locale}"`));
+    const description = html.match(/<meta name="description" content="([^"]+)"/)?.[1];
+    assert.ok(description && html.includes(`property="og:description" content="${description}"`));
+    assert.match(html, /<meta name="robots" content="noindex, follow">/);
+  }
+});
+
 test('the tools link directly to their own notes in the matching language', () => {
   // These two tools publish their own footer from independent repositories.
   const independent = new Set(['higedanfan', 'asobi-pocket']);

@@ -315,7 +315,7 @@ function stampScreenshotCropWorker(publicRoot = outputRoot) {
 
 
 // 必須資産と共通ランタイムの最終配信バイトから各PWAの更新版を作る。
-const RUNTIME_WORKERS = [["sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["qrcode/sw.js","STATIC_CACHE","CACHE_PREFIX","STATIC_ASSETS"],["emphasis-lines/sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS_TO_CACHE"],["password-generator/sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["lab-tools/gravity-todo/sw.js","APP_SHELL_CACHE","APP_SHELL_CACHE_PREFIX","APP_SHELL_URLS"],["lab-tools/kids-smile-land/service-worker.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["tool-wc-v1/service-worker.js","CACHE_NAME","CACHE_PREFIX","ASSETS"]];
+const RUNTIME_WORKERS = [["sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["doujin-calc/sw.js","CACHE_NAME","CACHE_PREFIX","STATIC_ASSETS"],["qrcode/sw.js","STATIC_CACHE","CACHE_PREFIX","STATIC_ASSETS"],["emphasis-lines/sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS_TO_CACHE"],["password-generator/sw.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["lab-tools/gravity-todo/sw.js","APP_SHELL_CACHE","APP_SHELL_CACHE_PREFIX","APP_SHELL_URLS"],["lab-tools/kids-smile-land/service-worker.js","CACHE_NAME","CACHE_PREFIX","ASSETS"],["tool-wc-v1/service-worker.js","CACHE_NAME","CACHE_PREFIX","ASSETS"]];
 function stampRuntimeWorkers(publicRoot = outputRoot) {
   const runtime = fs.readFileSync(path.join(publicRoot, 'pwa-runtime.js'));
   const educationPrivacy = fs.readFileSync(path.join(publicRoot, 'education-sw-privacy.js'));
