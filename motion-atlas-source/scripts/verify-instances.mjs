@@ -77,6 +77,16 @@ try {
           if (copy === second) assert.ok(!(await first.innerText()).includes('✓'), current);
         }
       }
+      if (pattern.id === 'ftr-newsletter-form') {
+        const email = second.locator('input[type=email]');
+        await email.fill('practice@example.invalid');
+        await second.getByRole('button', { name: '登録デモ' }).click();
+        await second.getByRole('status').filter({ hasText: '登録中' }).waitFor();
+        await second.getByRole('button', { name: '再試行' }).click();
+        await second.getByRole('status').filter({ hasText: '登録完了' }).waitFor();
+        assert.equal(await email.inputValue(), 'practice@example.invalid', current);
+        assert.equal(await first.getByRole('status').innerText(), '', current);
+      }
       if (pattern.id === 'guide-pagination-vs-more') {
         await second.locator('[data-page="3"]').click();
         assert.ok((await second.innerText()).includes('便せん') && !(await first.innerText()).includes('便せん'), current);

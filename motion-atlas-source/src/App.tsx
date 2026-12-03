@@ -11,7 +11,7 @@ import {
   MAX_TARGET_NOTE_LENGTH,
   sanitizePlainText
 } from './utils/security';
-import { ExerciseBook } from './components/ExerciseBook';
+import { ExerciseBook, useExerciseProgress } from './components/ExerciseBook';
 import { readCardLink, readSettings, type CardSettings } from './utils/cardSettings';
 import { MotionCard, type CodeFormat } from './components/MotionCard';
 import { CategoryNavList, type NavFilterMode } from './components/CategoryNavList';
@@ -60,6 +60,7 @@ function filterAndRankPatterns(rawQuery: string): MotionPattern[] {
 }
 
 export const App: React.FC = () => {
+  const exerciseProgress = useExerciseProgress();
   const [activeCategory, setActiveCategory] = useState<NavFilterMode>('text');
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -690,7 +691,7 @@ export const App: React.FC = () => {
           </div>
 
           {activeCategory === 'exercises' && !trimmedQuery ? (
-            <ExerciseBook onUsePagination={(mode, reason) => {
+            <ExerciseBook {...exerciseProgress} onUsePagination={(mode, reason) => {
               const id = 'guide-pagination-vs-more';
               const setup = readSettings(ALL_PATTERNS.find(pattern => pattern.id === id)!, {
                 note: globalTargetNote, format: codeFormat, ...saved[id], ...drafts[id], mode, reason
@@ -725,6 +726,8 @@ export const App: React.FC = () => {
                     </section>
                   )}
                   {renderCard(pattern)}
+                  {linkedId === 'guide-pagination-vs-more' && pattern.id === linkedId &&
+                    <a href="#exercises" className="inline-block rounded-lg px-3 py-2 text-sm font-semibold text-blue-700 underline">演習の回答に戻る</a>}
                 </React.Fragment>
               ))}
             </div>

@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Globe, Menu, Sparkles, X } from 'lucide-react';
+import { Globe, Menu, Sparkles, X } from 'lucide-react';
 import type { StageRendererProps } from './StageTextAndReveal';
 import { EASING_OPTIONS } from '../../utils/motionHelpers';
 import { animateScrollTopTo } from '../../utils/scrollAnim';
-import { sanitizePlainText } from '../../utils/security';
+import { NewsletterDemo } from './NewsletterDemo';
 
 const NAV_LABELS = ['特徴', '機能', '料金', '事例'];
 
@@ -31,10 +31,6 @@ export const StageHeaderFooterExtended: React.FC<StageRendererProps> = ({
 
   // Announcement two-tier banner toggle in mobile
   const [bannerShown, setBannerShown] = useState(true);
-
-  // Newsletter footer interactive form
-  const [newsMail, setNewsMail] = useState('');
-  const [newsSubscribed, setNewsSubscribed] = useState(false);
 
   useEffect(() => {
     return () => {
@@ -466,39 +462,7 @@ export const StageHeaderFooterExtended: React.FC<StageRendererProps> = ({
                 <div className="text-xs font-bold text-zinc-900">更新メールを受け取る</div>
                 <div className="text-[10px] text-zinc-500">新パターンの追加情報をお届け</div>
               </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setNewsSubscribed(true);
-                }}
-                className="flex shrink-0 items-center gap-1.5"
-              >
-                <input
-                  type="email"
-                  maxLength={60}
-                  value={newsMail}
-                  onChange={(e) => {
-                    setNewsMail(sanitizePlainText(e.target.value, 60));
-                    setNewsSubscribed(false);
-                  }}
-                  placeholder="you@example.com"
-                  aria-label="お知らせ登録メールアドレス"
-                  className="w-32 rounded-lg border border-zinc-200 bg-white px-2 py-1 text-[10px] outline-none focus:border-blue-500"
-                />
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-zinc-800 cursor-pointer"
-                >
-                  {newsSubscribed ? (
-                    <>
-                      <Check className="h-3 w-3 text-emerald-400" />
-                      <span>デモ完了（送信なし）</span>
-                    </>
-                  ) : (
-                    <span>登録デモ</span>
-                  )}
-                </button>
-              </form>
+              <NewsletterDemo />
             </div>
             <div className="mt-3 border-t border-zinc-200/80 pt-2 text-[10px] text-zinc-400">
               © 2026 KatakataLab · プライバシー方針
