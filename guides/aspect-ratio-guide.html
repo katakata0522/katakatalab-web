@@ -11,19 +11,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>アスペクト比の使い方ガイド | 16:9・4:3・1:1・9:16の選び方</title>
-    <meta name="description" content="16:9・4:3・1:1・9:16 の違いを、YouTube・SNS・資料作成の具体例で整理したガイドです。よくあるミスと計算例、アスペクト比計算機の使いどころもまとめています。">
+    <meta name="description" content="1920×1080pxの画像はなぜ16:9なのか。アスペクト比の求め方と、幅1280pxから高さ720pxを計算する手順を紹介します。動画・SNS・資料に合う比率も選べます。">
     <link rel="canonical" href="https://katakatalab.com/guides/aspect-ratio-guide.html">
     <link rel="alternate" hreflang="ja" href="https://katakatalab.com/guides/aspect-ratio-guide.html">
     <link rel="alternate" hreflang="en" href="https://katakatalab.com/guides/en/social-image-sizes.html">
     <link rel="alternate" hreflang="x-default" href="https://katakatalab.com/guides/aspect-ratio-guide.html">
     <meta property="og:title" content="アスペクト比の使い方ガイド | 16:9・4:3・1:1・9:16の選び方">
-    <meta property="og:description" content="媒体別の比率選び、サイズ計算例、よくあるミスをまとめたKatakataLab内のガイドです。">
+    <meta property="og:description" content="1920×1080pxの画像はなぜ16:9なのか。アスペクト比の求め方と、幅1280pxから高さ720pxを計算する手順を紹介します。動画・SNS・資料に合う比率も選べます。">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://katakatalab.com/guides/aspect-ratio-guide.html">
     <meta property="og:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="アスペクト比の使い方ガイド | 16:9・4:3・1:1・9:16の選び方">
-    <meta name="twitter:description" content="媒体別の比率選び、サイズ計算例、よくあるミスをまとめたKatakataLab内のガイドです。">
+    <meta name="twitter:description" content="1920×1080pxの画像はなぜ16:9なのか。アスペクト比の求め方と、幅1280pxから高さ720pxを計算する手順を紹介します。動画・SNS・資料に合う比率も選べます。">
     <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:site" content="@Katakata_toybox">
     <link rel="stylesheet" href="../style.css?v=20260824-responsive">
@@ -33,9 +33,9 @@
       "@context": "https://schema.org",
       "@type": "Article",
       "headline": "アスペクト比の使い方ガイド",
-      "description": "16:9・4:3・1:1・9:16の違いと、媒体別の使い分けを整理したガイド。",
+      "description": "1920×1080pxの画像はなぜ16:9なのか。アスペクト比の求め方と、幅1280pxから高さ720pxを計算する手順を紹介します。動画・SNS・資料に合う比率も選べます。",
       "datePublished": "2026-05-25",
-      "dateModified": "2026-11-28",
+      "dateModified": "2026-12-06",
       "author": {
         "@type": "Person",
         "name": "かたかた"
@@ -92,13 +92,13 @@
             <div class="guide-hero-card">
                 <span class="guide-kicker">Aspect Ratio Guide</span>
                 <h1>アスペクト比、結局どれを選ぶ？──使用先から決める比率の選び方</h1>
-                <p class="guide-intro">アスペクト比は、先に「どこで使うか」を決めると選びやすくなります。YouTubeの通常動画、Shorts、SNS投稿、会議資料では、同じ素材でも適したアスペクト比が異なります。このページでは、使用先ごとの代表的な比率、作り直しを減らす配置の考え方、計算方法をまとめます。</p>
+                <p class="guide-intro">アスペクト比は、画像の幅と高さの割合です。幅と高さが分かれば比率を、比率と幅が分かれば高さを計算できます。動画やSNS、会議資料に使うときは、掲載先に合う比率を選びましょう。</p>
                 <div class="guide-summary">
                     <span class="guide-chip">YouTube 16:9</span>
                     <span class="guide-chip">資料 4:3 / 16:9</span>
                     <span class="guide-chip">SNS 1:1 / 9:16</span>
                 </div>
-                <p class="guide-note" style="margin-top: 1rem;">作成者: かたかた / 更新日: 2026年11月28日</p>
+                <p class="guide-note" style="margin-top: 1rem;">作成者: かたかた / 更新日: 2026年12月6日</p>
                 <div class="guide-actions">
                     <a href="../aspect-ratio-calc/" class="btn btn-primary">計算機を開く</a>
                     <a href="../#projects" class="btn btn-secondary">他のツールも見る</a>
@@ -107,6 +107,14 @@
         </section>
 
         <section class="section">
+            <div class="guide-section-card">
+                <h2>アスペクト比の計算方法</h2>
+                <h3>画像の幅と高さから比率を求める</h3>
+                <p>幅と高さを、どちらも割り切れるいちばん大きな整数（最大公約数）で割ります。1920×1080pxなら最大公約数は120。1920÷120＝16、1080÷120＝9なので、アスペクト比は16:9です。</p>
+                <h3>比率と幅から高さを求める</h3>
+                <p>16:9では、横16に対して縦は9です。幅が1280pxなら、高さは1280×9÷16＝720px。別の幅でも「幅×縦の比÷横の比」で求められます。高さから幅を求める式は「高さ×横の比÷縦の比」です。</p>
+            </div>
+
             <div class="guide-section-card">
                 <h2>最初に決めるのは「比率」じゃない</h2>
                 <p>「どこに置くか」。これが先。</p>
@@ -263,7 +271,7 @@
                 <p>A. 計算機に縦横ピクセルを入れて逆算できます。近い定番比率が出たら、その比率で切り出すか、余白を足して合わせるかを決めます。</p>
                 <h3>Q. 複数SNSに同じ画像を使うとどうなる？</h3>
                 <p>A. 比率が違う枠では端が切れたり余白がついたりします。マスターを広めに作り、用途ごとに切り出すか、主要プラットフォームごとに別サイズを用意する方が安全です。実例の流れは<a href="case-studies.html">実例集</a>も参照してください。</p>
-                <p class="guide-note">更新日: 2026年11月28日 / 作成者: <a href="../who-is-katakata.html">かたかた</a></p>
+                <p class="guide-note">更新日: 2026年12月6日 / 作成者: <a href="../who-is-katakata.html">かたかた</a></p>
             </div>
 
             <div class="guide-section-card">
