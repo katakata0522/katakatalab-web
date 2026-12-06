@@ -177,8 +177,8 @@
         "entries": [
           {
             "date": "2026-11-28",
-            "ja": "空白や改行コードの違いを無視する設定を追加しました。サンプルを切り替えて、どの違いが差分に残るかを試せます。",
-            "en": "You can now ignore whitespace and line-ending differences. Switch between samples to see what each setting changes in the comparison."
+            "ja": "行末や連続する半角スペース・タブの違いをそろえて比較できる設定を追加しました。空行の増減は差分に残ります。",
+            "en": "You can now trim trailing spaces and tabs and collapse consecutive spaces or tabs when comparing text. Added or removed blank lines still appear in the diff."
           }
         ]
       },
