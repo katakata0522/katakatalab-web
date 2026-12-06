@@ -94,9 +94,9 @@
       </div>
     </div>
     
-    <label class="checkbox-label" title="Normalize CRLF, trailing spaces, and repeated spaces before comparing">
+    <label class="checkbox-label" title="Trim trailing spaces and tabs and collapse runs of spaces or tabs before comparing">
       <input type="checkbox" id="ignoreWhitespace">
-      <span>Ignore whitespace &amp; line-ending diffs</span>
+      <span>Normalize spaces and tabs</span>
     </label>
 
     <div class="actions">
@@ -236,7 +236,7 @@
     </section>
     <section>
       <h3>Accuracy and limitations</h3>
-      <p>Very large inputs can use substantial browser memory. Line-ending differences, invisible Unicode characters, and normalization can appear as changes even when text looks similar. This tool is for visual comparison; it does not merge files or prove semantic equivalence.</p>
+      <p>Very large inputs can use substantial browser memory. Blank lines, final line breaks, and invisible Unicode characters can appear as changes. The browser's text fields treat CRLF and LF as the same line break before comparison. This tool is for visual comparison; it does not merge files or prove semantic equivalence.</p>
     </section>
     <section>
       <h3>Privacy and data handling</h3>
