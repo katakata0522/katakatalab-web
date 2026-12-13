@@ -285,3 +285,22 @@ describe('ソナーの実在フィールドと繰り返し', () => {
         expect(audio.playSonar).not.toHaveBeenCalled();
     });
 });
+
+describe('デメニギスの資料と表示', () => {
+    it('デメニギスは資料の水深範囲を図鑑と詳細に出し、昼夜の展示位置は変えない', async () => {
+        // Match the production app's data initialization before rendering.
+        await import('./depth-consistency');
+        await import('./content-evolution');
+        const album = new AlbumManager() as any;
+        const depth = dom.make('sea-depth');
+        album.capturedIds.add('barreleye');
+        album.renderAlbumGrid();
+        album.showFact('barreleye', false);
+        const cards = dom.ids.get('album-grid')!.children.filter(card => card.tagName === 'BUTTON');
+        expect(cards).toHaveLength(1);
+        expect(depth.textContent).toBe('460m - 800m');
+        expect(cards[0].innerHTML).toContain('460m - 800m');
+        expect(album.dataMap.barreleye.depth_m).toBe(700);
+        expect(album.dataMap.barreleye.nightDepth_m).toBeUndefined();
+    });
+});
