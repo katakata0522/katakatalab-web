@@ -356,6 +356,7 @@ export class PhysicsEngine {
       if (tasks.length > 0) void this.persistTasks();
     }
     this.uiManager.updateNukeButtonVisibility(this.getTaskCount());
+    this.updateHistoryControls();
   }
 
   persistTasks() {
