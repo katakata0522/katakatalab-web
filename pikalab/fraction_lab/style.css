@@ -547,6 +547,13 @@ body.theme-light dialog .bg-slate-800 {
     border-color: #CBD5E1 !important;
 }
 
+#view-secret { container: egypt / inline-size; }
+@container egypt (width < 18rem) {
+    .egypt-panel, .egypt-panel .grid > .p-6, #btn-calc-egypt { padding-inline: 8px; }
+    .egypt-panel .bg-slate-800 { flex-direction: column; padding-inline: 0; }
+    .egypt-panel .btn-adjust { width: 40px; }
+}
+
 /* 大きな単位分数でも、狭い画面の結果枠から数字を切り落とさない。 */
 #egypt-formula > span {
     max-width: 100%;
