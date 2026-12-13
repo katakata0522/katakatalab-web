@@ -628,11 +628,12 @@
        * @param {string} msg
        */
       let announceTimeoutId = null;
-      function announceA11y(msg) {
+      function announceA11y(msg, copyVersion = null) {
         if (DOM.a11yAnnouncer) {
           DOM.a11yAnnouncer.textContent = '';
           if (announceTimeoutId) clearTimeout(announceTimeoutId);
           announceTimeoutId = setTimeout(() => {
+            if (copyVersion !== null && copyVersion !== copyRevision) return;
             DOM.a11yAnnouncer.textContent = msg;
           }, A11Y_ANNOUNCE_DELAY_MS);
         }
@@ -1146,13 +1147,13 @@ ${periodLabel}で【¥${amountStr}】浮くことが判明！✨
         else {
           const field = document.getElementById('manualCopyResult');
           if (field) { field.hidden = false; field.value = text; field.focus(); field.select(); }
-          announceA11y('コピーできませんでした。選択された内容を手動でコピーしてください');
+          announceA11y('コピーできませんでした。選択された内容を手動でコピーしてください', copyRevision);
         }
       }
       function showCopied() {
         if (copyFeedbackTimer !== null) clearTimeout(copyFeedbackTimer);
         DOM.copyBtn.innerHTML = '<span aria-hidden="true">✅</span> コピーしました！';
-        announceA11y('結果をクリップボードにコピーしました');
+        announceA11y('結果をクリップボードにコピーしました', copyRevision);
         copyFeedbackTimer = setTimeout(() => { DOM.copyBtn.innerHTML = copyOriginalLabel; copyFeedbackTimer = null; }, FEEDBACK_DURATION_MS);
       }
       DOM.copyBtn.addEventListener('click', async () => {
