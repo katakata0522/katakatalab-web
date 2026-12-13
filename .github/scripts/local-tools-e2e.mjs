@@ -222,6 +222,12 @@ if(width===360){
 }
 await page.locator('#fileInput').setInputFiles({name:'screenshot-test.png',mimeType:'image/png',buffer:screenshotPng});
 await page.locator('#editorSection').waitFor({state:'visible'});
+assert.equal(await page.evaluate(()=>document.activeElement?.id),'editor-title','moves focus out of the hidden uploader');
+await page.keyboard.press('Tab');
+assert.equal(await page.evaluate(()=>document.activeElement?.id),'replaceButton','next Tab goes to the visible image action');
+await page.keyboard.press('Shift+Tab');
+assert.equal(await page.evaluate(()=>Boolean(document.activeElement?.closest('.tool-start'))),false,'reverse Tab cannot reach the invisible uploader');
+await page.locator('#editor-title').evaluate(el=>el.focus({preventScroll:true}));
 assert.match(await page.locator('#detectedLabel').textContent(),/スマホ縦長/);
 assert.match(await page.locator('#readyHint').textContent(),/切り取り位置.*保存/);
 assert.equal(await page.locator('#batchProgress').isVisible(),false);
