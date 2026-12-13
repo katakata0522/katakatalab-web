@@ -1,5 +1,5 @@
 const APP_SHELL_CACHE_PREFIX = 'gravity-todo-app-v';
-const APP_SHELL_CACHE = 'gravity-todo-app-v26';
+const APP_SHELL_CACHE = 'gravity-todo-app-v27';
 const APP_SHELL_URLS = [
   './',
   './index.html',
@@ -8,9 +8,9 @@ const APP_SHELL_URLS = [
   './icon.svg',
   './vendor/matter.min.js',
   './src/persistPolicy.js',
-  './src/main.js?v=20261121-task-controls',
+  './src/main.js?v=20261213-restore-hint',
   './src/taskText.js',
-  './src/PhysicsEngine.js?v=20261121-task-controls',
+  './src/PhysicsEngine.js?v=20261213-restore-hint',
   './src/ParticleSystem.js',
   './src/SoundManager.js',
   './src/StorageManager.js',
