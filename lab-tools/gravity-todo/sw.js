@@ -1,5 +1,5 @@
 const APP_SHELL_CACHE_PREFIX = 'gravity-todo-app-v';
-const APP_SHELL_CACHE = 'gravity-todo-app-v28-save-conflict';
+const APP_SHELL_CACHE = 'gravity-todo-app-v29-restore-hint';
 const APP_SHELL_URLS = [
   './',
   './index.html',
@@ -8,9 +8,9 @@ const APP_SHELL_URLS = [
   './icon.svg',
   './vendor/matter.min.js',
   './src/persistPolicy.js',
-  './src/main.js?v=20261213-save-conflict',
+  './src/main.js?v=20261213-restore-hint-v2',
   './src/taskText.js',
-  './src/PhysicsEngine.js?v=20261213-save-conflict',
+  './src/PhysicsEngine.js?v=20261213-restore-hint-v2',
   './src/ParticleSystem.js',
   './src/SoundManager.js',
   './src/StorageManager.js?v=20261213-save-conflict',

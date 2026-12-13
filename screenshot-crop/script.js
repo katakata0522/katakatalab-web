@@ -555,6 +555,7 @@
     state.lastManualBatchAdjustment = null;
     invalidatePreviewCache();
     state.manualTouched = false;
+    const wasEditing = !els.editorSection.hidden;
     els.editorSection.hidden = true;
     updateBatchUI();
     updateQuickActions();
@@ -562,6 +563,7 @@
     setMessage(els.uploadMessage, '');
     setMessage(els.exportMessage, '');
     updatePresetUI();
+    if (wasEditing) els.fileInput.focus();
   }
 
   function decodeItem(item) {
@@ -858,6 +860,7 @@
       state.manualTouched = Boolean(item.manualTouched);
 
       configureRanges();
+      const openingEditor = els.editorSection.hidden;
       els.editorSection.hidden = false;
       document.body.classList.add('has-editor');
 
@@ -873,6 +876,7 @@
       updateQuickActions();
       setMessage(els.uploadMessage, '');
 
+      if (openingEditor) document.getElementById('editor-title')?.focus({ preventScroll: true });
       if (options.scroll) {
         requestAnimationFrame(scrollEditorIntoView);
       }

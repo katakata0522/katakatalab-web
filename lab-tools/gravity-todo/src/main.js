@@ -1,4 +1,4 @@
-import { PhysicsEngine } from './PhysicsEngine.js?v=20261213-save-conflict';
+import { PhysicsEngine } from './PhysicsEngine.js?v=20261213-restore-hint-v2';
 import { SettingsManager } from './SettingsManager.js';
 import { normalizeTaskText } from './taskText.js';
 

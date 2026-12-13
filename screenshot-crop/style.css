@@ -1316,6 +1316,12 @@ body.has-editor .tool-start {
   pointer-events: none;
 }
 
+/* Keep upload status announcements available without invisible tab stops. */
+body.has-editor #fileInput,
+body.has-editor .upload-foot {
+  visibility: hidden;
+}
+
 body.has-editor .pwa-install-button,
 body.has-editor .tools-link,
 body.has-editor .explain-section,
