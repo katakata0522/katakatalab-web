@@ -176,6 +176,7 @@ export function synthesizeMolecule() {
         );
 
         renderCraftMissionsAndPalette();
+        renderCraftChamber();
         updateStampBadge();
     } else {
         playSound('hint');

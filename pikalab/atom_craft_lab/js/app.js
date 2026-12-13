@@ -72,6 +72,7 @@ function handleGlobalClick(e) {
         }
         case 'toggle-sound': {
             state.soundEnabled = !state.soundEnabled;
+            target.setAttribute('aria-pressed', String(state.soundEnabled));
             getEl('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
             getEl('soundLabel').textContent = state.soundEnabled ? '音 ON' : '音 OFF';
             if (state.soundEnabled) playSound('pop');
@@ -193,10 +194,15 @@ function handleGlobalClick(e) {
                 playSound('hint');
                 return;
             }
+            const restoreFocus = document.activeElement === target;
             playSound(delta > 0 ? 'pop' : 'remove');
             arr[idx] = nextVal;
             getEl('balanceFeedbackBox').classList.add('hidden');
             renderBalanceStageUI();
+            if (restoreFocus) {
+                const controls = getEl(side === 'left' ? 'reactantsControlList' : 'productsControlList');
+                controls.querySelector(`[data-action="change-coeff"][data-index="${idx}"][data-delta="${delta}"]`)?.focus({ preventScroll: true });
+            }
             break;
         }
         case 'reset-stage': {
