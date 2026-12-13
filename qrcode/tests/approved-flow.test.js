@@ -13,11 +13,11 @@ for(const file of ['index.html','en/index.html']) test(`${file}: single QR contr
  assert.match(html,/<details class="advanced-settings" id="colorDetails">/);
  assert.match(html,/id="qrPrintArea" aria-hidden="true"><canvas/);
 });
-function callback(id,scope){const start=script.indexOf(`document.getElementById('${id}')?.addEventListener('click', () => {`);assert(start>=0);const bodyStart=script.indexOf('{',start)+1;const end=script.indexOf('\n    });',bodyStart);vm.runInNewContext('(function(){'+script.slice(bodyStart,end)+'})()',scope);}
+function callback(id,scope){const start=script.indexOf(`document.getElementById('${id}')?.addEventListener('click', () => {`);assert(start>=0);const bodyStart=script.indexOf('{',start)+1;const end=script.indexOf('\n    });',bodyStart);const guard=id==='printQrBtn'?script.slice(script.indexOf('  const isWhiteQrOnWhiteOutput ='),script.indexOf('  let whiteOutputNotice =')):'';if(id==='printQrBtn')assert.match(guard,/isWhiteQrOnWhiteOutput/);vm.runInNewContext('(function(){'+guard+script.slice(bodyStart,end)+'})()',scope);}
 test('Print ignores invalid/pending QR and copies only the successful canvas once',()=>{
  for(const valid of [false,true]) for(const disabled of [false,true]) {
  let count=0,drawn=null;const canvas={width:250,height:250}; const output={getContext:()=>({fillRect(){},drawImage(x){drawn=x}})};
- callback('printQrBtn',{state:{renderReady:true},els:{downloadBtn:{disabled},canvas},isValidContent:()=>valid,document:{getElementById:()=>output},window:{print(){count++}}});
+ callback('printQrBtn',{state:{renderReady:true},els:{downloadBtn:{disabled},canvas,transparentBg:{checked:false}},isValidContent:()=>valid,document:{getElementById:()=>output},window:{print(){count++}}});
  assert.equal(count,valid&&!disabled?1:0); if(count){assert.equal(drawn,canvas);assert.equal(output.width,250);}
  }
 });
