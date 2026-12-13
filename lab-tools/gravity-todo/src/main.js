@@ -1,4 +1,4 @@
-import { PhysicsEngine } from './PhysicsEngine.js?v=20261121-task-controls';
+import { PhysicsEngine } from './PhysicsEngine.js?v=20261213-save-conflict';
 import { SettingsManager } from './SettingsManager.js';
 import { normalizeTaskText } from './taskText.js';
 
@@ -196,18 +196,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ======== タスク入力 ========
   let lastSubmitTime = 0;
+  let submitPending = false;
+  const conflictDraftKey = 'gravity_todo_conflict_draft';
+  let keepConflictDraft = false;
+  try {
+    const draft = sessionStorage.getItem(conflictDraftKey);
+    if (draft !== null) {
+      input.value = draft;
+      keepConflictDraft = true;
+    }
+  } catch {}
 
   const syncInputState = () => {
     const max = Number(input.getAttribute('maxlength') || 20);
     const len = input.value.length;
     if (charCount) charCount.textContent = `${len}/${max}`;
-    if (addBtn)    addBtn.disabled = engine.storageReady === false || normalizeTaskText(input.value).length === 0;
+    if (addBtn)    addBtn.disabled = engine.storageReady === false || submitPending || normalizeTaskText(input.value).length === 0;
+    if (engine.storageConflict || keepConflictDraft) {
+      try { sessionStorage.setItem(conflictDraftKey, input.value); } catch {}
+    }
   };
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     await engine.ready;
     if (engine.storageReady === false) return;
+    if (submitPending) return;
 
     const now = Date.now();
     if (now - lastSubmitTime < 300) return;
@@ -239,12 +253,21 @@ document.addEventListener('DOMContentLoaded', () => {
           break;
       }
 
-      engine.addTask(text, undefined, undefined, undefined, {
-        blockColor,
-        blockBorder
-      });
-      input.value = '';
+      const submittedValue = input.value;
+      submitPending = true;
       syncInputState();
+      try {
+        engine.addTask(text, undefined, undefined, undefined, { blockColor, blockBorder, persist: false });
+        const result = await engine.persistTasks();
+        if (!result.conflict && !engine.storageConflict && input.value === submittedValue) {
+          input.value = '';
+          keepConflictDraft = false;
+          try { sessionStorage.removeItem(conflictDraftKey); } catch {}
+        }
+      } finally {
+        submitPending = false;
+        syncInputState();
+      }
       hideHint();
       inputContainer.classList.add('flash');
       setTimeout(() => inputContainer.classList.remove('flash'), 150);
@@ -260,6 +283,18 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('gravity:storageStatus', syncInputState);
   document.getElementById('retry-storage')?.addEventListener('click', async () => {
     await engine.ready;
+    if (engine.storageConflict) {
+      try { sessionStorage.setItem(conflictDraftKey, input.value); }
+      catch {
+        if (input.value) {
+          const status = document.getElementById('save-status');
+          status.textContent = '入力を退避できませんでした。入力欄の内容を控えてからページを再読み込みしてください。';
+          return;
+        }
+      }
+      window.location.reload();
+      return;
+    }
     await engine.restoreTasks();
     syncInputState();
   });

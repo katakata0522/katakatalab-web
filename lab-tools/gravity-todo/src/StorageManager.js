@@ -3,9 +3,17 @@ export class StorageManager {
   static STORAGE_KEY = 'gravity_todo_tasks';
   static INITIALIZED_KEY = 'gravity_todo_initialized';
   static DB_NAME = 'gravity_todo_db';
+  // Fence off versions of the app that do not protect a stale full-record write.
+  static DB_VERSION = 2;
   static STORE_NAME = 'app_state';
   static STATE_ID = 'tasks';
   static writeBlocked = false;
+  static loadedRecord = undefined;
+  static stateConflict = false;
+
+  static conflictError() {
+    return Object.assign(new Error('Task state changed in another tab.'), { code: 'GRAVITY_STATE_CONFLICT' });
+  }
 
   static normalizeSubTasks(items) {
     return (Array.isArray(items) ? items : [])
@@ -74,7 +82,12 @@ export class StorageManager {
         return;
       }
 
-      const request = indexedDB.open(this.DB_NAME, 1);
+      const request = indexedDB.open(this.DB_NAME, this.DB_VERSION);
+      let blocked = false;
+      request.onblocked = () => {
+        blocked = true;
+        reject(new Error('Close the other tab and retry loading tasks.'));
+      };
 
       request.onupgradeneeded = () => {
         const db = request.result;
@@ -83,7 +96,12 @@ export class StorageManager {
         }
       };
 
-      request.onsuccess = () => resolve(request.result);
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => db.close();
+        if (blocked) { db.close(); return; }
+        resolve(db);
+      };
       request.onerror = () => reject(request.error ?? new Error('Failed to open IndexedDB.'));
     });
   }
@@ -108,18 +126,37 @@ export class StorageManager {
 
   // IndexedDB へ状態レコードを書き込む
   static async writeStateRecord(tasks) {
-    if (this.writeBlocked) throw new Error('Task restore has not succeeded.');
+    if (this.stateConflict) throw this.conflictError();
+    if (this.writeBlocked || this.loadedRecord === undefined) throw new Error('Task restore has not succeeded.');
     const db = await this.openDatabase();
 
     try {
       const transaction = db.transaction(this.STORE_NAME, 'readwrite');
       const store = transaction.objectStore(this.STORE_NAME);
-      store.put({
-        id: this.STATE_ID,
-        initialized: true,
-        tasks: this.normalizeTasks(tasks)
+      const done = this.waitForTransaction(transaction);
+      const next = { id: this.STATE_ID, initialized: true, tasks: this.normalizeTasks(tasks) };
+      const expected = this.loadedRecord;
+      // Compare and write inside one read/write transaction, never in separate tabs' snapshots.
+      const checked = new Promise((resolve, reject) => {
+        const request = store.get(this.STATE_ID);
+        request.onerror = () => reject(request.error ?? new Error('Failed to check stored tasks.'));
+        request.onsuccess = () => {
+          try {
+            if (JSON.stringify(request.result ?? null) !== expected) {
+              this.stateConflict = true;
+              resolve(false);
+              return;
+            }
+            store.put(next);
+            resolve(true);
+          } catch (error) {
+            reject(error);
+          }
+        };
       });
-      await this.waitForTransaction(transaction);
+      const [written] = await Promise.all([checked, done]);
+      if (!written) throw this.conflictError();
+      this.loadedRecord = JSON.stringify(next);
     } finally {
       db.close();
     }
@@ -162,7 +199,7 @@ export class StorageManager {
       console.warn('Failed to migrate legacy task state:', error);
       this.writeBlocked = true;
       return {
-        ok: false, error,
+        ok: false, error, conflict: error?.code === 'GRAVITY_STATE_CONFLICT',
         hasSavedState: false,
         tasks: []
       };
@@ -177,7 +214,7 @@ export class StorageManager {
       .map(task => ({ ...task, subTasks: task.subTasks.map(item => ({ ...item })) }));
     const work = this.writeQueue.then(async () => {
       try { await this.writeStateRecord(snapshot); return { ok: true }; }
-      catch (error) { console.warn('Failed to save tasks to IndexedDB:', error); return { ok: false, error }; }
+      catch (error) { console.warn('Failed to save tasks to IndexedDB:', error); return { ok: false, error, conflict: error?.code === 'GRAVITY_STATE_CONFLICT' }; }
     });
     this.writeQueue = work.then(() => undefined, () => undefined);
     return work;
@@ -186,6 +223,7 @@ export class StorageManager {
   // 保存状態の有無も含めて読み込む
   static async loadState() {
     this.writeBlocked = true;
+    this.loadedRecord = undefined;
     try {
       const db = await this.openDatabase();
 
@@ -197,6 +235,8 @@ export class StorageManager {
           this.readStateRecord(store), this.waitForTransaction(transaction)
         ]);
         if (stateRecord) this.validateStoredTasks(stateRecord.tasks);
+        this.loadedRecord = JSON.stringify(stateRecord);
+        this.stateConflict = false;
         this.writeBlocked = false;
 
         if (!stateRecord) {

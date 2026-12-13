@@ -7,6 +7,36 @@ let base=given;if(!base){server=createServer((req,res)=>{const u=new URL(req.url
 const artifactDir=path.resolve(process.env.KATAKATA_BROWSER_ARTIFACTS||path.join(os.tmpdir(),'katakata-local-tools-browser'));fs.mkdirSync(artifactDir,{recursive:true});
 const browser=await chromium.launch({headless:true});
 
+
+async function verifyGravityStaleTabProtection(browser, base) {
+  const context = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'});
+  try {
+    const first = await context.newPage();
+    const stale = await context.newPage();
+    const url = base + '/lab-tools/gravity-todo/';
+    await Promise.all([first.goto(url,{waitUntil:'load'}),stale.goto(url,{waitUntil:'load'})]);
+    async function submit(page,text) {
+      await page.locator('#task-input').fill(text);
+      await page.waitForFunction(()=>!document.querySelector('#task-form button[type=submit]')?.disabled);
+      await page.locator('#task-input').press('Enter');
+    }
+    await submit(first, '回帰用・先のタブ');
+    await first.waitForFunction(()=>document.querySelector('#save-status').hidden && document.querySelector('#task-count')?.textContent.trim()==='1');
+    await submit(stale, '回帰用・後のタブ');
+    await stale.waitForFunction(()=>document.querySelector('#save-status').textContent.includes('別のタブで更新'));
+    assert.equal(await stale.locator('#task-input').inputValue(),'回帰用・後のタブ');
+    await Promise.all([stale.waitForNavigation({waitUntil:'load'}),stale.locator('#retry-storage').click()]);
+    await stale.waitForFunction(()=>document.querySelector('#task-count')?.textContent.trim()==='1');
+    assert.match(await stale.locator('#task-list-panel').textContent(),/回帰用・先のタブ/);
+    assert.equal(await stale.locator('#task-input').inputValue(),'回帰用・後のタブ');
+    await submit(stale, '回帰用・後のタブ');
+    await stale.waitForFunction(()=>document.querySelector('#save-status').hidden && document.querySelector('#task-count')?.textContent.trim()==='2');
+    assert.match(await stale.locator('#task-list-panel').textContent(), /回帰用・先のタブ/);
+    assert.match(await stale.locator('#task-list-panel').textContent(), /回帰用・後のタブ/);
+    console.log(JSON.stringify({gravityStaleTab:'PASS',databaseWriteGuard:'PASS',pendingInputAfterReload:'PASS'}));
+  } finally { await context.close(); }
+}
+
 async function verifyStickerBookKeyboardSurface(browser, url, setupContext) {
   for (const width of [390, 1366]) {
     const context = await browser.newContext({viewport: {width, height: 850}, serviceWorkers: 'block'});
@@ -920,5 +950,6 @@ const contentEvents=await analyticsPage.evaluate(()=>window.dataLayer.map(entry=
 assert.ok(contentEvents.some(entry=>entry[1]==='content_progress'&&entry[2]?.progress_percent===50));
 await analyticsPage.close();
 await verifyStickerBookKeyboardSurface(browser, base+'/lab-tools/kids-smile-land/');
+await verifyGravityStaleTabProtection(browser, base);
 console.log(JSON.stringify({analyticsPrivacy:'PASS',analyticsToolEvents:'PASS',analyticsSearch:'PASS',analyticsContentProgress:'PASS'}));
 }finally{await browser.close();if(server)await new Promise(r=>server.close(r));}
