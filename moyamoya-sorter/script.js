@@ -546,11 +546,12 @@
        * @param {string} msg - 通知メッセージ
        */
       let announceTimerId = null;
-      function announceA11y(msg) {
+      function announceA11y(msg, copyVersion = null) {
         if (DOM.a11yAnnouncer) {
           DOM.a11yAnnouncer.textContent = '';
           if (announceTimerId) clearTimeout(announceTimerId);
           announceTimerId = setTimeout(() => {
+            if (copyVersion !== null && copyVersion !== copyRevision) return;
             DOM.a11yAnnouncer.textContent = msg;
           }, A11Y_ANNOUNCE_DELAY_MS);
         }
@@ -932,13 +933,13 @@
         else {
           const field = document.getElementById('manualCopyResult');
           if (field) { field.hidden = false; field.value = text; field.focus(); field.select(); }
-          announceA11y('コピーできませんでした。選択された結果を手動でコピーしてください');
+          announceA11y('コピーできませんでした。選択された結果を手動でコピーしてください', copyRevision);
         }
       }
       function showCopiedFeedback(btn) {
         if (copyTimer !== null) clearTimeout(copyTimer);
         btn.innerHTML = '<span aria-hidden="true">✅</span> コピーしました！';
-        announceA11y('結果をクリップボードにコピーしました');
+        announceA11y('結果をクリップボードにコピーしました', copyRevision);
         copyTimer = setTimeout(() => { btn.innerHTML = copyOriginal; copyTimer = null; }, FEEDBACK_DURATION_MS);
       }
 
