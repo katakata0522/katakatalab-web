@@ -168,7 +168,11 @@
         if (audioOutput) audioOutput.gain.value = 1;
         syncSoundControl();
         const options = document.getElementById('sound-options');
-        if (options) options.open = false;
+        if (options) {
+            const restoreFocus = options.contains(document.activeElement);
+            options.open = false;
+            if (restoreFocus) document.getElementById('btn-sound')?.focus();
+        }
     }
     function stopSound() {
         soundEnabled = false;
@@ -228,6 +232,14 @@
             const options = document.getElementById('sound-options');
             if (options) options.open = true;
             document.getElementById('btn-enable-sound')?.focus();
+        });
+        const soundOptions = document.getElementById('sound-options');
+        soundOptions?.querySelector('summary')?.addEventListener('click', event => {
+            // On small game screens the closed details are hidden, so keep focus usable.
+            if (!soundOptions.open || !document.body.classList.contains('in-game') || !window.matchMedia('(max-width: 640px)').matches) return;
+            event.preventDefault();
+            soundOptions.open = false;
+            button.focus();
         });
         document.getElementById('btn-enable-sound')?.addEventListener('click', enableSound);
         syncSoundControl();
