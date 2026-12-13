@@ -14,7 +14,7 @@ export const PLANETS = [
         realPhotoUrl: 'https://www.nasa.gov/image-article/sunny-day/',
         imageCredit: 'NASA / SDO',
         quizzes: [
-            { question: '太陽の「表面」として見えている光球は、だいたい何度くらいでしょう？', options: ['約100度', '約6,000度', '約10万度'], correctIndex: 1, explanation: '光球は約5,500度。選択肢なら約6,000度がいちばん近いよ。中心部は約1,500万度にもなるんだ。' },
+            { question: '太陽の「表面」として見えている光球は、だいたい何度くらいでしょう？', options: ['約100度', '約5,500度', '約10万度'], correctIndex: 1, explanation: '光球は約5,500度。地面のような固い表面ではなく、太陽の光が見えてくる層だよ。中心部は約1,500万度にもなるんだ。' },
             { question: '太陽は主に何というガスでできている？', options: ['水素とヘリウム', '酸素と二酸化炭素', '窒素とメタン'], correctIndex: 0, explanation: '太陽は主に水素とヘリウムでできているよ。表面に近いところでは、質量の約4分の3が水素、約4分の1がヘリウムなんだ。' },
             { question: '太陽の黒いシミのような部分「黒点」の特徴はどれ？', options: ['周りより温度が高い', '周りより温度が低い', '穴が空いている'], correctIndex: 1, explanation: '黒点は周りより温度が低いため、暗く（黒く）見えているんだよ。' }
         ]
@@ -76,7 +76,7 @@ export const PLANETS = [
         quizzes: [
             { question: '地球の表面の約何％が海で覆われているでしょう？', options: ['約30%', '約50%', '約70%'], correctIndex: 2, explanation: '地球は「水の惑星」と呼ばれる通り、表面の約70%が海に覆われているよ。' },
             { question: '地球の空が青く見える大きな理由は？', options: ['海の色が反射しているから', '短い波長の青い光が大気で強く散乱されるから', '宇宙そのものが青いから'], correctIndex: 1, explanation: '太陽光のうち、青のような短い波長の光は大気中で強く散乱されるため、空が青く見えるんだ。' },
-            { question: '地球の周りを回っている「月（衛星）」はいくつある？', options: ['1つ', '2つ', 'たくさんある'], correctIndex: 0, explanation: '地球の衛星は「月」1つだけだよ。' }
+            { question: '地球のまわりを回る天然の衛星（人工衛星を除く）は、いくつある？', options: ['1つ', '2つ', 'たくさんある'], correctIndex: 0, explanation: '地球の天然の衛星は月1つ。人が打ち上げた人工衛星は別だよ。' }
         ]
     },
     {
@@ -96,7 +96,7 @@ export const PLANETS = [
         quizzes: [
             { question: '火星の岩や砂を赤っぽくしているものはどれ？', options: ['氷のつぶ', '鉄のサビ', 'マグマ'], correctIndex: 1, explanation: '火星の岩や砂に含まれる酸化鉄（鉄のサビ）が、表面を赤っぽく見せているんだ。' },
             { question: '火星にある、太陽系で最も高い火山はどれ？', options: ['オリンポス山', 'エベレスト', '富士山'], correctIndex: 0, explanation: 'オリンポス山だよ。火星の高さの基準面から約2万2千メートルのところに山頂があるよ。' },
-            { question: '火星の重力は、地球と比べてどう？', options: ['地球と同じ', '地球の約3分の1', '地球の2倍'], correctIndex: 1, explanation: '火星は地球より小さく軽いので、重力は約3分の1（体重が3分の1になる感覚）なんだ。' }
+            { question: '火星の重力は、地球と比べてどう？', options: ['地球と同じ', '地球の約4割', '地球の2倍'], correctIndex: 1, explanation: '火星の地表の重力は地球の約38％。同じ物でも、火星では地球の約4割の力で引っぱられるよ。' }
         ]
     },
     {
@@ -134,7 +134,7 @@ export const PLANETS = [
         realPhotoUrl: 'https://science.nasa.gov/photojournal/saturn-four-years-on/',
         imageCredit: 'NASA / JPL-Caltech / Space Science Institute',
         quizzes: [
-            { question: '土星の美しい「環（わ）」は、主に何でできている？', options: ['光の帯', '氷や岩のつぶ', 'ガス'], correctIndex: 1, explanation: '環は大きな一つの板ではなく、無数の氷や岩のつぶが土星の周りをものすごいスピードで回ってできているんだ。' },
+            { question: '土星の美しい「環（わ）」の材料で、いちばん多いのは何？', options: ['光の帯', '水の氷', 'ガス'], correctIndex: 1, explanation: '環は一枚の板ではなく、土星のまわりを回る無数のつぶでできているよ。いちばん多いのは水の氷だよ。' },
             { question: '「巨大な水槽に土星を入れられたら浮く」という話は、何を比べた思考実験？', options: ['平均密度', '明るさ', '自転速度'], correctIndex: 0, explanation: '土星の平均密度は水より小さい。その性質をイメージするための思考実験なんだ。' },
             { question: '土星の衛星（月のような星）「タイタン」の特徴は？', options: ['分厚い大気がある', '完全に透明', '太陽のように燃えている'], correctIndex: 0, explanation: 'タイタンは衛星なのに分厚い大気を持ち、表面には液体のメタンの湖がある不思議な星なんだ。' }
         ]
