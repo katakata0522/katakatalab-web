@@ -1,5 +1,5 @@
 import { ParticleSystem } from './ParticleSystem.js';
-import { StorageManager } from './StorageManager.js';
+import { StorageManager } from './StorageManager.js?v=20261213-save-conflict';
 import { UIManager } from './UIManager.js?v=20261121-task-controls';
 import { TaskRenderer } from './TaskRenderer.js';
 import { InteractionManager } from './InteractionManager.js';
@@ -129,7 +129,7 @@ export class PhysicsEngine {
     });
 
     this.autoSaveIntervalId = window.setInterval(() => {
-      void this.persistTasks();
+      void this.persistTasks(true);
     }, 30 * 60 * 1000); // 30分ごとに自動保存
 
     this.resizeHandler = this.debounce(() => this.handleResize(), 200);
@@ -140,10 +140,10 @@ export class PhysicsEngine {
       this.consoleObserver.observe(taskConsole);
     }
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'hidden') void this.persistTasks();
+      if (document.visibilityState === 'hidden') void this.persistTasks(true);
     });
     window.addEventListener('pagehide', () => {
-      void this.persistTasks();
+      void this.persistTasks(true);
     });
   }
 
@@ -302,6 +302,7 @@ export class PhysicsEngine {
     if (state.ok === false || state.tasks.length > MAX_RESTORED_TASKS) {
       // Do not truncate and immediately persist a partially restored collection.
       StorageManager.writeBlocked = true;
+      this.storageConflict = state.conflict === true;
       this.showSaveStatus({ ok: false });
       document.dispatchEvent(new CustomEvent('gravity:storageStatus'));
       return;
@@ -353,12 +354,12 @@ export class PhysicsEngine {
           blockBorder: t.blockBorder || null,
         });
       });
-      if (tasks.length > 0) void this.persistTasks();
     }
     this.uiManager.updateNukeButtonVisibility(this.getTaskCount());
   }
 
-  persistTasks() {
+  persistTasks(passive = false) {
+    if (passive && (!this.saveDirty || this.storageConflict)) return Promise.resolve({ ok: true, skipped: true });
     if (this.storageReady === false) {
       this.showSaveStatus({ ok: false });
       return Promise.resolve({ ok: false, skipped: true });
@@ -372,9 +373,20 @@ export class PhysicsEngine {
       return Promise.resolve({ ok: true, skipped: true });
     }
     const revision = this.saveRevision = (this.saveRevision || 0) + 1;
+    this.saveDirty = true;
     this.showSaveStatus({ pending: true });
     return StorageManager.saveTasks(this.Composite.allBodies(this.world)).then((result) => {
-      if (revision === this.saveRevision) this.showSaveStatus(result);
+      if (result.conflict && !this.storageConflict) {
+        this.storageConflict = true;
+        this.storageReady = false;
+        this.updateHistoryControls();
+        this.showSaveStatus(result);
+        document.dispatchEvent(new CustomEvent('gravity:storageStatus'));
+      }
+      if (revision === this.saveRevision) {
+        if (result.ok) this.saveDirty = false;
+        this.showSaveStatus(result);
+      }
       return result;
     });
   }
@@ -383,7 +395,13 @@ export class PhysicsEngine {
     const status = document.getElementById('save-status');
     const retry = document.getElementById('retry-storage');
     if (retry) retry.hidden = this.storageReady !== false;
+    if (retry) retry.textContent = this.storageConflict ? '最新の保存を読み込む' : '保存済みタスクを再読み込み';
     if (!status) return;
+    if (this.storageConflict) {
+      status.textContent = '別のタブで更新がありました。前の保存を守るため、このタブからは保存しません。入力欄の内容を残して最新の保存を読み込めます。';
+      status.hidden = false;
+      return;
+    }
     if (this.storageReady === false) {
       status.textContent = '保存済みタスクを読み込めていません。上書きを防ぐため追加・削除と保存を停止しています。再読み込みを試してください。';
       status.hidden = false;
