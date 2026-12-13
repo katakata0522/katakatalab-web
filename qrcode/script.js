@@ -320,7 +320,9 @@ document.addEventListener('DOMContentLoaded', () => {
         generating: '作成中...'
       },
       error: {
-        initFailed: '⚠️ 初期化に失敗しました。ページを再読み込みしてください。'
+        initFailed: '⚠️ 初期化に失敗しました。ページを再読み込みしてください。',
+        whiteOnPrint: '印刷では透明部分が白くなるため、白いQRを印刷できません。QRの色を濃くするか、不透明でコントラストのある背景に変えてください。',
+        whiteOnJpeg: 'JPEGでは透明部分が白くなるため、白いQRを保存できません。QRの色を濃くするか、不透明でコントラストのある背景に変えてください。透明なまま使うにはPNGを選んでください。'
       },
       bulk: {
         more: '…他 {count} 件',
@@ -334,7 +336,8 @@ document.addEventListener('DOMContentLoaded', () => {
         engineFailed: 'QRエンジンの初期化に失敗しました。',
         savingProgress: '{current} / {total} を保存中…',
         saved: '{count}件を保存しました。',
-        result: '保存: {count}件、失敗: {failed}件。失敗した場合はサイズを大きくするか内容を短くして再試行してください。'
+        result: '保存: {count}件、失敗: {failed}件。失敗した場合はサイズを大きくするか内容を短くして再試行してください。',
+        stoppedForWhiteBackground: '白いQRが白背景に溶け込むため一括JPEGを中断しました。保存: {count}/{total}件。色を濃くするか、不透明でコントラストのある背景に変えてください。'
       },
       scanner: {
         start: 'スキャン開始',
@@ -585,7 +588,9 @@ document.addEventListener('DOMContentLoaded', () => {
         generating: 'Generating...'
       },
       error: {
-        initFailed: '⚠️ Initialization failed. Please reload this page.'
+        initFailed: '⚠️ Initialization failed. Please reload this page.',
+        whiteOnPrint: 'Printing fills transparent areas with white, so the white QR would disappear. Use a darker QR color or a contrasting opaque background.',
+        whiteOnJpeg: 'JPEG fills transparent areas with white, so the white QR would disappear. Use a darker QR color or a contrasting opaque background. Choose PNG to keep transparency.'
       },
       bulk: {
         more: '... and {count} more',
@@ -599,7 +604,8 @@ document.addEventListener('DOMContentLoaded', () => {
         engineFailed: 'Failed to initialize the QR engine.',
         savingProgress: 'Saving {current} / {total} ...',
         saved: 'Saved {count} files.',
-        result: 'Saved: {count}, failed: {failed}. For failed items, increase the size or shorten the content and retry.'
+        result: 'Saved: {count}, failed: {failed}. For failed items, increase the size or shorten the content and retry.',
+        stoppedForWhiteBackground: 'Bulk JPEG export stopped because the white QR would disappear on white. Saved: {count}/{total}. Use a darker QR color or a contrasting opaque background.'
       },
       scanner: {
         start: 'Start Scan',
@@ -913,6 +919,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const { persist = true } = options;
     if (!SUPPORTED_LANGS.includes(lang)) return;
 
+    const activeWhiteOutputNotice = whiteOutputNotice &&
+      els.errorMsg.style.display !== 'none' && els.errorMsg.textContent === whiteOutputNotice.message;
+    const whiteOutputFormat = activeWhiteOutputNotice ? whiteOutputNotice.format : null;
     state.currentLang = lang;
     document.documentElement.lang = lang;
     applyI18nText();
@@ -940,6 +949,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setPlanStatus();
     syncPresetSelect();
     updateCharCount();
+    if (whiteOutputFormat && isWhiteQrOnWhiteOutput(whiteOutputFormat)) showWhiteOutputError(whiteOutputFormat);
     updateFileNamePreview();
     updateQualityReport();
 
@@ -2424,6 +2434,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
+  // Print and JPEG fill alpha with white. Preserve the user's colors for other outputs.
+  const isWhiteQrOnWhiteOutput = (format) => (
+    (format === 'jpeg' || format === 'print') &&
+    els.transparentBg.checked && /^#ffffff$/i.test(els.fgColor.value)
+  );
+
+  let whiteOutputNotice = null;
+  const showWhiteOutputError = (format) => {
+    const message = t(format === 'print' ? 'error.whiteOnPrint' : 'error.whiteOnJpeg');
+    whiteOutputNotice = { format, message };
+    els.errorMsg.textContent = message;
+    els.errorMsg.style.display = 'block';
+  };
+
+  const clearCompatibleWhiteOutputNotice = () => {
+    if (whiteOutputNotice?.format !== 'jpeg' || isWhiteQrOnWhiteOutput(els.exportFormat.value)) return;
+    if (els.errorMsg.textContent === whiteOutputNotice.message) {
+      els.errorMsg.textContent = '';
+      els.errorMsg.style.display = 'none';
+    }
+    whiteOutputNotice = null;
+  };
+
   const getExportCanvasFromSource = (sourceCanvas, format) => {
     if (!sourceCanvas) return els.canvas;
     if (format !== 'jpeg' || !els.transparentBg.checked) {
@@ -2555,6 +2588,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (state.criticalError || !state.renderReady || els.downloadBtn.disabled || !templateValidation.valid || !isValidContent()) return;
 
     const format = els.exportFormat.value;
+    if (isWhiteQrOnWhiteOutput(format)) {
+      showWhiteOutputError(format);
+      return;
+    }
     const exportCanvas = getExportCanvas();
     const fileName = generateSmartFileName();
 
@@ -2646,6 +2683,33 @@ document.addEventListener('DOMContentLoaded', () => {
     `${prefix}_${sanitizeFileNamePart(row.name) || `bulk_${index + 1}`}.${extension}`
   );
 
+  const allocateBulkZipFileNames = (rows, context) => {
+    const names = rows.map((row, index) => (
+      buildBulkRowFileName(row, index, context.prefix, context.extension)
+    ));
+    const key = (name) => name.normalize('NFC').toLowerCase();
+    // Leave names requested by other rows available, even if they occur later.
+    const reserved = new Set(names.map(key));
+    const used = new Set();
+    const nextSuffix = new Map();
+    return names.map((base) => {
+      let name = base;
+      const baseKey = key(base);
+      if (used.has(baseKey)) {
+        const dot = base.lastIndexOf('.');
+        let suffix = nextSuffix.get(baseKey) || 2;
+        while (true) {
+          name = `${base.slice(0, dot)}_${suffix}${base.slice(dot)}`;
+          suffix += 1;
+          if (!used.has(key(name)) && !reserved.has(key(name))) break;
+        }
+        nextSuffix.set(baseKey, suffix);
+      }
+      used.add(key(name));
+      return name;
+    });
+  };
+
   const buildBulkRowCanvas = (qrEngine, row, format) => {
     setQrWithSafePadding(qrEngine, {
       value: row.value,
@@ -2670,15 +2734,21 @@ document.addEventListener('DOMContentLoaded', () => {
       context,
       qrEngine,
       delayMs,
-      onBlob
+      onBlob,
+      rows
     } = options;
 
     let successCount = 0;
-    for (let i = 0; i < state.bulkRows.length; i++) {
-      const row = state.bulkRows[i];
+    for (let i = 0; i < (rows ?? state.bulkRows).length; i++) {
+      // Color controls can change between asynchronous rows. Do not encode
+      // a blank row even if the batch passed its initial check.
+      if (isWhiteQrOnWhiteOutput(context.format)) {
+        return { successCount, stoppedForWhiteBackground: true };
+      }
+      const row = (rows ?? state.bulkRows)[i];
       els.bulkStatus.textContent = t('bulk.savingProgress', {
         current: i + 1,
-        total: state.bulkRows.length
+        total: (rows ?? state.bulkRows).length
       });
 
       try {
@@ -2696,8 +2766,10 @@ document.addEventListener('DOMContentLoaded', () => {
       await wait(delayMs);
     }
 
-    return successCount;
+    return { successCount, stoppedForWhiteBackground: false };
   };
+
+  const bulkWhiteOutputStatus = (count, total) => t('bulk.stoppedForWhiteBackground', { count, total });
 
   const downloadBulkQr = async () => {
     if (state.bulkRows.length === 0) return;
@@ -2705,6 +2777,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const context = buildBulkExportContext();
     if (isProOnlyFormat(context.format) && !isProPlan()) {
       setPlanStatus(t('pro.statusNeedPro'));
+      return;
+    }
+
+    if (isWhiteQrOnWhiteOutput(context.format)) {
+      els.bulkStatus.textContent = bulkWhiteOutputStatus(0, state.bulkRows.length);
       return;
     }
 
@@ -2722,7 +2799,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const totalCount = state.bulkRows.length;
-    const successCount = await processBulkRows({
+    const { successCount, stoppedForWhiteBackground } = await processBulkRows({
       context,
       qrEngine,
       delayMs: 120,
@@ -2732,9 +2809,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    els.bulkStatus.textContent = successCount === totalCount
-      ? t('bulk.saved', { count: successCount })
-      : t('bulk.result', { count: successCount, failed: totalCount - successCount });
+    els.bulkStatus.textContent = stoppedForWhiteBackground
+      ? bulkWhiteOutputStatus(successCount, totalCount)
+      : successCount === totalCount
+        ? t('bulk.saved', { count: successCount })
+        : t('bulk.result', { count: successCount, failed: totalCount - successCount });
     els.bulkDownloadBtn.disabled = false;
   };
 
@@ -2744,13 +2823,25 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     if (state.bulkRows.length === 0) return;
+    const context = buildBulkExportContext();
+    if (isWhiteQrOnWhiteOutput(context.format)) {
+      els.bulkStatus.textContent = bulkWhiteOutputStatus(0, state.bulkRows.length);
+      return;
+    }
     const isLoaded = await ensureJsZipLoaded();
     if (!isLoaded || typeof window.JSZip !== 'function') {
       setPlanStatus(t('pro.zipFailed'));
       return;
     }
 
-    const context = buildBulkExportContext();
+    if (isWhiteQrOnWhiteOutput(context.format)) {
+      els.bulkStatus.textContent = bulkWhiteOutputStatus(0, state.bulkRows.length);
+      return;
+    }
+
+    const rows = state.bulkRows.slice();
+    if (rows.length === 0) return;
+    const fileNames = allocateBulkZipFileNames(rows, context);
     const zip = new window.JSZip();
 
     els.bulkZipBtn.disabled = true;
@@ -2767,23 +2858,32 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     try {
-      const totalCount = state.bulkRows.length;
-      const successCount = await processBulkRows({
+      const totalCount = rows.length;
+      const { successCount, stoppedForWhiteBackground } = await processBulkRows({
         context,
         qrEngine,
+        rows,
         delayMs: 40,
-        onBlob: async (blob, fileName) => {
-          zip.file(fileName, blob);
+        onBlob: async (blob, _fileName, index) => {
+          zip.file(fileNames[index], blob);
         }
       });
 
+      if (successCount === 0 && stoppedForWhiteBackground) {
+        const status = bulkWhiteOutputStatus(0, totalCount);
+        els.bulkStatus.textContent = status;
+        setPlanStatus(status);
+        return;
+      }
       if (successCount === 0) throw new Error('No QR files could be generated');
       const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
       const zipName = `${sanitizePrefix(els.filePrefix.value)}_bundle.zip`;
       downloadBlob(zipBlob, zipName);
-      const status = successCount === totalCount
-        ? t('pro.zipReady')
-        : t('bulk.result', { count: successCount, failed: totalCount - successCount });
+      const status = stoppedForWhiteBackground
+        ? bulkWhiteOutputStatus(successCount, totalCount)
+        : successCount === totalCount
+          ? t('pro.zipReady')
+          : t('bulk.result', { count: successCount, failed: totalCount - successCount });
       els.bulkStatus.textContent = status;
       setPlanStatus(status);
     } catch (error) {
@@ -2928,7 +3028,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (printButton) printButton.disabled = els.downloadBtn.disabled;
     const safety = document.getElementById('previewSafety');
     if (safety) safety.textContent = [
-      state.lastContrastRatio < 4.5 ? t('main.contrastWarning') : '',
+      Number.isFinite(state.lastContrastRatio) && state.lastContrastRatio < 4.5 ? t('main.contrastWarning') : '',
       els.transparentBg.checked ? t('sidebar.transparencyWarning') : ''
     ].filter(Boolean).join(' ');
   };
@@ -3295,6 +3395,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     els.exportFormat.addEventListener('change', () => {
       guardFormatByPlan();
+      clearCompatibleWhiteOutputNotice();
       updateDownloadLabel();
       updateFileNamePreview();
       if (els.exportFormat.value === 'pdf' && isProPlan()) {
@@ -3372,6 +3473,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('printQrBtn')?.addEventListener('click', () => {
       if (!state.renderReady || els.downloadBtn.disabled || !isValidContent()) return;
+      if (isWhiteQrOnWhiteOutput('print')) {
+        showWhiteOutputError('print');
+        return;
+      }
       const output = document.getElementById('qrPrintImage');
       // Copy exactly the successful preview, including logo. No input regeneration.
       output.width = els.canvas.width;
