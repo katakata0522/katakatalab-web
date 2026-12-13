@@ -280,7 +280,7 @@ body {
         gap: 0.35rem;
     }
 
-    body.in-game #sound-options {
+    body.in-game #sound-options:not([open]) {
         display: none;
     }
 
