@@ -15,13 +15,13 @@ const VIEWPORTS = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { w
 const PROFILE = 'wonder_school_profile_v2';
 const KEYS = { visited: 'pikalab_spacelab_visited', solved: 'pikalab_spacelab_solved_quizzes', muted: 'pikalab_spacelab_bgm_muted', read: 'pikalab_spacelab_read_secrets', badge: 'pikalab_badge_space-lab' };
 const PLANETS = [
-    { id: 'sun', name: '太陽 (Sun)', answers: [['光球', '約6,000度'], ['何というガス', '水素とヘリウム'], ['黒点', '周りより温度が低い']] },
+    { id: 'sun', name: '太陽 (Sun)', answers: [['光球', '約5,500度'], ['何というガス', '水素とヘリウム'], ['黒点', '周りより温度が低い']] },
     { id: 'mercury', name: '水星 (Mercury)', answers: [['温度差', '熱を運ぶ厚い大気がほとんどないから'], ['1周', '約88日'], ['デコボコ', 'クレーター']] },
     { id: 'venus', name: '金星 (Venus)', answers: [['ガス', '二酸化炭素'], ['別名', '明けの明星・宵の明星'], ['自転', '多くの惑星と逆方向に回っている']] },
     { id: 'earth', name: '地球 (Earth)', answers: [['海で', '約70%'], ['空が青く', '短い波長の青い光が大気で強く散乱されるから'], ['衛星', '1つ']] },
-    { id: 'mars', name: '火星 (Mars)', answers: [['赤っぽく', '鉄のサビ'], ['最も高い火山', 'オリンポス山'], ['重力', '地球の約3分の1']] },
+    { id: 'mars', name: '火星 (Mars)', answers: [['赤っぽく', '鉄のサビ'], ['最も高い火山', 'オリンポス山'], ['重力', '地球の約4割']] },
     { id: 'jupiter', name: '木星 (Jupiter)', answers: [['大赤斑', '巨大な嵐'], ['主に何', '水素とヘリウムを中心とするガスや流体'], ['自転', '約10時間']] },
-    { id: 'saturn', name: '土星 (Saturn)', answers: [['環（わ）', '氷や岩のつぶ'], ['思考実験', '平均密度'], ['タイタン', '分厚い大気がある']] },
+    { id: 'saturn', name: '土星 (Saturn)', answers: [['環（わ）', '水の氷'], ['思考実験', '平均密度'], ['タイタン', '分厚い大気がある']] },
     { id: 'uranus', name: '天王星 (Uranus)', answers: [['自転', '軸が横に倒れている'], ['青緑色', 'メタン'], ['巨大氷惑星', 'いいえ、内部では高温・高圧の流体として存在すると考えられる']] },
     { id: 'neptune', name: '海王星 (Neptune)', answers: [['1周', '約165年'], ['風は', '時速2,000kmを超える'], ['青緑色', 'メタン']] },
 ];
