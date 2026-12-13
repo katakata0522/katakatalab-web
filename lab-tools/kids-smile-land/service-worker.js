@@ -1,11 +1,11 @@
 const CACHE_PREFIX = 'smile-land-v';
-const CACHE_NAME = 'smile-land-v7-20261203';
+const CACHE_NAME = 'smile-land-v8-20261213-zukan';
 const ASSETS = [
   './',
   './index.html',
   './style.css?v=20261203-sound',
   './tailwind-built.css',
-  './app.js?v=20261203-sound',
+  './app.js?v=20261213-zukan-keyboard',
   './manifest.json',
   './kiwimaru-400.woff2',
   './kiwimaru-500.woff2',

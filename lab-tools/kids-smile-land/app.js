@@ -1735,8 +1735,13 @@
     // --- TAB 7: シールデコ台紙 & シールずかん 📖 ---
     const ALL_SEALS = ['🐶', '🐱', '🐼', '🐰', '🦁', '🐘', '🐸', '🍉', '🍓', '🍌', '🚗', '🚀', '⭐', '🌈', '🍦', '🎨', '👑', '🧸', '🍭', '🔔'];
     
+    let zukanBackground = [];
+    let zukanOpener = null;
+
     // シールずかんを開く
     function openStickerZukan() {
+        const modal = document.getElementById('modal-zukan');
+        if (!modal?.classList.contains('hidden')) return;
         initAudio();
         const grid = document.getElementById('zukan-grid');
         const missionContainer = document.getElementById('mission-list');
@@ -1747,13 +1752,15 @@
 
         // 全20シールの獲得状況を反映
         ALL_SEALS.forEach(emoji => {
-            const item = document.createElement('div');
             const isOwned = myStickers.includes(emoji) || placedStickers.some(s => s.emoji === emoji);
+            const item = document.createElement(isOwned ? 'button' : 'div');
 
             if (isOwned) {
                 item.className = "aspect-square bg-slate-50 border-2 border-yellow-300 rounded-2xl flex items-center justify-center text-3xl shadow-sm transition-all hover:scale-110 active:scale-95 cursor-pointer";
                 item.textContent = emoji;
-                // タップするとそのなまえを喋る
+                item.type = "button";
+                item.setAttribute("aria-label", (stickerNames[emoji] || "ごほうびシール") + "の なまえを きく");
+                // タップやキーボードでそのなまえを喋る
                 item.onclick = () => speakStickerName(emoji);
             } else {
                 item.className = "aspect-square bg-slate-100 border-2 border-slate-200 rounded-2xl flex items-center justify-center text-3xl filter grayscale opacity-40";
@@ -1792,12 +1799,42 @@
             missionContainer.appendChild(el);
         });
 
-        document.getElementById('modal-zukan').classList.remove('hidden');
+        zukanOpener = document.getElementById('btn-open-zukan');
+        zukanBackground = Array.from(document.body.children).filter(node =>
+            node instanceof HTMLElement && node !== modal && !node.inert && !node.matches('script, style, template')
+        );
+        modal.classList.remove('hidden');
+        zukanBackground.forEach(node => { node.inert = true; });
+        document.getElementById('btn-close-zukan')?.focus({ preventScroll: true });
     }
 
-    function closeStickerZukan() {
+    function closeStickerZukan(restoreFocus = true) {
         const modal = document.getElementById('modal-zukan');
-        if (modal) modal.classList.add('hidden');
+        if (!modal || modal.classList.contains('hidden')) return false;
+        modal.classList.add('hidden');
+        zukanBackground.forEach(node => { node.inert = false; });
+        zukanBackground = [];
+        const opener = zukanOpener;
+        zukanOpener = null;
+        if (restoreFocus) opener?.focus({ preventScroll: true });
+        return true;
+    }
+
+    function handleZukanKeys(event) {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeStickerZukan();
+            return;
+        }
+        if (event.key !== 'Tab') return;
+        const buttons = Array.from(event.currentTarget.querySelectorAll('button:not([disabled])'));
+        const first = buttons[0];
+        const last = buttons.at(-1);
+        if (!first) return;
+        if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus({ preventScroll: true });
+        }
     }
 
     // 獲得済みシールのなまえおしゃべり対応
@@ -2139,8 +2176,12 @@
         if (titleEl) titleEl.textContent = config.title;
         if (bodyEl) bodyEl.innerHTML = config.body;
 
+        const closedZukan = closeStickerZukan(false);
         const sleepModal = document.getElementById('modal-sleep');
-        if (sleepModal) sleepModal.classList.remove('hidden');
+        if (sleepModal) {
+            sleepModal.classList.remove('hidden');
+            if (closedZukan) document.getElementById('btn-unlock-sleep-parent')?.focus({ preventScroll: true });
+        }
         
         speakText(config.title.replace(/[👁️🍙😴]/g, '') + "。" + config.body.replace(/<br>/g, ''));
     }
@@ -2567,8 +2608,9 @@
         // 17. モーダル操作：ずかん閉じる
         const btnCloseZukan = document.getElementById('btn-close-zukan');
         if (btnCloseZukan) {
-            btnCloseZukan.addEventListener('click', closeStickerZukan);
+            btnCloseZukan.addEventListener('click', () => closeStickerZukan());
         }
+        document.getElementById('modal-zukan')?.addEventListener('keydown', handleZukanKeys);
 
         // 18. モーダル操作：おやすみロック解除ボタン
         const btnUnlockSleepParent = document.getElementById('btn-unlock-sleep-parent');

@@ -6,6 +6,61 @@ const root=path.resolve('public-build');const given=process.argv[2];let server;
 let base=given;if(!base){server=createServer((req,res)=>{const u=new URL(req.url,'http://localhost');let f=path.resolve(root,'.'+decodeURIComponent(u.pathname));if(f!==root&&!f.startsWith(root+path.sep)){res.writeHead(403).end();return;}if(fs.existsSync(f)&&fs.statSync(f).isDirectory())f=path.join(f,'index.html');if(!fs.existsSync(f)){res.writeHead(404).end();return;}const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.webmanifest':'application/manifest+json'};res.setHeader('Content-Type',types[path.extname(f)]||'application/octet-stream');res.end(fs.readFileSync(f));});await new Promise(r=>server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+server.address().port;}
 const artifactDir=path.resolve(process.env.KATAKATA_BROWSER_ARTIFACTS||path.join(os.tmpdir(),'katakata-local-tools-browser'));fs.mkdirSync(artifactDir,{recursive:true});
 const browser=await chromium.launch({headless:true});
+
+async function verifyStickerBookKeyboardSurface(browser, url, setupContext) {
+  for (const width of [390, 1366]) {
+    const context = await browser.newContext({viewport: {width, height: 850}, serviceWorkers: 'block'});
+    try {
+      if (setupContext) await setupContext(context);
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.addInitScript(() => {
+        localStorage.setItem('smile_stickers', '["🐶","🐱"]');
+        localStorage.setItem('smile_timer_limit', '5');
+      });
+      await page.clock.install();
+      await page.goto(url, {waitUntil: 'load'});
+      await page.locator('#btn-quick-sticker').click({timeout:7000});
+      const opener = page.locator('#btn-open-zukan');
+      const modal = page.locator('#modal-zukan');
+      const closer = page.locator('#btn-close-zukan');
+      const buttons = page.locator('#zukan-grid button');
+      const activeId = () => page.evaluate(() => document.activeElement?.id);
+      await opener.press('Enter');
+      assert.equal(await modal.isVisible(), true);
+      assert.equal(await activeId(), 'btn-close-zukan', 'focus enters the sticker book on open');
+      assert.equal(await page.getByRole('dialog',{name:'シールずかん'}).count(), 1);
+      assert.equal(await modal.getByRole('button',{name:'シールずかんを とじる'}).count(), 1);
+      assert.equal(await buttons.count(), 2);
+      await page.keyboard.press('Shift+Tab');
+      assert.equal(await buttons.last().evaluate(el=>el===document.activeElement), true);
+      await page.keyboard.press('Tab');
+      assert.equal(await activeId(), 'btn-close-zukan');
+      await page.keyboard.press('Tab');
+      assert.equal(await buttons.first().evaluate(el=>el===document.activeElement), true);
+      await page.locator('#btn-clear-stickers').evaluate(el=>el.focus());
+      assert.equal(await buttons.first().evaluate(el=>el===document.activeElement), true, 'inert background cannot take focus');
+      await page.keyboard.press('Escape');
+      assert.equal(await modal.isVisible(), false);
+      assert.equal(await activeId(), 'btn-open-zukan');
+      await opener.click();
+      await closer.click();
+      assert.equal(await modal.isVisible(), false);
+      assert.equal(await activeId(), 'btn-open-zukan');
+      if (width === 390) {
+        await opener.press('Enter');
+        await page.clock.runFor(300_100);
+        assert.equal(await modal.isVisible(), false);
+        assert.equal(await page.locator('#modal-sleep').isVisible(), true);
+        assert.equal(await activeId(), 'btn-unlock-sleep-parent');
+      }
+      assert.deepEqual(errors, []);
+      console.log(JSON.stringify({stickerBookKeyboard:'PASS', width, timerPriority: width === 390 ? 'PASS' : 'not tested at this width'}));
+    } finally { await context.close(); }
+  }
+}
+
 // 買物メモは通常の文書内に置き、旧ドロワーの移動指定による左切れも検出する。
 async function verifyDiscountMemo(page, width) {
   await page.goto(base+'/discount-calc/', {waitUntil:'networkidle'});
@@ -864,5 +919,6 @@ await analyticsPage.waitForFunction(()=>window.dataLayer
 const contentEvents=await analyticsPage.evaluate(()=>window.dataLayer.map(entry=>Array.from(entry)).filter(entry=>entry[0]==='event'));
 assert.ok(contentEvents.some(entry=>entry[1]==='content_progress'&&entry[2]?.progress_percent===50));
 await analyticsPage.close();
+await verifyStickerBookKeyboardSurface(browser, base+'/lab-tools/kids-smile-land/');
 console.log(JSON.stringify({analyticsPrivacy:'PASS',analyticsToolEvents:'PASS',analyticsSearch:'PASS',analyticsContentProgress:'PASS'}));
 }finally{await browser.close();if(server)await new Promise(r=>server.close(r));}
