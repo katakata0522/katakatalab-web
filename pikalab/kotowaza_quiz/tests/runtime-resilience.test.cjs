@@ -567,6 +567,38 @@ test('全語の穴埋め画面は回答するまで読み全文を露出せず�
     }
 });
 
+test('穴埋めは問題ごとの別解を正解にし、実際に答えた読みを表示する', () => {
+    const runtime = createRuntime();
+    const { game, elements } = runtime.api;
+    for (const [kanji, input, reading] of [
+        ['噂をすれば影', 'かげがさす', 'うわさをすればかげがさす'],
+        ['噂をすれば影', 'カゲ　ガサス', 'うわさをすればかげがさす'],
+        ['背に腹は代えられぬ', 'られない', 'せにはらはかえられない'],
+        ['背に腹は代えられぬ', 'ﾗﾚﾅｲ', 'せにはらはかえられない']
+    ]) {
+        runtime.ask(kanji);
+        runtime.input(input);
+        elements.submitBtn.click();
+        assert.equal(game.correctCount, 1, input);
+        assert.equal(game.wrongQuestions.length, 0, input);
+        assert.equal(elements.questionText.textContent, reading, input);
+    }
+});
+
+test('穴埋めの別解は他の問題や部分一致に広げない', () => {
+    const runtime = createRuntime();
+    for (const [kanji, input] of [
+        ['噂をすれば影', 'かげが'], ['噂をすれば影', 'られない'],
+        ['背に腹は代えられぬ', 'られな'], ['背に腹は代えられぬ', 'かげがさす']
+    ]) {
+        runtime.ask(kanji);
+        runtime.input(input);
+        runtime.api.elements.submitBtn.click();
+        assert.equal(runtime.api.game.wrongCount, 1, input);
+        assert.equal(runtime.api.game.correctCount, 0, input);
+    }
+});
+
 test('繰り返す文字のある語でも監査された一箇所だけを隠す', () => {
     const { api } = createRuntime();
     for (const [kanji, expected] of [['蛙の子は蛙', '【　　】の子は蛙'], ['聞くは一時の恥聞かぬは一生の恥', '聞くは一時の恥聞かぬは一生の【　　】']]) {

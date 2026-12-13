@@ -668,7 +668,7 @@ const KOTOWAZA_BLANKS = {
     "きくはいっときのはじきかぬはいっしょうのはじ": { blank: "はじ", blankKanji: "恥" },
     "ごうにいってはごうにしたがえ": { blank: "したがえ", blankKanji: "従え" },
     "なさけはひとのためならず": { blank: "ならず", blankKanji: "ならず" },
-    "せにはらはかえられぬ": { blank: "られぬ", blankKanji: "られぬ" },
+    "せにはらはかえられぬ": { blank: "られぬ", blankKanji: "られぬ", alternateBlank: "られない" },
     "こけつにいらずんばこじをえず": { blank: "えず", blankKanji: "得ず" },
     "うまのみみにねんぶつ": { blank: "ねんぶつ", blankKanji: "念仏" },
     "みのるほどこうべをたれるいなほかな": { blank: "いなほかな", blankKanji: "稲穂かな" },
@@ -677,7 +677,7 @@ const KOTOWAZA_BLANKS = {
     "かっぱのかわながれ": { blank: "ながれ", blankKanji: "流れ" },
     "あぶはちとらず": { blank: "とらず", blankKanji: "取らず" },
     "やすものがいのぜにうしない": { blank: "うしない", blankKanji: "失い" },
-    "うわさをすればかげ": { blank: "かげ", blankKanji: "影" },
+    "うわさをすればかげ": { blank: "かげ", blankKanji: "影", alternateBlank: "かげがさす" },
     "いしゃのふようじょう": { blank: "ふようじょう", blankKanji: "不養生" },
     "いっすんさきはやみ": { blank: "やみ", blankKanji: "闇" },
     "うそもほうべん": { blank: "ほうべん", blankKanji: "方便" },
@@ -1052,8 +1052,10 @@ function handleFillinSubmit() {
     if (elements.submitBtn) elements.submitBtn.disabled = true;
     if (elements.hintBtn) elements.hintBtn.disabled = true;
 
-    const answer = sanitizeFillinInput(gameState.currentQuestion.blankInfo.answer);
-    const isCorrect = input === answer;
+    const { hiragana, blankInfo } = gameState.currentQuestion;
+    const answer = sanitizeFillinInput(blankInfo.answer);
+    const isAlternate = input === KOTOWAZA_BLANKS[hiragana]?.alternateBlank;
+    const isCorrect = input === answer || isAlternate;
 
     if (isCorrect) {
         SoundManager.play('correct');
@@ -1077,7 +1079,9 @@ function handleFillinSubmit() {
 
     // 完全なことわざを表示
     if (elements.questionText) {
-        elements.questionText.textContent = gameState.currentQuestion.hiragana;
+        elements.questionText.textContent = isAlternate
+            ? hiragana.slice(0, -answer.length) + input
+            : hiragana;
     }
 
     updateScoreDisplay();
