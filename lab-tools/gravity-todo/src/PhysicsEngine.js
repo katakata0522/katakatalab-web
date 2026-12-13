@@ -356,6 +356,7 @@ export class PhysicsEngine {
       });
     }
     this.uiManager.updateNukeButtonVisibility(this.getTaskCount());
+    this.updateHistoryControls();
   }
 
   persistTasks(passive = false) {
