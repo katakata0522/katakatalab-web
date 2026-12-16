@@ -55,17 +55,12 @@ jobs:
           BASE_SHA: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha }}
         run: node .github/scripts/public-pr-gate.cjs select
 
-  scope:
-    name: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && 'scope' || 'Draft scope' }}
-    # 共通検証を一度通してから、変更対象の重いE2Eを起動する。
+  plan:
+    # 選択を一度だけ確定し、宇宙ラボと共通検証を並行させる。
     needs: relevance
-    if: "${{ !cancelled() && (github.event_name != 'push' || needs.relevance.outputs.pikalab == 'true') && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}"
+    if: "${{ !cancelled() && (github.event_name != 'push' || (needs.relevance.result == 'success' && needs.relevance.outputs.pikalab == 'true')) && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}"
     runs-on: ubuntu-24.04
-    # package-lockのPlaywrightと同版。ブラウザ・font・OS依存は公式の固定イメージで準備する。
-    container:
-      image: mcr.microsoft.com/playwright:v1.60.0-noble@sha256:9bd26ad900bb5e0f4dee75839e957a89ae89c2b7ab1e76050e559790e946b948
-      options: --ipc=host
-    timeout-minutes: 15
+    timeout-minutes: 5
     outputs:
       baseline_sha: ${{ steps.baseline.outputs.sha }}
       full: ${{ steps.scope.outputs.full }}
@@ -92,16 +87,10 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
 
-      - name: Prepare required command-line tools
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          test "$(git rev-parse --is-inside-work-tree)" = true
-          if ! ( command -v python3 >/dev/null ); then
-            apt-get update
-            apt-get install -y --no-install-recommends python3
-          fi
-      - name: Prepare CI dependencies without publishing media
-        run: python3 scripts/public-qa/prepare.py
+      - name: Set up Node for scope selection
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
 
       - name: Test conservative E2E selection
         run: node --test .github/scripts/pikalab-ci-scope.test.cjs .github/scripts/resolve-ci-baseline.test.cjs .github/scripts/public-pr-gate.test.cjs
@@ -116,6 +105,55 @@ jobs:
           CI_BASE_SHA: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha }}
           CI_PRESERVE_VISUAL: ${{ env.PIKALAB_COMPARE_BASELINE }}
         run: node .github/scripts/pikalab-ci-scope.cjs
+
+
+  scope:
+    name: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && 'scope' || 'Draft scope' }}
+    # 宇宙ラボ以外のE2Eは、引き続き共通検証が通ってから起動する。
+    needs: plan
+    if: "${{ !cancelled() && needs.plan.result == 'success' }}"
+    runs-on: ubuntu-24.04
+    # package-lockのPlaywrightと同版。ブラウザ・font・OS依存は公式の固定イメージで準備する。
+    container:
+      image: mcr.microsoft.com/playwright:v1.60.0-noble@sha256:9bd26ad900bb5e0f4dee75839e957a89ae89c2b7ab1e76050e559790e946b948
+      options: --ipc=host
+    timeout-minutes: 15
+    outputs:
+      baseline_sha: ${{ needs.plan.outputs.baseline_sha }}
+      full: ${{ needs.plan.outputs.full }}
+      visual_directories: ${{ needs.plan.outputs.visual_directories }}
+      deepsea: ${{ needs.plan.outputs.deepsea }}
+      color: ${{ needs.plan.outputs.color }}
+      kanji: ${{ needs.plan.outputs.kanji }}
+      book: ${{ needs.plan.outputs.book }}
+      eduplay: ${{ needs.plan.outputs.eduplay }}
+      rhythm: ${{ needs.plan.outputs.rhythm }}
+      manabi: ${{ needs.plan.outputs.manabi }}
+      speed_reader: ${{ needs.plan.outputs.speed_reader }}
+      typing_dojo: ${{ needs.plan.outputs.typing_dojo }}
+      kotowaza: ${{ needs.plan.outputs.kotowaza }}
+      fraction: ${{ needs.plan.outputs.fraction }}
+      focus: ${{ needs.plan.outputs.focus }}
+      space: ${{ needs.plan.outputs.space }}
+      paper: ${{ needs.plan.outputs.paper }}
+      quest: ${{ needs.plan.outputs.quest }}
+    steps:
+      - name: Checkout code for PR-wide changes
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Prepare required command-line tools
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          test "$(git rev-parse --is-inside-work-tree)" = true
+          if ! ( command -v python3 >/dev/null ); then
+            apt-get update
+            apt-get install -y --no-install-recommends python3
+          fi
+      - name: Prepare CI dependencies without publishing media
+        run: python3 scripts/public-qa/prepare.py
 
       - name: Setup Node.js
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -194,7 +232,7 @@ jobs:
         id: unit_tests
         env:
           # Nodeテスト全体は維持し、無関係なEduplay実ブラウザ1件のみ絞る。
-          PIKALAB_CI_EDUPLAY: ${{ steps.scope.outputs.eduplay }}
+          PIKALAB_CI_EDUPLAY: ${{ needs.plan.outputs.eduplay }}
         run: |
           set -euo pipefail
           cd pikalab
@@ -429,9 +467,9 @@ jobs:
 
   space-browser:
     name: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && 'space-browser' || 'Draft space-browser' }}
-    needs: scope
+    needs: plan
     # 共有変更では必ず実行し、ラボ内だけの変更は該当E2Eを実行する。
-    if: "${{ !cancelled() && needs.scope.result == 'success' && (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.scope.outputs.space == 'true' }}"
+    if: "${{ !cancelled() && needs.plan.result == 'success' && (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.plan.outputs.space == 'true' }}"
     runs-on: ubuntu-24.04
     # package-lockのPlaywrightと同版。ブラウザ・font・OS依存は公式の固定イメージで準備する。
     container:
@@ -459,7 +497,7 @@ jobs:
       - name: Checkout Space Lab baseline
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: ${{ needs.scope.outputs.baseline_sha }}
+          ref: ${{ needs.plan.outputs.baseline_sha }}
           path: .space-baseline
           fetch-depth: 1
           persist-credentials: false
@@ -765,7 +803,7 @@ jobs:
 
   completion:
     if: ${{ always() && (github.event_name != 'push' || (needs.relevance.result == 'success' && needs.relevance.outputs.pikalab == 'true')) && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
-    needs: [relevance, scope, validate, space-browser, focus-browser, paper-browser, quest-browser, book-browser]
+    needs: [relevance, plan, scope, validate, space-browser, focus-browser, paper-browser, quest-browser, book-browser]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

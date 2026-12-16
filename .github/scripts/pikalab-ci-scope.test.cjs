@@ -324,7 +324,7 @@ test('package比較は作業ファイルでなくPR基点とHEADを使い、破�
 });
 
 
-test('共通検証の失敗は全ラボE2Eの起動を止め、必須validateに失敗を伝える', () => {
+test('共通検証の失敗は先行する宇宙ラボ以外のE2E起動を止め、必須validateに失敗を伝える', () => {
     const workflow = readWorkflow();
     const jobs = workflowJobs(workflow);
     const core = jobs.scope;
@@ -342,7 +342,7 @@ test('共通検証の失敗は全ラボE2Eの起動を止め、必須validateに
         assert.ifError(actual.error);
         assert.equal(actual.status === 0, result === 'success');
     }
-    for (const name of ['space-browser', 'focus-browser', 'paper-browser', 'quest-browser', 'book-browser']) {
+    for (const name of ['focus-browser', 'paper-browser', 'quest-browser', 'book-browser']) {
         assert.match(jobs[name], /needs: scope/);
         const condition = jobs[name].match(/    if: "\$\{\{ (.*?) \}\}"/)[1];
         const lab = name.split('-')[0];
@@ -351,6 +351,32 @@ test('共通検証の失敗は全ラボE2Eの起動を止め、必須validateに
                 needs: { scope: { result, outputs: { [lab]: 'true' } } } };
             assert.equal(evaluate(condition, context), result === 'success');
         }
+    }
+});
+
+test('宇宙ラボだけが選択成功直後に先行し、失敗・Draft・対象外のときは起動しない', () => {
+    const jobs = workflowJobs(readWorkflow());
+    const condition = job => jobs[job].match(/    if: "\$\{\{ (.*?) \}\}"/)[1];
+    assert.match(jobs.scope, /needs: plan/);
+    assert.match(jobs['space-browser'], /needs: plan/);
+    assert.doesNotMatch(jobs['space-browser'], /needs\.scope/);
+    assert.doesNotMatch(jobs.plan, /prepare\.py|container:|npm (?:ci|install|run)/);
+    for (const result of ['success', 'failure', 'skipped', 'cancelled', undefined]) {
+        for (const space of ['true', 'false', undefined]) {
+            const context = { github: { event_name: 'push' }, cancelled: () => result === 'cancelled',
+                needs: { plan: { result, outputs: { space } }, scope: { result: 'failure' } } };
+            assert.equal(evaluate(condition('scope'), context), result === 'success');
+            assert.equal(evaluate(condition('space-browser'), context), result === 'success' && space === 'true');
+        }
+    }
+    for (const [event_name, draft, relevant, cancelled, expected] of [
+        ['push', false, true, false, true], ['push', false, false, false, false],
+        ['pull_request', true, false, false, false], ['pull_request', false, false, false, true],
+        ['workflow_dispatch', false, false, false, true], ['workflow_dispatch', false, false, true, false],
+    ]) {
+        const context = { github: { event_name, event: { pull_request: { draft } } }, cancelled: () => cancelled,
+            needs: { relevance: { result: relevant ? 'success' : 'skipped', outputs: { pikalab: String(relevant) } } } };
+        assert.equal(evaluate(condition('plan'), context), expected);
     }
 });
 
@@ -459,7 +485,7 @@ test('全件診断は明示的な手動指定または全画面比較のとき�
 test('全画面比較の指定はラボ選択と画像比較で共有し、全件診断だけでは比較を追加しない', () => {
     const workflow = readWorkflow();
     const expression = workflow.match(/^  PIKALAB_COMPARE_BASELINE: \$\{\{ (.*?) \}\}$/m)[1];
-    assert.match(workflowJobs(workflow).scope, /CI_PRESERVE_VISUAL: \$\{\{ env\.PIKALAB_COMPARE_BASELINE \}\}/);
+    assert.match(workflowJobs(workflow).plan, /CI_PRESERVE_VISUAL: \$\{\{ env\.PIKALAB_COMPARE_BASELINE \}\}/);
     assert.equal((workflow.match(/PIKALAB_COMPARE_BASELINE:/g) || []).length, 1);
     for (const event_name of ['pull_request', 'workflow_dispatch']) {
         for (const visual_preservation of [false, true]) {
@@ -506,7 +532,7 @@ test('Eduplay browserのCI絞込はnpm test内の並列性と全体検証を維�
     assert.match(browser, /process\.env\.PIKALAB_BROWSER_TESTS === '1'/);
     assert.match(browser, /process\.env\.PIKALAB_CI_EDUPLAY !== 'false'/);
     assert.match(workflow, /eduplay: \$\{\{ steps\.scope\.outputs\.eduplay \}\}/);
-    assert.match(workflow, /PIKALAB_CI_EDUPLAY: \$\{\{ steps\.scope\.outputs\.eduplay \}\}/);
+    assert.match(workflow, /PIKALAB_CI_EDUPLAY: \$\{\{ needs\.plan\.outputs\.eduplay \}\}/);
     assert.match(workflow, /npm test/);
     assert.match(workflow, /npm run test:pwa-e2e/);
     assert.match(workflow, /npm run guard:visual/);
@@ -528,13 +554,16 @@ test('baselineの教育監査モジュールはビルド前に必ず取得する
 test('全比較ジョブは単一の不変baselineを共有し、単独PikaLab検証へRoot素材を持ち込まない', () => {
     const workflow = readWorkflow();
     const jobs = workflowJobs(workflow);
-    assert.match(jobs.scope, /baseline_sha: \$\{\{ steps\.baseline\.outputs\.sha \}\}/);
-    assert.equal((jobs.scope.match(/run: node \.github\/scripts\/resolve-ci-baseline\.cjs/g) || []).length, 1);
+    assert.match(jobs.plan, /baseline_sha: \$\{\{ steps\.baseline\.outputs\.sha \}\}/);
+    assert.match(jobs.scope, /baseline_sha: \$\{\{ needs\.plan\.outputs\.baseline_sha \}\}/);
+    assert.equal((jobs.plan.match(/run: node \.github\/scripts\/resolve-ci-baseline\.cjs/g) || []).length, 1);
     assert.match(jobs.scope, /run: python3 scripts\/public-qa\/prepare\.py\n/,
         'Rootとの教育プライバシー統合検証は全素材を準備する');
     const refs = [...workflow.matchAll(/ref: (.*)/g)].map(match => match[1]);
     assert.equal(refs.length, 6);
-    for (const ref of refs) assert.equal(ref, '${{ needs.scope.outputs.baseline_sha }}');
+    assert.equal(refs.filter(ref => ref === '${{ needs.scope.outputs.baseline_sha }}').length, 5);
+    assert.equal(refs.filter(ref => ref === '${{ needs.plan.outputs.baseline_sha }}').length, 1);
+    assert.ok(jobs['space-browser'].includes('ref: ${{ needs.plan.outputs.baseline_sha }}'));
     for (const [name, body] of Object.entries(jobs).filter(([name, body]) => name !== 'scope' && body.includes('    container:'))) {
         const commands = [...body.matchAll(/run: (python3 scripts\/public-qa\/prepare\.py[^\n]*)/g)].map(match => match[1]);
         assert.equal(commands.length, 2, name);
@@ -600,7 +629,8 @@ test('Kanji専用検証は同じ宣言から選択・package実行へ反映さ�
 test('Kanjiはscope内の共通検証成功と自身の選択を必要とし、別jobのstepを参照しない', () => {
     const workflow = readWorkflow();
     const jobs = workflowJobs(workflow);
-    assert.match(jobs.scope, /kanji: \$\{\{ steps\.scope\.outputs\.kanji \}\}/);
+    assert.match(jobs.plan, /kanji: \$\{\{ steps\.scope\.outputs\.kanji \}\}/);
+    assert.match(jobs.scope, /kanji: \$\{\{ needs\.plan\.outputs\.kanji \}\}/);
     assert.match(jobs.scope, /name: Run all PikaLab tests\n\s+id: unit_tests/);
     const step = jobs.validate.split('      - name: Verify Kanji Lab browser interactions\n')[1].split('      - name:')[0];
     assert.doesNotMatch(jobs.validate, /steps\.unit_tests\./);

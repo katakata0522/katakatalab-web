@@ -102,9 +102,9 @@ test('Draftは軽い安全検査だけで、通常ゲートの成功と区別す
 
 test('PikaLabは対象外の正当なskipだけを許可し、選択したラボのskipを拒否する', () => {
     for (const target of ['space', 'focus', 'paper', 'quest', 'book']) {
-        const needs = { scope: { result: 'success', outputs: {} }, validate: { result: 'success' } };
+        const needs = { plan: { result: 'success', outputs: {} }, scope: { result: 'success', outputs: {} }, validate: { result: 'success' } };
         for (const lab of ['space', 'focus', 'paper', 'quest', 'book']) {
-            needs.scope.outputs[lab] = String(lab === target);
+            needs[lab === 'space' ? 'plan' : 'scope'].outputs[lab] = String(lab === target);
             needs[`${lab}-browser`] = { result: lab === target ? 'success' : 'skipped' };
         }
         assert.doesNotThrow(() => verifyPikaResults(needs));
@@ -113,7 +113,14 @@ test('PikaLabは対象外の正当なskipだけを許可し、選択したラボ
             bad[`${target}-browser`].result = result;
             assert.throws(() => verifyPikaResults(bad));
         }
-        delete needs.scope.outputs[target];
+        for (const job of ['plan','scope','validate']) {
+            for (const result of ['failure','cancelled','skipped',undefined]) {
+                const failed = structuredClone(needs);
+                failed[job].result = result;
+                assert.throws(() => verifyPikaResults(failed), job + ': ' + result);
+            }
+        }
+        delete needs[target === 'space' ? 'plan' : 'scope'].outputs[target];
         assert.throws(() => verifyPikaResults(needs));
     }
 });
@@ -154,17 +161,19 @@ test('mainの独立した検証とPikaLab全ラボの集約を維持する', () 
         assert.match(workflow(name), /push:\n\s+branches: \[main\]/);
     }
     const pika = workflow('pikalab-quality');
-    const relevance = pika.split('\n  relevance:\n')[1].split('\n  scope:\n')[0];
+    const relevance = pika.split('\n  relevance:\n')[1].split('\n  plan:\n')[0];
+    const plan = pika.split('\n  plan:\n')[1].split('\n  scope:\n')[0];
     assert.match(relevance, /fetch-depth: 0/);
     assert.match(relevance, /github\.event\.before/);
     assert.match(relevance, /run: node \.github\/scripts\/public-pr-gate\.cjs select/);
     const scope = pika.split('\n  scope:\n')[1].split('\n  validate:\n')[0];
-    assert.match(scope, /needs: relevance/);
-    assert.match(scope, /needs\.relevance\.outputs\.pikalab == 'true'/);
+    assert.match(plan, /needs: relevance/);
+    assert.match(plan, /needs\.relevance\.outputs\.pikalab == 'true'/);
+    assert.match(scope, /needs: plan/);
     const validate = pika.split('\n  validate:\n')[1].split('\n  space-browser:\n')[0];
     assert.match(validate, /needs\.scope\.result == 'success'/);
     const completion = pika.split('\n  completion:\n')[1];
-    assert.match(completion, /needs: \[relevance, scope, validate, space-browser, focus-browser, paper-browser, quest-browser, book-browser\]/);
+    assert.match(completion, /needs: \[relevance, plan, scope, validate, space-browser, focus-browser, paper-browser, quest-browser, book-browser\]/);
     assert.match(completion, /always\(\).*github\.event_name != 'push'.*needs\.relevance\.result == 'success'.*needs\.relevance\.outputs\.pikalab == 'true'/);
     assert.match(relevance, /if: github\.event_name == 'push'/);
     assert.match(completion, /run: node \.github\/scripts\/public-pr-gate\.cjs pikalab/);
