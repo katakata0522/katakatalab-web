@@ -1,4 +1,5 @@
 name: Public PikaLab Quality Check
+# Non-deploying CI comparison control; no change to check order.
 
 on:
   push:

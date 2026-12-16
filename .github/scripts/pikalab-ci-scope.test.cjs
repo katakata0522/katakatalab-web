@@ -691,3 +691,5 @@ test('KanjiとBookの同時追加は両方を一度ずつ登録し対象ラボ�
         assert.equal((workflow.match(new RegExp(`npm run test:${lab}-e2e\\n`, 'g')) || []).length, 1);
     }
 });
+
+// Non-deploying CI comparison control (no behavior change).

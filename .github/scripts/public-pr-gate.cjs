@@ -163,3 +163,5 @@ module.exports = { selectWorkflows, rootBrowserScope, parentRootSucceeded, onlyH
 if (require.main === module) {
     run(process.argv[2]).catch(error => { console.error(error.message); process.exitCode = 1; });
 }
+
+// Non-deploying CI comparison control (no behavior change).
