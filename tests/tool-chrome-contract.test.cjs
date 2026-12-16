@@ -19,7 +19,7 @@ test('トップのカードは projects.json の生成結果と一致する', ()
 
   const recommended = projects.filter(project => project.recommendationOrder)
     .sort((a, b) => a.recommendationOrder - b.recommendationOrder);
-  assert.deepEqual(recommended.map(project => project.id), ['motion-atlas', 'pikalab', 'playpoint', 'higedanfan', 'qrcode']);
+  assert.deepEqual(recommended.map(project => project.id), ['qrcode', 'password-generator', 'font-lab', 'doujin-calc', 'motion-atlas']);
   assert.equal(cardBlock(html, 'recommended'), recommended.map(renderCard).join('\n                    '));
   for (const group of ['primary', 'secondary']) {
     const generated = projects
@@ -29,7 +29,7 @@ test('トップのカードは projects.json の生成結果と一致する', ()
     assert.equal(cardBlock(html, group), generated);
   }
   const other = projects.filter(project => project.group === 'other');
-  assert.deepEqual(other.map(project => project.id).sort(), ['aspect-ratio', 'ogp-simulator', 'px-rem', 'seireki']);
+  assert.deepEqual(other.map(project => project.id).sort(), ['aspect-ratio', 'gravity-todo', 'ogp-simulator', 'px-rem', 'seireki', 'word-changer']);
   assert.equal(cardBlock(read('other-projects.html').replace(/\r\n/g, '\n'), 'other'), other.map(renderOtherProject).join('\n                    '));
   assert.match(html, /href="other-projects\.html">ほかの作品を見る/);
   assert.doesNotMatch(html, /data-id="kids-smile-land"/);
@@ -53,9 +53,27 @@ test('構造化データは同じ主体を二重定義せず、公式プロフ�
   assert.equal(organization.logo.url, 'https://katakatalab.com/icon.svg');
   assert.match(html, /href="https:\/\/note\.com\/cozy_snipe6552"/);
   const tools = graph.find((node) => node['@type'] === 'ItemList').itemListElement;
-  const primaryTools = JSON.parse(read('projects.json')).filter(project =>
-    project.group === 'primary' && project.shelf === 'tool');
-  assert.deepEqual(tools, primaryTools.map((project, index) => ({
+  const sitemapXml = read('sitemap.xml');
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const repositoryRoot = path.resolve(__dirname, '..');
+  const projects = JSON.parse(read('projects.json'));
+  const indexableTools = [
+    ...projects.filter((project) => project.recommendationOrder).sort((a, b) => a.recommendationOrder - b.recommendationOrder),
+    ...projects.filter((project) => project.group === 'primary' && !project.recommendationOrder),
+    ...projects.filter((project) => project.group === 'other'),
+  ].filter((project) => {
+    if (project.shelf !== 'tool') return false;
+    const url = new URL(project.url, 'https://katakatalab.com/');
+    if (url.origin !== 'https://katakatalab.com') return false;
+    const relHtml = url.pathname.endsWith('/') ? `${url.pathname.slice(1)}index.html` : url.pathname.slice(1);
+    const fullPath = path.join(repositoryRoot, relHtml);
+    if (!fs.existsSync(fullPath)) return false;
+    const toolHtml = fs.readFileSync(fullPath, 'utf8');
+    if (/<meta[^>]+name=["']robots["'][^>]+content=["'][^"']*noindex/i.test(toolHtml)) return false;
+    return sitemapXml.includes(`<loc>${url.href}</loc>`);
+  });
+  assert.deepEqual(tools, indexableTools.map((project, index) => ({
     '@type': 'ListItem',
     position: index + 1,
     name: project.title,

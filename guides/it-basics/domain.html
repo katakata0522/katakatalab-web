@@ -26,7 +26,7 @@
   "description": "ドメイン・サブドメイン・サブディレクトリの違いを解説。ブログやツール群をどう分けると運用・Cookie・検索面で整理しやすいかを具体例で紹介します。",
   "inLanguage": "ja",
   "datePublished": "2026-11-28",
-  "dateModified": "2026-11-28",
+  "dateModified": "2026-12-17",
   "author": {
     "@type": "Person",
     "name": "かたかた",
@@ -121,7 +121,8 @@
         <div class="article-meta">
           <span>執筆：<a href="../../who-is-katakata.html">かたかた</a></span>
           <span>公開：<time datetime="2026-11-28">2026年11月28日</time></span>
-          <span>読了目安：約4分</span>
+          <span>更新：<time datetime="2026-12-17">2026年12月17日</time></span>
+          <span>読了目安：約5分</span>
         </div>
         <div class="summary-strip" aria-label="ひとことで言うと">
           <strong>ひとことで言うと</strong>
@@ -134,7 +135,9 @@
           <ol>
             <li><a href="#section-1">しくみの全体像</a></li>
             <li><a href="#section-2">サブドメインとサブディレクトリはどう使い分ける？</a></li>
+            <li><a href="#section-table">サブドメインとサブディレクトリの比較表</a></li>
             <li><a href="#section-3">ブラウザ上の「オリジン」の違いにも注意</a></li>
+            <li><a href="#section-canonical">wwwあり・なし統一とリダイレクトの考え方</a></li>
             <li><a href="#section-talk">この言葉が会話に出てくるとき</a></li>
             <li><a href="#section-misread">勘違いしやすい点</a></li>
             <li><a href="#section-4">まとめ</a></li>
@@ -165,13 +168,55 @@
           </section>
           <section class="article-section" aria-labelledby="section-2">
             <h2 id="section-2">サブドメインとサブディレクトリはどう使い分ける？</h2>
-            <p>「どちらが絶対正解」ということはなく、運用体制とテーマの近さで選ぶのが現実的です。</p>
+            <p>「どちらが正解」と一律に決まるものではなく、運用体制とテーマの近さで選ぶのが現実的です。</p>
             <ul><li><strong>サブディレクトリ向き：</strong>同じサイトの一部として統一感を持たせたいツール群、ガイド記事、ヘルプページなど。デザインやヘッダー・フッター、ローカル設定を共有しやすいのが利点です。</li><li><strong>サブドメイン向き：</strong>まったく別のテーマや別システム（たとえばショップ基盤・別ホスティング・実験環境）を独立させたいとき。DNSレコード単位で別のサーバーへ向けられるため、システム構成をきれいに分離できます。</li></ul>
+          </section>
+          <section class="article-section" aria-labelledby="section-table">
+            <h2 id="section-table">サブドメインとサブディレクトリの比較表</h2>
+            <p>同じドメイン配下に新しいコンテンツを足すとき、運用面とブラウザ上の挙動でどのような違いが出るかを並べてみます。</p>
+            <div class="it-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">観点</th>
+                    <th scope="col">サブドメイン（<code>sub.example.com</code>）</th>
+                    <th scope="col">サブディレクトリ（<code>example.com/sub/</code>）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">サーバーの分離</th>
+                    <td>DNSだけで別サーバーや別ホスティングへ向けやすい</td>
+                    <td>基本は同一サーバー（またはリバースプロキシ設定が必要）</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">ブラウザのオリジン</th>
+                    <td>親ドメインと<strong>別オリジン</strong>になる</td>
+                    <td>親サイトと<strong>同じオリジン</strong>になる</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">localStorage / Cookie</th>
+                    <td>localStorageは共有不可（Cookieは設定で範囲指定）</td>
+                    <td>同じ保存領域をそのまま共有できる</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">向いている用途</th>
+                    <td>別サービス、検証環境（<code>stg.</code>）、外部SaaS連携</td>
+                    <td>同じサイト内のツール集、記事・ガイド、ヘルプ</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </section>
           <section class="article-section" aria-labelledby="section-3">
             <h2 id="section-3">ブラウザ上の「オリジン」の違いにも注意</h2>
             <p>開発をしていて意外と効いてくるのが、ブラウザの<strong>オリジン（Origin）</strong>という境界です。オリジンは「スキーム（https）＋ホスト名＋ポート番号」の組で決まります。</p>
             <p>そのため、同じ親ドメインでも <code>katakatalab.com</code> と <code>sub.katakatalab.com</code> は別オリジン扱いになります。localStorage（ダークモード設定など）は自動で共有されず、API通信にもCORSの設定が必要になります。「同じアプリ群で設定を引き継ぎたい」ならサブディレクトリの方がシンプルです。</p>
+          </section>
+          <section class="article-section" aria-labelledby="section-canonical">
+            <h2 id="section-canonical">wwwあり・なし統一とリダイレクトの考え方</h2>
+            <p>サイトを公開した直後に見落としやすいのが、<code>https://katakatalab.com/</code> と <code>https://www.katakatalab.com/</code> のように「www のあり・なし」や「<code>http://</code> と <code>https://</code>」のどちらでもページが開けてしまう状態です。</p>
+            <p>複数のURLで同じ中身が見られると、ブラウザの保存データ（localStorage や Service Worker の登録状態）が別々に分かれたり、外部から貼られるリンク先がばらけたりします。そのため実務では、どちらか一方（たとえば <code>https://katakatalab.com/</code>）を正規URLに決め、もう片方へアクセスが来たら <strong>301リダイレクト</strong> で1回で転送し、あわせて HTML 内の <code>&lt;link rel="canonical"&gt;</code> も同じ正規URLにそろえて運用します。</p>
           </section>
           <section class="article-section" aria-labelledby="section-talk">
             <h2 id="section-talk">この言葉が会話に出てくるとき</h2>

@@ -215,6 +215,7 @@ test('薄い補助ページ・一覧専用ページ・個別アプリ法務ペ�
   const thin = [
     ['lab-tools/gravity-todo/index.html', 'https://katakatalab.com/lab-tools/gravity-todo/'],
     ['lab-tools/kids-smile-land/index.html', 'https://katakatalab.com/lab-tools/kids-smile-land/'],
+    ['tool-wc-v1/index.html', 'https://katakatalab.com/tool-wc-v1/'],
     ['qrcode/guide-wifi.html', 'https://katakatalab.com/qrcode/guide-wifi.html'],
     ['emphasis-lines/index.html', 'https://katakatalab.com/emphasis-lines/'],
     ['guides/sns-image-size-guide.html', 'https://katakatalab.com/guides/sns-image-size-guide.html'],
@@ -323,14 +324,19 @@ test('追加コンテンツは具体性と更新責任を示す', () => {
   assert.doesNotMatch(sitemapHtml, /全ページ一覧/);
 });
 
-test('PikaLabはおすすめで見つけられ、絞り込みでは学習ラボに属する', () => {
+test('おすすめは実用ツールを中心に置き、PikaLabは下の棚で見つけられ学習ラボに属する', () => {
   const html = readFile('index.html');
 
-  const pikalabIndex = html.indexOf('data-id="pikalab"');
   const recommendedIndex = html.indexOf('id="recommended-projects"');
-  const practicalIndex = html.indexOf('id="primary-projects-title"');
+  const primaryTitleIndex = html.indexOf('id="primary-projects-title"');
+  const secondaryGridIndex = html.indexOf('id="secondary-projects-grid"');
+  const pikalabIndex = html.indexOf('data-id="pikalab"');
+  const recommendedSection = html.slice(recommendedIndex, primaryTitleIndex);
 
-  assert.ok(recommendedIndex >= 0 && recommendedIndex < pikalabIndex && pikalabIndex < practicalIndex);
+  assert.match(recommendedSection, /data-id="qrcode"/);
+  assert.match(recommendedSection, /data-id="password-generator"/);
+  assert.match(recommendedSection, /data-id="font-lab"/);
+  assert.ok(recommendedIndex >= 0 && primaryTitleIndex > recommendedIndex && secondaryGridIndex > primaryTitleIndex && pikalabIndex > secondaryGridIndex);
   assert.match(html, /data-id="pikalab"\s+data-group="secondary"\s+data-category="education"\s+data-shelf="learning"/);
   assert.match(html, /実用ツールとは目的が違うものです/);
   assert.doesNotMatch(html, /ひみつきち|ゲーム遊び場|きらりん/);

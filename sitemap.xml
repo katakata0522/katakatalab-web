@@ -7,7 +7,7 @@
 <!-- 2026-08-04: 薄いページは noindex + 本sitemapから除外（AdSense審査向け品質集中） -->
 <url>
   <loc>https://katakatalab.com/</loc>
-  <lastmod>2026-12-06T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
   <priority>1.00</priority>
 </url>
 <url>
@@ -167,12 +167,12 @@
 </url>
 <url>
   <loc>https://katakatalab.com/guides/it-basics/domain.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
   <priority>0.84</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/it-basics/cache.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
   <priority>0.84</priority>
 </url>
 <url>
@@ -192,22 +192,22 @@
 </url>
 <url>
   <loc>https://katakatalab.com/guides/it-basics/build.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
   <priority>0.84</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/it-basics/cdn.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
   <priority>0.84</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/it-basics/ogp.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
   <priority>0.84</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/it-basics/env-vars.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
   <priority>0.84</priority>
 </url>
 <url>
@@ -217,7 +217,7 @@
 </url>
 <url>
   <loc>https://katakatalab.com/guides/it-basics/library-framework.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
   <priority>0.84</priority>
 </url>
 <url>
@@ -323,9 +323,5 @@
   <loc>https://katakatalab.com/privacy.html</loc>
   <lastmod>2026-09-22T00:00:00+00:00</lastmod>
   <priority>0.70</priority>
-</url>
-<url>
-  <loc>https://katakatalab.com/tool-wc-v1/</loc>
-  <priority>0.75</priority>
 </url>
 </urlset>

@@ -26,7 +26,7 @@
   "description": "開発・本番の設定やAPIキーをコードに直書きせず管理する「環境変数」と.envファイルの仕組みを解説。.gitignore漏れの事故防止とフロントエンド公開の注意点も整理します。",
   "inLanguage": "ja",
   "datePublished": "2026-11-28",
-  "dateModified": "2026-11-28",
+  "dateModified": "2026-12-17",
   "author": {
     "@type": "Person",
     "name": "かたかた",
@@ -121,7 +121,8 @@
         <div class="article-meta">
           <span>執筆：<a href="../../who-is-katakata.html">かたかた</a></span>
           <span>公開：<time datetime="2026-11-28">2026年11月28日</time></span>
-          <span>読了目安：約4分</span>
+          <span>更新：<time datetime="2026-12-17">2026年12月17日</time></span>
+          <span>読了目安：約5分</span>
         </div>
         <div class="summary-strip" aria-label="ひとことで言うと">
           <strong>ひとことで言うと</strong>
@@ -134,7 +135,9 @@
           <ol>
             <li><a href="#section-1">しくみの全体像</a></li>
             <li><a href="#section-2">安全な運用の基本3ルール</a></li>
+            <li><a href="#section-table">どこに置いてよいか・ダメか 仕分け表</a></li>
             <li><a href="#section-3">万が一秘密キーをpushしてしまったら？</a></li>
+            <li><a href="#section-recovery">誤ってpushしたときの復旧手順</a></li>
             <li><a href="#section-talk">この言葉が会話に出てくるとき</a></li>
             <li><a href="#section-misread">勘違いしやすい点</a></li>
             <li><a href="#section-4">まとめ</a></li>
@@ -164,11 +167,63 @@
           </section>
           <section class="article-section" aria-labelledby="section-2">
             <h2 id="section-2">安全な運用の基本3ルール</h2>
-            <ul><li><strong><code>.env</code> は必ず <code>.gitignore</code> に入れる：</strong>本物の秘密キーが入ったファイルをGitにコミットしないための絶対ルールです。</li><li><strong><code>.env.example</code> で「必要な項目名だけ」を共有する：</strong>値を空にした見本ファイル（例：<code>API_KEY=</code>）だけリポジトリに置くと、他の環境でも迷わずセットアップできます。</li><li><strong>クライアント側（ブラウザ）に届く変数に秘密を入れない：</strong>Viteの <code>VITE_</code> やNext.jsの <code>NEXT_PUBLIC_</code> が付いた変数はブラウザ用のJavaScriptへ埋め込まれます。秘密キーは必ずサーバー側だけで扱います。</li></ul>
+            <ul><li><strong><code>.env</code> は必ず <code>.gitignore</code> に入れる：</strong>本物の秘密キーが入ったファイルをGitにコミットしないための基本ルールです。</li><li><strong><code>.env.example</code> で「必要な項目名だけ」を共有する：</strong>値を空にした見本ファイル（例：<code>API_KEY=</code>）だけリポジトリに置くと、他の環境でも迷わずセットアップできます。</li><li><strong>クライアント側（ブラウザ）に届く変数に秘密を入れない：</strong>Viteの <code>VITE_</code> やNext.jsの <code>NEXT_PUBLIC_</code> が付いた変数はブラウザ用のJavaScriptへ埋め込まれます。秘密キーは必ずサーバー側だけで扱います。</li></ul>
+          </section>
+          <section class="article-section" aria-labelledby="section-table">
+            <h2 id="section-table">どこに置いてよいか・ダメか 仕分け表</h2>
+            <p>「環境変数に入れたから安全」と思い込むと、ブラウザへ配信される設定に秘密キーを混ぜてしまうことがあります。どこに何を置くべきかを整理します。</p>
+            <div class="it-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">置く場所</th>
+                    <th scope="col">Git管理</th>
+                    <th scope="col">ブラウザから見えるか</th>
+                    <th scope="col">入れてよい値・ダメな値</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">ローカルの <code>.env</code></th>
+                    <td>除外（<code>.gitignore</code>）</td>
+                    <td>サーバー処理のみなら見えない</td>
+                    <td>開発用の秘密キーや接続先URLを入れてよい</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>.env.example</code></th>
+                    <td>含める</td>
+                    <td>公開リポジトリなら誰でも見える</td>
+                    <td>項目名とダミー例だけ。本物のキーは書かない</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>VITE_</code> / <code>NEXT_PUBLIC_</code> 変数</th>
+                    <td>管理画面等で設定</td>
+                    <td><strong>見える（JSに埋め込まれる）</strong></td>
+                    <td>公開用APIエンドポイントや表示設定のみ。秘密キーは不可</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">サーバー / CI の Secrets</th>
+                    <td>Git外で暗号化管理</td>
+                    <td>実行ログに出さない限り見えない</td>
+                    <td>デプロイ鍵、データベース接続情報、外部APIの秘密キー</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </section>
           <section class="article-section" aria-labelledby="section-3">
             <h2 id="section-3">万が一秘密キーをpushしてしまったら？</h2>
             <p>「次のコミットで消せば大丈夫」は<strong>危険な誤解</strong>です。Gitは過去の変更履歴を丸ごと保持しているため、一度公開リポジトリへpushした秘密キーは履歴から誰でも見られます。漏えいした可能性があるキーは、まず提供元の管理画面で即座に無効化（ローテーション・再発行）するのが最優先です。</p>
+          </section>
+          <section class="article-section" aria-labelledby="section-recovery">
+            <h2 id="section-recovery">誤ってpushしたときの復旧手順</h2>
+            <p>実際に秘密情報を含むファイルをコミット・pushしてしまった場合は、慌てて履歴書き換えだけを先に行うのではなく、次の順番で対処することが大切です。</p>
+            <ol>
+              <li><strong>まずキーを無効化・再発行する（最優先）：</strong>公開リポジトリに載った時点で取得された可能性を前提に、APIキーやトークンを管理画面から削除・再生成します。</li>
+              <li><strong>利用ログ・請求状況を確認する：</strong>不正利用や見覚えのないアクセスがないか、提供元ダッシュボードの監査ログや使用量を確認します。</li>
+              <li><strong><code>.gitignore</code> を整えて新しいキーを設定する：</strong>二度とコミットされないよう除外設定を入れ、ローカルの <code>.env</code> と本番の Secrets を新しいキーへ差し替えます。</li>
+              <li><strong>必要に応じて履歴からファイルを除去する：</strong>キーの無効化が終わったあとに <code>git filter-repo</code> などで履歴整理を行い、過去の履歴にもファイルが残らない状態にします。</li>
+            </ol>
           </section>
           <section class="article-section" aria-labelledby="section-talk">
             <h2 id="section-talk">この言葉が会話に出てくるとき</h2>

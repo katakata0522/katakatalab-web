@@ -1115,3 +1115,55 @@ body.dark-mode .toc a {
 body.dark-mode .toc a:hover {
   color: #f87171;
 }
+
+.it-table-wrap {
+  margin: 1.1rem 0 1.35rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+}
+
+.article-content table {
+  width: 100%;
+  min-width: 460px;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  text-align: left;
+}
+
+.article-content th,
+.article-content td {
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.article-content thead th {
+  background: var(--paper-deep);
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.article-content tbody tr:last-child th,
+.article-content tbody tr:last-child td {
+  border-bottom: none;
+}
+
+body.dark-mode .it-table-wrap {
+  background: #0f172a;
+  border-color: rgba(203, 213, 225, 0.22);
+}
+
+body.dark-mode .article-content thead th {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
+body.dark-mode .article-content th,
+body.dark-mode .article-content td {
+  border-bottom-color: rgba(203, 213, 225, 0.16);
+}

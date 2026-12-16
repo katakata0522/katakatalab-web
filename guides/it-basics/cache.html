@@ -26,7 +26,7 @@
   "description": "ブラウザキャッシュ・CDNキャッシュの仕組みを解説。更新したCSSやOGP画像が変わらない原因と、スーパーリロードやキャッシュバスティングでの解決法を整理します。",
   "inLanguage": "ja",
   "datePublished": "2026-11-28",
-  "dateModified": "2026-11-28",
+  "dateModified": "2026-12-17",
   "author": {
     "@type": "Person",
     "name": "かたかた",
@@ -121,7 +121,8 @@
         <div class="article-meta">
           <span>執筆：<a href="../../who-is-katakata.html">かたかた</a></span>
           <span>公開：<time datetime="2026-11-28">2026年11月28日</time></span>
-          <span>読了目安：約4分</span>
+          <span>更新：<time datetime="2026-12-17">2026年12月17日</time></span>
+          <span>読了目安：約5分</span>
         </div>
         <div class="summary-strip" aria-label="ひとことで言うと">
           <strong>ひとことで言うと</strong>
@@ -134,7 +135,9 @@
           <ol>
             <li><a href="#section-1">しくみの全体像</a></li>
             <li><a href="#section-2">制作者がつまずく3つのキャッシュ層</a></li>
+            <li><a href="#section-table">4つのキャッシュ層の比較と切り分け表</a></li>
             <li><a href="#section-3">確実に最新を読ませる「キャッシュバスティング」</a></li>
+            <li><a href="#section-devtools">DevToolsでキャッシュ原因を切り分ける手順</a></li>
             <li><a href="#section-talk">この言葉が会話に出てくるとき</a></li>
             <li><a href="#section-misread">勘違いしやすい点</a></li>
             <li><a href="#section-4">まとめ</a></li>
@@ -165,10 +168,61 @@
             <p>「更新したのに反映されない」ときは、どの層に古い情報が残っているかを切り分けるとすぐ解決できます。</p>
             <ul><li><strong>ブラウザキャッシュ：</strong>見ている人のChromeやSafariの中に残るキャッシュ。PCならスーパーリロード（Ctrl+Shift+R / Cmd+Shift+R）やシークレットウィンドウで確認できます。</li><li><strong>CDNキャッシュ：</strong>Cloudflareやホスティング基盤のエッジサーバーに残るキャッシュ。サーバー側の設定（Cache-Control）で保持時間が決まります。</li><li><strong>SNSのOGPキャッシュ：</strong>XやLINEなどのSNS側がシェア画像を数時間〜数日覚えているケース。サイトを更新してもSNSカードだけ古いままになりがちです。</li></ul>
           </section>
+          <section class="article-section" aria-labelledby="section-table">
+            <h2 id="section-table">4つのキャッシュ層の比較と切り分け表</h2>
+            <p>PWA（Service Worker）対応のサイトも含めると、実際には次の4つのキャッシュ層があります。どこに保存されているかで確認方法と更新方法が変わります。</p>
+            <div class="it-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">キャッシュ層</th>
+                    <th scope="col">保存される場所</th>
+                    <th scope="col">手元で確かめる方法</th>
+                    <th scope="col">最新化する主な手段</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">ブラウザ HTTP キャッシュ</th>
+                    <td>利用者の端末内</td>
+                    <td>DevTools で「Disable cache」をオンにして再読込</td>
+                    <td><code>?v=</code> 付与やファイル名ハッシュ、<code>Cache-Control</code></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Service Worker（PWA）</th>
+                    <td>ブラウザの Cache Storage</td>
+                    <td>DevTools の Application タブで登録中ワーカーを確認</td>
+                    <td>ワーカーファイル更新と古いキャッシュ名の削除</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">CDN / プロキシキャッシュ</th>
+                    <td>中継サーバー（エッジ）</td>
+                    <td>レスポンスヘッダーの <code>Age</code> や <code>CF-Cache-Status</code> 等を見る</td>
+                    <td>キャッシュパージ（削除）や <code>max-age</code> の短縮</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">SNS の OGP キャッシュ</th>
+                    <td>X / LINE 等のサーバー</td>
+                    <td>テスト投稿や各サービスの共有カード確認画面を見る</td>
+                    <td>画像ファイル名の変更や一定時間経過後の再取得</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
           <section class="article-section" aria-labelledby="section-3">
             <h2 id="section-3">確実に最新を読ませる「キャッシュバスティング」</h2>
             <p>読者全員に「スーパーリロードしてください」と頼むわけにはいきません。そこで実務では、CSSやJSを読み込むURLの後ろに <code>style.css?v=20261128</code> のようにバージョン文字列を付けたり、ビルド時にファイル名へハッシュ値（例：<code>index-BYKMi0Tu.css</code>）を入れたりします。</p>
             <p>URLが1文字でも変わればブラウザは「別ファイルだ」と判断して新しい内容を取りに行ってくれます。この手法を<strong>キャッシュバスティング（Cache Busting）</strong>と呼びます。</p>
+          </section>
+          <section class="article-section" aria-labelledby="section-devtools">
+            <h2 id="section-devtools">DevToolsでキャッシュ原因を切り分ける手順</h2>
+            <p>公開後に画面が変わらないときは、闇雲に再デプロイする前にブラウザの開発者ツール（F12）で順番に確認すると数分で原因を特定できます。</p>
+            <ol>
+              <li><strong>Networkタブで「Disable cache」をオンにして再読み込みする：</strong>ここで新しい表示になれば、サーバーはすでに最新を返しており、手元のブラウザHTTPキャッシュだけが残っていたと分かります。</li>
+              <li><strong>Status欄の「disk cache / memory cache / ServiceWorker」を見る：</strong>「from ServiceWorker」と出ている場合は HTTPキャッシュではなく PWA 側の保存領域が動いているため、Application タブの Service Workers から更新や登録解除を試します。</li>
+              <li><strong>HTMLファイル自体のレスポンス中身を見る：</strong>ResponseタブでHTMLを開き、CSSの <code>?v=...</code> が新しい値になっているか確かめます。古いHTMLが返っている場合は、CDNやサーバー側のキャッシュ保持設定を見直す合図になります。</li>
+            </ol>
           </section>
           <section class="article-section" aria-labelledby="section-talk">
             <h2 id="section-talk">この言葉が会話に出てくるとき</h2>
