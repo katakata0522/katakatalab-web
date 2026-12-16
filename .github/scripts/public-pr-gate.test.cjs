@@ -169,3 +169,5 @@ test('mainの独立した検証とPikaLab全ラボの集約を維持する', () 
     assert.match(relevance, /if: github\.event_name == 'push'/);
     assert.match(completion, /run: node \.github\/scripts\/public-pr-gate\.cjs pikalab/);
 });
+
+// Non-deploying CI comparison control (no behavior change).
