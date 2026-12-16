@@ -180,21 +180,17 @@
                 // ドラッグ中、画面全体のスクロール（パン）を防ぐためにbodyをロック
                 document.body.style.overflow = 'hidden';
                 
-                // ズームスケールを取得
-                const scale = window.visualViewport ? window.visualViewport.scale : 1;
-                
                 el.style.transform = `translate(${currentX}px, ${currentY}px) scale(1.2) rotate(0deg)`;
-                startX = (e.clientX / scale) - currentX;
-                startY = (e.clientY / scale) - currentY;
+                startX = e.clientX - currentX;
+                startY = e.clientY - currentY;
                 EduSound.speak(el.dataset.name);
             });
 
             el.addEventListener('pointermove', (e) => {
                 if (isMatched || !el.hasPointerCapture(e.pointerId)) return;
                 
-                const scale = window.visualViewport ? window.visualViewport.scale : 1;
-                currentX = (e.clientX / scale) - startX;
-                currentY = (e.clientY / scale) - startY;
+                currentX = e.clientX - startX;
+                currentY = e.clientY - startY;
                 el.style.transform = `translate(${currentX}px, ${currentY}px) scale(1.2) rotate(0deg)`;
             });
 
