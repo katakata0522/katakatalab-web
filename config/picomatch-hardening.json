@@ -3,7 +3,7 @@
   "advisory": "GHSA-fc5q-39xc-vjpf",
   "locks": {
     ".": "01c78828078b5c2538f4fb14e15f49cdf20c5087d959717cc0e4f77e79fad03e",
-    "pikalab": "1adda9d0574985b1ee08a5c4f1ce35f38884eefb072b627fcadfbd560ba3645c"
+    "pikalab": "47edc15535881530fbbe758969937724f724f4d0a3cb279cc208225f2b88e031"
   },
   "files": {
     "node_modules/playwright-core/lib/serverRegistry.js": {
