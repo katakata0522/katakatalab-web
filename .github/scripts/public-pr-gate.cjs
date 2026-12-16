@@ -102,9 +102,11 @@ function selected(value, name) {
 }
 
 function verifyPikaResults(needs) {
+    requireResult(needs, 'plan', 'success');
     requireResult(needs, 'scope', 'success');
     requireResult(needs, 'validate', 'success');
-    for (const lab of ['space', 'focus', 'paper', 'quest', 'book']) {
+    requireResult(needs, 'space-browser', selected(needs.plan.outputs?.space, 'space') ? 'success' : 'skipped');
+    for (const lab of ['focus', 'paper', 'quest', 'book']) {
         requireResult(needs, `${lab}-browser`, selected(needs.scope.outputs?.[lab], lab) ? 'success' : 'skipped');
     }
 }
