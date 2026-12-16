@@ -78,6 +78,35 @@ const root = path.resolve(__dirname,'../..');
     assert.match(await page.locator('[data-i18n="pro.exportProNotice"]').textContent(),/embed a PNG/);
     assert.match(await page.locator('[data-i18n="pro.logoHelp"]').textContent(),/real devices/);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+    for (const url of ['https://fixture.test/qrcode/', 'https://fixture.test/qrcode/en/']) {
+      for (const width of [320, 349, 350, 360]) {
+        await page.setViewportSize({width,height:720});
+        await page.goto(url);
+        const colors = page.locator('#colorDetails');
+        await colors.evaluate(el => { el.open = true; });
+        const result = await colors.evaluate(async el => {
+          const group = el.querySelector('.color-swatches');
+          const position = group.getBoundingClientRect();
+          window.scrollTo({top:window.scrollY + position.top - 80,left:0,behavior:'instant'});
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const boxes = [...group.querySelectorAll('.color-swatch')].map(button => {
+            const bounds = button.getBoundingClientRect();
+            let min = 0, max = innerWidth;
+            for (let parent=button.parentElement; parent; parent=parent.parentElement) {
+              if (!['hidden','clip','auto','scroll'].includes(getComputedStyle(parent).overflowX)) continue;
+              min=Math.max(min,parent.getBoundingClientRect().left+parent.clientLeft);
+              max=Math.min(max,parent.getBoundingClientRect().left+parent.clientLeft+parent.clientWidth);
+            }
+            const visible = bounds.left >= min - 0.2 && bounds.right <= max + 0.2;
+            const hit = document.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2) === button;
+            return {visible, hit, top:bounds.top, width:bounds.width, height:bounds.height};
+          });
+          return { boxes, overflow: document.documentElement.scrollWidth - innerWidth };
+        });
+        assert.equal(result.boxes.length,6,url+' color buttons at '+width);
+        assert.ok(result.overflow<=1 && result.boxes.every(b=>b.visible && b.hit && b.width>=44 && b.height>=44),url+' clipped or inaccessible color button at '+width+': '+JSON.stringify(result));
+      }
+    }
     assert.deepEqual(errors,[]);
     fs.rmSync(dir,{recursive:true});
     console.log('PASS Chromium '+browser.version()+': PNG保存、fixtureライセンス後のSVG・PDF・ZIP出力、日英説明、1280/390pxの表示。');
