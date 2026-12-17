@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="パスワード生成、QRコード作成、画像切り抜き、文章比較をサーバーへ入力を送らずブラウザ内だけで動かすときに意識した乱数・保存・安全表示の設計ポイントです。">
     <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:site" content="@Katakata_toybox">
-    <link rel="stylesheet" href="../style.css?v=20260824-responsive">
+    <link rel="stylesheet" href="../style.css?v=20261218-guides">
     <link rel="icon" href="../icon.svg" type="image/svg+xml">
     <script type="application/ld+json">
     {
@@ -32,7 +32,7 @@
       "headline": "サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと",
       "description": "パスワード生成、QRコード作成、画像切り抜き、文章比較をサーバーへ入力を送らずブラウザ内だけで動かすときに意識した乱数・保存・安全表示の設計ポイントです。",
       "datePublished": "2026-12-17",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-18",
       "author": {
         "@type": "Person",
         "name": "かたかた",
@@ -102,7 +102,7 @@
                     <span class="guide-chip">ローカル画像・文字処理</span>
                     <span class="guide-chip">DOM安全出力</span>
                 </div>
-                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月17日</p>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月18日</p>
                 <div class="guide-actions">
                     <a href="../password-generator/" class="btn btn-primary">パスワード生成を試す</a>
                     <a href="password-guide.html" class="btn btn-secondary">パスワード設計ガイドを読む</a>
@@ -176,6 +176,12 @@
                 <h2>1〜3の深掘り：乱数の偏り・Canvas出力・ブラウザ保存の線引き</h2>
                 <h3>1. パスワード生成は剰余バイアスを避ける</h3>
                 <p>暗号論的擬似乱数生成器（<code>crypto.getRandomValues</code>）を使っても、<code>randomByte % charset.length</code> のように単純な余りで文字を選ぶと、先頭付近の文字がわずかに出やすくなります。<code>pwd-logic.js</code> では文字集合のサイズで割り切れる範囲外の値を捨てて引き直す（棄却サンプリング）処理を入れ、単体テストでも分布と長さを確かめています。</p>
+                <pre class="guide-code-block"><code>function randomIndex(length) {
+  const limit = Math.floor(0x100000000 / length) * length;
+  const buf = new Uint32Array(1);
+  do { crypto.getRandomValues(buf); } while (buf[0] &gt;= limit);
+  return buf[0] % length;
+}</code></pre>
                 <h3>2. 画像ツールの入出力とメモリ制限</h3>
                 <p><a href="../screenshot-crop/">スクショ端カット</a> や <a href="../ogp-simulator/">OGPシミュレーター</a> では、選択された画像をブラウザのファイル読み込み機能から Canvas へ描き、切り抜きやガイド線表示をローカルだけで行います。ブラウザ内処理は気軽な反面、端末のメモリ容量に依存するため、極端に巨大な画像を連続処理したときの負荷には注意が必要です。</p>
                 <h3>3. <code>localStorage</code> に残してよいもの・残さないもの</h3>
@@ -187,6 +193,10 @@
                 <p><a href="../text-diff/">テキスト差分チェック</a> やリスト系ツールでは、ユーザーが HTML や <code>&lt;img onerror=...&gt;</code> のようなコード片を貼り付ける場面が普通にあります。そこで結果領域の描画に <code>innerHTML</code> を使わず、<code>document.createElement</code> と <code>textContent</code> の組み合わせで組み立てることで、意図しないスクリプト実行を構造的に防いでいます。</p>
                 <p>また、外部依存についても「QRコード生成ライブラリは公開リポジトリ内に版とハッシュを記録したうえで自己ホスト同梱する」「アナリティクス側へ入力本文を絶対に渡さない」といった検査を自動テストへ組み込み、修正のたびに壊れていないか確認できるようにしています。</p>
                 <div class="guide-callout"><strong>ブラウザ完結ツールの注意点:</strong> 送信を行わなくても、共有端末のスクリーンショットやブラウザ拡張機能の影響までサイト側で防ぐことはできません。機密性の高い内容では、作業後にタブを閉じる・シークレットウィンドウを使うといった使い分けもあわせておすすめしています。</div>
+                <figure class="guide-screenshot">
+                    <img src="assets/password-generator-screen.png" alt="KatakataLabのブラウザ完結パスワード生成ツールの操作画面" width="1200" height="720" loading="lazy">
+                    <figcaption>ブラウザ内の Web Crypto API だけで動作するパスワード生成ツール。生成した文字列をサーバーへ送信・保存しません</figcaption>
+                </figure>
             </div>
 
             <div class="guide-section-card">

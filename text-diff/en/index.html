@@ -224,15 +224,20 @@
 
   <section class="article-content english-content" aria-labelledby="english-guide-title">
     <header>
-      <p><strong>Created by Katakata</strong> · Last reviewed <time datetime="2026-07-16">July 16, 2026</time></p>
+      <p><strong>Created by Katakata</strong> · Last reviewed <time datetime="2026-12-18">December 18, 2026</time></p>
       <h2 id="english-guide-title">How to use Browser Text Diff Checker</h2>
       <p>Compare drafts, configuration files, source snippets, or copied records without creating an account. Line mode is best for structural edits, while character mode helps locate punctuation, spacing, and small wording changes.</p>
     </header>
     <section>
       <h3>Practical workflow</h3>
       <ol><li>Paste the earlier version into Original and the revised version into New. Avoid adding secrets even though comparison is local.</li>
-<li>Choose Line or Character granularity and Split or Unified presentation, then run Compare.</li>
-<li>Move through each highlighted change and copy only the result you actually need. Use a source-control diff for repository history and review.</li></ol>
+<li>Choose Line or Character granularity and Split or Unified presentation, then run Compare to inspect inserted and removed segments.</li>
+<li>Move through each highlighted change and copy only the result you actually need. Use a source-control diff for repository history, patch generation, and code review.</li></ol>
+    </section>
+    <section>
+      <h3>Choosing line vs. character comparison</h3>
+      <p>Use line-by-line mode when checking JSON keys, HTML blocks, or structured deployment configs so shifted paragraphs remain aligned. Switch to character mode (or enable ignore-whitespace when appropriate) when hunting for a stray full-width space, smart quote, missing trailing semicolon, or subtle URL typo inside an otherwise identical line.</p>
+      <p>For CSV or YAML files copied out of spreadsheets, verifying trailing newline consistency prevents unexpected false diffs on the final row.</p>
     </section>
     <section>
       <h3>Accuracy and limitations</h3>

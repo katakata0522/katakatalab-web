@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="GitHub Actionsからレンタルサーバーへ静的サイトを配信するときに起きやすい古いCSS・HTML残りや削除漏れを防ぐ、バージョン付与と切り分け手順の実録です。">
     <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:site" content="@Katakata_toybox">
-    <link rel="stylesheet" href="../style.css?v=20260824-responsive">
+    <link rel="stylesheet" href="../style.css?v=20261218-guides">
     <link rel="icon" href="../icon.svg" type="image/svg+xml">
     <script type="application/ld+json">
     {
@@ -32,7 +32,7 @@
       "headline": "静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ",
       "description": "GitHub Actionsからレンタルサーバーへ静的サイトを配信するときに起きやすい古いCSS・HTML残りや削除漏れを防ぐ、バージョン付与と切り分け手順の実録です。",
       "datePublished": "2026-12-17",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-18",
       "author": {
         "@type": "Person",
         "name": "かたかた",
@@ -102,7 +102,7 @@
                     <span class="guide-chip">キャッシュバスティング</span>
                     <span class="guide-chip">公開後の版確認</span>
                 </div>
-                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月17日</p>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月18日</p>
                 <div class="guide-actions">
                     <a href="it-basics/deploy.html" class="btn btn-primary">デプロイの基本を見る</a>
                     <a href="it-basics/cache.html" class="btn btn-secondary">キャッシュの仕組みを読む</a>
@@ -187,6 +187,10 @@
                     <li><strong>PWA（Service Worker）の扱い:</strong> オフライン動作のためにキャッシュを持つアプリでは、<code>sw.js</code> 側のキャッシュ名も更新されないと古い画面を返し続けます。配信確認の自動チェックに「旧版からの更新後に最新画面になるか」まで含めておくと安心です。</li>
                 </ul>
                 <div class="guide-callout"><strong>本番と開発の設定は混ぜない:</strong> 公開用の自動検査と本番配信の権限を分け、開発・テスト用のダミー設定がそのまま本番成果物へ入らない構成にすると、誤配信のリスクを小さく抑えられます。</div>
+                <pre class="guide-code-block"><code># HTML内のアセット参照へ自動でコミットハッシュを付け、同期後に旧ファイルを削除
+find . -type f -name "*.html" -exec sed -i -E \
+  "s/style\.css\?v=[^\"']*/style.css?v=${COMMIT_SHORT}/g" {} +
+rsync -avz --delete-after --delay-updates ./public-build/ server:/public_html/</code></pre>
             </div>
 
             <div class="guide-section-card">
@@ -199,6 +203,10 @@
                     <li><strong>リンク先の CSS・JS バージョンを見る:</strong> HTML の <code>&lt;head&gt;</code> に書かれた <code>?v=...</code> が切り替わっているか確認し、アセットとHTMLのズレがないか確かめます。</li>
                     <li><strong>戻す場合は履歴から再配信する:</strong> 本番に不具合が出たときも、サーバーへ直接パッチを当てず、Git の直前コミットやバックアップタグから再配信することで「手元と本番のズレ」を防ぎます。</li>
                 </ol>
+                <figure class="guide-screenshot">
+                    <img src="assets/it-basics-redesign-screen.png" alt="版番号でキャッシュ更新したIT用語ノート本番画面の表示例" width="1200" height="720" loading="lazy">
+                    <figcaption>CSSの版番号更新を含めて自動反映したIT用語ノート記事の表示画面。古いスタイルが残らず即座に最新デザインへ切り替わります</figcaption>
+                </figure>
             </div>
 
             <div class="guide-section-card">
