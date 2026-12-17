@@ -1224,6 +1224,11 @@ canvas { max-width: 100%; height: auto; display: none; }
 }
 
 
+@media (max-width: 349px) {
+  /* タップ領域44pxを保ち、狭幅で色見本を切らない。 */
+  .color-swatches { flex-wrap: wrap; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
