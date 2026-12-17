@@ -381,7 +381,8 @@ try {
   await page.close();
   page = latest;
   await assertBytes(page, files, manifest.entries.map(entry => entry.url));
-  for (const url of ['index.html', 'color_lab/index.html', 'science_maker/index.html', 'space_lab/index.html']) {
+  assert.ok(manifest.entries.some(entry => entry.url === 'eduplay/common.js'), '知育ひろばの共通処理を初回から使える');
+  for (const url of ['index.html', 'color_lab/index.html', 'science_maker/index.html', 'space_lab/index.html', 'eduplay/matching.html', 'eduplay/zukan.html']) {
     assert.ok(files.has(url), `${url}: 公開入口がprecacheに含まれる`);
     const response = await page.goto(origin + '/pikalab/' + url, { waitUntil: 'domcontentloaded' });
     assert.ok(response?.ok(), `${url}: オフラインで入口を表示する`);
@@ -392,6 +393,16 @@ try {
       await page.locator('label[for="type-experiment"]').click();
       await page.locator('#diagnose-btn').click();
       await page.waitForFunction(() => document.querySelector('#results-container').children.length > 0);
+    }
+    if (url === 'eduplay/matching.html') {
+      const cards = page.locator('#card-grid button');
+      await cards.first().waitFor();
+      assert.equal(await cards.count(), 12);
+      await cards.first().click();
+      assert.equal(await cards.first().getAttribute('aria-pressed'), 'true');
+    }
+    if (url === 'eduplay/zukan.html') {
+      await page.locator('#categories-container > *').first().waitFor();
     }
     if (url === 'space_lab/index.html') {
       await page.waitForFunction(() => document.querySelector('#a11y-container').children.length > 0);

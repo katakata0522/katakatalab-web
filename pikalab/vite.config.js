@@ -46,7 +46,8 @@ function versionLessonScripts(html, context) {
       if (!sources.includes(source)) return tag;
       const science = directory === 'science_maker';
       const children = science && source === 'script.js' ? ['script-core.js', 'summer-support.js'] : [];
-      return attribute + quote + contentVersionedScript(directory, source, science ? 'science_rev' : 'v', children) + quote;
+      const versionKey = directory === 'eduplay' ? 'eduplay_rev' : (science ? 'science_rev' : 'v');
+      return attribute + quote + contentVersionedScript(directory, source, versionKey, children) + quote;
     });
 }
 
@@ -101,7 +102,7 @@ function pwaPrecacheAssets() {
   const assets = [
     'focus_studio/manifest.json', 'space_lab/manifest.json', 'science_maker/manifest.json',
     'science_maker/script.js', 'science_maker/script-core.js', 'science_maker/summer-support.js',
-    'science_maker/topics.js', 'js/qrcode.min.js'
+    'science_maker/topics.js', 'js/qrcode.min.js', 'eduplay/common.js'
   ];
   return {
     name: 'pikalab-pwa-precache-assets',
@@ -162,8 +163,8 @@ export default defineConfig({
         clientsClaim: true,
         // 複数ページ構成なので、各ラボへの遷移をトップHTMLへ置き換えない
         navigateFallback: null,
-        // 自由研究の版付きURLでも、親SWが事前保存した同じ版をオフラインで使う。
-        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^science_rev$/],
+        // 教材専用の版パラメーターだけを除外。汎用の ?v= は他教材に影響するので残す。
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^science_rev$/, /^eduplay_rev$/],
         // 外部フォントはブラウザーのstyle-src・font-srcとHTTPキャッシュに任せる。
         // Workerのfetchは本番のconnect-src 'self'により外部へ接続できない。
         runtimeCaching: [
