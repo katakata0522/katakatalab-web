@@ -184,7 +184,7 @@ function createRuntime(options = {}) {
     const pending = new Map();
     const history = new Map();
     let timerId = 0;
-    let now = Date.parse('2026-10-03T12:00:00Z');
+    let now = options.startAt ?? Date.parse('2026-10-03T12:00:00Z');
     const origin = now;
     class FakeDate extends Date {
         constructor(...args) { super(...(args.length ? args : [now])); }
@@ -915,3 +915,49 @@ test('再生成できる通常問題プールと文章バケットは毎回の�
     assert.ok(restored.api.game.words.length > 0);
     assert.ok(restored.api.game.sentenceBuckets.full.length > 0);
 });
+
+for (const missedCount of [1, 3]) {
+    test(`長文の特訓を「つづきから」で再開しても、まちがえた${missedCount}問だけを繰り返す`, () => {
+        const sentences = ['あしたはいいてんき', 'いっしょにあそぼう', 'たのしいにちようび', 'きょうははれです',
+            'ありがとうのきもち', 'おかしをつくります', 'たからものをさがそう', 'みんなであるこう'];
+        const idioms = { sentences: sentences.map(hiragana => ({ hiragana })) };
+        const first = createRuntime({ idioms });
+        first.document.querySelector('[data-unit="sentence-long"]').click();
+        first.document.querySelector('.btn-easy').click();
+        first.clock.advance(4200);
+        const missed = [];
+        for (let n = 0; n < missedCount; n++) {
+            missed.push(first.api.game.currentWord);
+            first.input('q');
+            first.input(first.api.game.currentRomaji);
+        }
+        first.clock.advance(110000);
+        assert.equal(new Set(missed).size, missedCount);
+        assert.deepEqual(Array.from(first.api.app.reviewWords), missed);
+        first.api.elements.reviewBtn.click();
+        first.clock.advance(4200);
+        const current = first.api.game.currentWord;
+        const prefix = first.api.game.currentRomaji.slice(0, 1);
+        first.input(prefix);
+        first.hide();
+
+        const resumed = createRuntime({ idioms, startAt: first.clock.now + 1000,
+            storage: { [SESSION_KEY]: first.storage.get(SESSION_KEY) } });
+        assert.equal(resumed.api.elements.resumeCard.hidden, false);
+        resumed.api.elements.resumeSessionBtn.click();
+        assert.equal(resumed.api.game.currentWord, current);
+        assert.equal(resumed.api.elements.input.value, prefix);
+        assert.equal(resumed.api.app.isReviewMode, true);
+        const seen = [];
+        for (let n = 0; n < 18; n++) {
+            seen.push(resumed.api.game.currentWord);
+            resumed.input(resumed.api.game.currentRomaji);
+            assert.equal(resumed.api.game.score, n + 1);
+            assert.ok(missed.includes(resumed.api.game.currentWord),
+                `復習対象外の問題: ${resumed.api.game.currentWord}`);
+        }
+        for (let n = 0; n < seen.length; n += missedCount) {
+            assert.deepEqual(new Set(seen.slice(n, n + missedCount)), new Set(missed));
+        }
+    });
+}
