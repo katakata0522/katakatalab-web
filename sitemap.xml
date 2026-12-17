@@ -61,14 +61,29 @@
   <priority>0.92</priority>
 </url>
 <url>
-  <loc>https://katakatalab.com/guides/codestudio-guide.html</loc>
-  <lastmod>2026-12-03</lastmod>
-  <priority>0.92</priority>
+  <loc>https://katakatalab.com/guides/ogp-sns-verification.html</loc>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
+  <priority>0.93</priority>
 </url>
 <url>
-  <loc>https://katakatalab.com/guides/playpoint-guide.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
-  <priority>0.88</priority>
+  <loc>https://katakatalab.com/guides/static-site-deploy-cache.html</loc>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
+  <priority>0.93</priority>
+</url>
+<url>
+  <loc>https://katakatalab.com/guides/client-side-tool-architecture.html</loc>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
+  <priority>0.93</priority>
+</url>
+<url>
+  <loc>https://katakatalab.com/guides/japanese-webfont-cls-guide.html</loc>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
+  <priority>0.93</priority>
+</url>
+<url>
+  <loc>https://katakatalab.com/guides/responsive-layout-troubleshooting.html</loc>
+  <lastmod>2026-12-17T00:00:00+00:00</lastmod>
+  <priority>0.93</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/it-basics/</loc>

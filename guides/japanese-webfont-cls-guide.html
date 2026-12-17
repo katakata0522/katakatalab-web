@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FYFPS7L9X9"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-FYFPS7L9X9', { 'anonymize_ip': true });
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日本語Webフォント読み込みの重さとレイアウトずれを抑える実践チェック | KatakataLab</title>
+    <meta name="description" content="日本語Webフォントを導入すると文字数ゆえに表示が重くなりやすい理由と、本文システムフォント併用・太さ削減・遅延読込・フォールバック比較の現実的な基準をまとめました。">
+    <link rel="canonical" href="https://katakatalab.com/guides/japanese-webfont-cls-guide.html">
+    <meta property="og:title" content="日本語Webフォント読み込みの重さとレイアウトずれを抑える実践チェック | KatakataLab">
+    <meta property="og:description" content="日本語Webフォントを導入すると文字数ゆえに表示が重くなりやすい理由と、本文システムフォント併用・太さ削減・遅延読込・フォールバック比較の現実的な基準をまとめました。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://katakatalab.com/guides/japanese-webfont-cls-guide.html">
+    <meta property="og:image" content="https://katakatalab.com/ogp.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="日本語Webフォント読み込みの重さとレイアウトずれを抑える実践チェック | KatakataLab">
+    <meta name="twitter:description" content="日本語Webフォントを導入すると文字数ゆえに表示が重くなりやすい理由と、本文システムフォント併用・太さ削減・遅延読込・フォールバック比較の現実的な基準をまとめました。">
+    <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
+    <meta name="twitter:site" content="@Katakata_toybox">
+    <link rel="stylesheet" href="../style.css?v=20260824-responsive">
+    <link rel="icon" href="../icon.svg" type="image/svg+xml">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "日本語Webフォント読み込みの重さとレイアウトずれを抑える実践チェック",
+      "description": "日本語Webフォントを導入すると文字数ゆえに表示が重くなりやすい理由と、本文システムフォント併用・太さ削減・遅延読込・フォールバック比較の現実的な基準をまとめました。",
+      "datePublished": "2026-12-17",
+      "dateModified": "2026-12-17",
+      "author": {
+        "@type": "Person",
+        "name": "かたかた",
+        "url": "https://katakatalab.com/who-is-katakata.html"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "KatakataLab",
+        "url": "https://katakatalab.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://katakatalab.com/ogp.png"
+        }
+      },
+      "mainEntityOfPage": "https://katakatalab.com/guides/japanese-webfont-cls-guide.html"
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "KatakataLab", "item": "https://katakatalab.com/" },
+        { "@type": "ListItem", "position": 2, "name": "実用ガイド", "item": "https://katakatalab.com/guides/tool-selection-guide.html" },
+        { "@type": "ListItem", "position": 3, "name": "日本語Webフォント読み込みの重さとレイアウトずれを抑える実践チェック", "item": "https://katakatalab.com/guides/japanese-webfont-cls-guide.html" }
+      ]
+    }
+    </script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3845885843809455" crossorigin="anonymous"></script>
+</head>
+<body>
+    <script>try{if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark-mode');}catch(e){}</script>
+    <header class="header">
+        <div class="container header-container">
+            <a href="../#home" class="logo">
+                <span class="logo-icon">🧪</span>
+                <span class="logo-text">KatakataLab</span>
+            </a>
+            <nav class="nav" aria-label="主要ナビゲーション">
+                <ul class="nav-list">
+                    <li><a href="../#projects" class="nav-link">ツール</a></li>
+                    <li><a href="../guides/it-basics/" class="nav-link">IT用語</a></li>
+                    <li><a href="../who-is-katakata.html" class="nav-link">運営者</a></li>
+                    <li><a href="../contact.html" class="nav-link">お問い合わせ</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <button type="button" id="theme-toggle" class="theme-btn" aria-label="テーマ切り替え">
+                    <svg viewBox="0 0 24 24" class="svg-icon svg-moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    <svg viewBox="0 0 24 24" class="svg-icon svg-sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41-1.41"/></svg>
+                </button>
+                <button type="button" class="menu-toggle" aria-label="メニューを開く">
+                    <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="guide-page">
+        <section class="section">
+            <div class="guide-hero-card">
+                <span class="guide-kicker">WEB TYPOGRAPHY & PERFORMANCE</span>
+                <h1>日本語Webフォント読み込みの重さとレイアウトずれを抑える実践チェック</h1>
+                <p class="guide-intro">日本語Webフォントを入れるとサイトの雰囲気が一気に整う一方で、欧文フォントより収録文字数がはるかに多いため、読み込み待ちやテキストのがたつきが起きやすくなります。KatakataLab本体や <a href="../font-lab/">Font-Lab</a> を作る中で見直した「見栄えと軽さの落としどころ」を整理しました。</p>
+                <div class="guide-summary">
+                    <span class="guide-chip">見出しと本文の役割分担</span>
+                    <span class="guide-chip">太さ(ウェイト)削減</span>
+                    <span class="guide-chip">ガタつき防止</span>
+                </div>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月17日</p>
+                <div class="guide-actions">
+                    <a href="../font-lab/" class="btn btn-primary">Font-Labで文字を比較する</a>
+                    <a href="px-rem-guide.html" class="btn btn-secondary">px / rem の基準を見る</a>
+                </div>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>日本語フォントが重くなりやすい構造上の理由</h2>
+                <p>アルファベット中心のフォントは数百文字で足りますが、日本語フォントにはひらがな・カタカナ・記号に加えて数千字の漢字が含まれます。そのため、1書体・1太さだけでもファイル量が大きくなり、複数の太さ（400・500・700・900など）をまとめて指定すると初回表示時の通信が一気に増えます。</p>
+                <figure class="guide-diagram" style="margin: 1.5rem 0;">
+                    <svg viewBox="0 0 640 185" width="100%" role="img" aria-label="見出しはWebフォント・本文は端末フォントという分担と段階読み込みの流れを示す図解">
+                        <rect x="24" y="24" width="276" height="122" rx="10" fill="#1f5c99" fill-opacity="0.08" stroke="#1f5c99" stroke-width="1.6"/>
+                        <text x="162" y="50" text-anchor="middle" font-size="12" font-weight="700" fill="#1f5c99">見出し・ロゴ（Webフォント限定）</text>
+                        <text x="162" y="76" text-anchor="middle" font-size="11" fill="currentColor">必要な太さ（例: 700のみ）に絞る</text>
+                        <text x="162" y="98" text-anchor="middle" font-size="11" fill="currentColor">初回表示後に適用しても意味が壊れない</text>
+                        <text x="162" y="122" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.75">→ サイトの「顔」と個性を担当</text>
+
+                        <rect x="340" y="24" width="276" height="122" rx="10" fill="#0f766e" fill-opacity="0.08" stroke="#0f766e" stroke-width="1.6"/>
+                        <text x="478" y="50" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">長文・UI本文（端末標準フォント）</text>
+                        <text x="478" y="76" text-anchor="middle" font-size="11" fill="currentColor">追加ダウンロードなしで即描画</text>
+                        <text x="478" y="98" text-anchor="middle" font-size="11" fill="currentColor">読み込み切替による行折り返しズレなし</text>
+                        <text x="478" y="122" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.75">→ 読みやすさと表示速度を担当</text>
+
+                        <text x="320" y="168" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">「全部にWebフォントを当てる」をやめるだけで、通信量とガタつきを同時に抑えられます</text>
+                    </svg>
+                </figure>
+                <p>Google Fonts などの CDN 配信は、<code>unicode-range</code> を使ってページ内に使われた文字を含む分割ファイル（スライス）だけを自動取得するためかなり効率的ですが、それでも記事が長く漢字が増えるほど取得チャンク数は増えていきます。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>KatakataLabでの構成パターン比較と選び方</h2>
+                <p>サイトの性質によって「どこまでWebフォントを使うか」は変わります。実際に組んでみて体感差が大きかった3パターンを整理すると、次のようになります。</p>
+                <div class="responsive-table-container"><table class="guide-table">
+                    <thead>
+                        <tr>
+                            <th>適用範囲</th>
+                            <th>読み込みの軽さ</th>
+                            <th>表示切替のガタつき</th>
+                            <th>向いている用途</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>見出し・英字ロゴだけWebフォント、本文は端末フォント</td>
+                            <td>非常に軽い（太さ1〜2個で済む）</td>
+                            <td>本文は一切ズレない</td>
+                            <td>ツール集・解説記事・読みものメディア全般</td>
+                        </tr>
+                        <tr>
+                            <td>本文もWebフォント（太さ400/700の2種類に限定）</td>
+                            <td>中程度（記事が長いとスライス数が増える）</td>
+                            <td>代替フォントと幅が違うと行数が変わることがある</td>
+                            <td>ブランド統一感を優先したいランディングページ</td>
+                        </tr>
+                        <tr>
+                            <td>太さを4つ以上＋複数書体を同時に読み込み</td>
+                            <td>重くなりやすい（低速回線で待ちが増える）</td>
+                            <td>切り替わり回数が増え、初回表示がちらつきやすい</td>
+                            <td>フォント比較ページ（<code>font-lab</code> 等の専用画面）以外では避けたい</td>
+                        </tr>
+                    </tbody>
+                </table></div>
+                <p>KatakataLab のトップページや通常ガイドでは 1 番目の「見出し・英字ロゴ（<code>M PLUS Rounded 1c</code> weight 700 ＋ <code>Outfit</code> 400/700）だけ読み込み、長文本文は端末の標準フォントで即座に読めるようにする」構成を採っています。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>ガタつき（文字切り替わり時の押し下げ）を抑えるコツ</h2>
+                <ul>
+                    <li><strong>フォント切替で3行が4行に増えない余白設計:</strong> 見出しに Web フォントを当てる場合でも、代替フォント（フォールバック）との横幅・文字高さの差が大きいと、読み込み完了時に下のボタンや入力欄がガクッと押し下がります。見出しの <code>font-size</code> や最大文字幅に余裕を持たせ、同じ行数に収まるか確認しておくと落ち着きます。</li>
+                    <li><strong>太さ（weight）を必要最小限に減らす:</strong> 本文で 500 と 700 の両方を読み込んでいるのに実際には 700 しか使っていないケースはよくあります。<code>400</code> と <code>700</code>（見出しだけなら <code>700</code> 単体）へ絞るだけで、取得ファイル数を大幅に減らせます。</li>
+                    <li><strong>不要な <code>preload</code> を乱発しない:</strong> 上部で見える重要な1ファイルでもないのにフォントを多数プリロードすると、逆にページ本体の HTML や CSS・メイン画像の取得を邪魔します。まずは <code>preconnect</code> で接続準備だけ済ませ、見出し用フォントは <code>media="print" onload="this.media='all'"</code> のような非ブロッキング読込にする判断も有効です。</li>
+                    <li><strong><code>font-display: swap</code> の前提を理解しておく:</strong> フォント取得を待って文字を透明に隠すより、まず端末フォントで読める状態を出してから切り替える方が、訪問者がすぐ読み始められます。</li>
+                </ul>
+                <div class="guide-callout"><strong>選定前に手元で並べて確かめる:</strong> 雰囲気だけでフォントを決める前に、<a href="../font-lab/">Katakata Font-Lab</a> へ実際の見出し文言を入れてスマホ幅で並べてみると、「太字が潰れないか」「数字と和文の並びが揃うか」をコードを書く前に判断できます。</div>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>公開前にチェックしたいフォント周りの 4 項目</h2>
+                <ol>
+                    <li><strong>太さの指定とCSSの一致:</strong> 読み込んでいない weight（例：<code>font-weight: 800</code>）を CSS で指定してブラウザの偽太字がかかっていないか見ます。</li>
+                    <li><strong>通信パネルでの実測:</strong> ブラウザの開発者ツール（Network タブ → Font）を開き、キャッシュを無効にした初回読み込みで想定外の書体が落ちてきていないか確認します。</li>
+                    <li><strong>低速回線での初期見え方:</strong> 開発者ツールで回線を「Fast 3G / Slow 4G」相当へ落とし、フォントが届く前の端末フォント状態でもタイトルや検索枠が読めるか確認します。</li>
+                    <li><strong>代替フォント列（font-family）の並び:</strong> <code>sans-serif</code> だけに丸投げせず、OS標準の読みやすいゴシック体が次に選ばれる並びになっているか確認します。</li>
+                </ol>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>よくある疑問と、フォント選定で迷ったときの基準</h2>
+                <h3>Q. 見た目の統一感を優先して、本文にも丸ゴシックの Web フォントを使ってよいですか？</h3>
+                <p>記事のコンセプトや世界観に必要であればもちろん使えます。その場合は、太さ（weight）を通常（400）と太字（700）の2種類だけに絞り、ページ上部のファーストビューで過度なガタつきが起きないかをスマートフォンの低速回線シミュレーションで確認してから採用するのがおすすめです。</p>
+                <h3>Q. Google Fonts などの外部サービスではなく、自分のサーバーへフォントファイルを置く（セルフホスト）方が速いですか？</h3>
+                <p>環境によります。サブセット化していない巨大な日本語フォントファイルをそのまま自分のサーバーから配信すると、逆に初回の通信量が膨らんで遅くなることがあります。外部 CDN のセグメント分割配信を使うか、必要文字だけに絞った軽量サブセットをセルフホストするかは、計測結果を見比べて決めるのが確実です。</p>
+                <h3>Q. CSS の <code>font-family</code> で指定するフォールバック（代替書体）は何を書けば無難ですか？</h3>
+                <p>Windows・macOS・iOS・Android それぞれで極端に幅が違わないよう、<code>"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif</code> のような定番ゴシック体を並べておくと、Web フォントの読み込み前でもレイアウトの印象が大きく崩れにくくなります。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>こちらの記事もおすすめ</h2>
+                <ul>
+                    <li><a href="px-rem-guide.html">px / remの使い方ガイド｜文字サイズと余白の基準</a></li>
+                    <li><a href="responsive-layout-troubleshooting.html">スマホ幅320px〜PC幅で崩れやすいWebレイアウトの原因と直し方実例</a></li>
+                    <li><a href="it-basics/cdn.html">IT用語ノート：CDNとは？フォントや画像の高速配信と注意点</a></li>
+                </ul>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>運営者・この記事について</h2>
+                <p>この記事は、<a href="../who-is-katakata.html">KatakataLab 運営者「かたかた」</a> が日本語サイトとフォント比較ツールを実装・軽量化する過程で検証した方針を整理したものです。フォントファイルの配信速度や文字セット構成は利用するサービスや版によって変わるため、実際の画面では開発者ツールの計測結果も確認しながら調整してみてください。</p>
+            </div>
+        </section>
+    </main>
+
+    <div class="menu-overlay" id="menu-overlay" aria-hidden="true"></div>
+    <div class="mobile-menu drawer-menu" aria-hidden="true">
+        <div class="mobile-menu-inner">
+            <nav class="mobile-nav" aria-label="モバイルナビゲーション">
+                <ul class="mobile-nav-list">
+                    <li><a href="../#projects" class="mobile-nav-link">🧰 ツール一覧</a></li>
+                    <li><a href="../guides/it-basics/" class="mobile-nav-link">📓 IT用語ノート</a></li>
+                    <li><a href="../who-is-katakata.html" class="mobile-nav-link">🧑‍💻 かたかたって誰？</a></li>
+                    <li><a href="../contact.html" class="mobile-nav-link">✉️ お問い合わせ</a></li>
+                    <li class="mobile-nav-sep"></li>
+                    <li><a href="../terms.html" class="mobile-nav-link">📄 利用規約</a></li>
+                    <li><a href="../privacy.html" class="mobile-nav-link">🔒 プライバシーポリシー</a></li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-links">
+                <a href="../contact.html">お問い合わせ</a>
+                <a href="../who-is-katakata.html">運営者情報</a>
+                <a href="../terms.html" target="_blank" rel="noopener noreferrer">利用規約</a>
+                <a href="../privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>
+                <a href="../sitemap.html">サイトマップ</a>
+            </div>
+            <p>&copy; 2024-2026 KatakataLab. All Rights Reserved.</p>
+        </div>
+    </footer>
+    <script src="../script.js"></script>
+</body>
+</html>

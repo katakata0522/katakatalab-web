@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FYFPS7L9X9"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-FYFPS7L9X9', { 'anonymize_ip': true });
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと | KatakataLab</title>
+    <meta name="description" content="パスワード生成、QRコード作成、画像切り抜き、文章比較をサーバーへ入力を送らずブラウザ内だけで動かすときに意識した乱数・保存・安全表示の設計ポイントです。">
+    <link rel="canonical" href="https://katakatalab.com/guides/client-side-tool-architecture.html">
+    <meta property="og:title" content="サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと | KatakataLab">
+    <meta property="og:description" content="パスワード生成、QRコード作成、画像切り抜き、文章比較をサーバーへ入力を送らずブラウザ内だけで動かすときに意識した乱数・保存・安全表示の設計ポイントです。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://katakatalab.com/guides/client-side-tool-architecture.html">
+    <meta property="og:image" content="https://katakatalab.com/ogp.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと | KatakataLab">
+    <meta name="twitter:description" content="パスワード生成、QRコード作成、画像切り抜き、文章比較をサーバーへ入力を送らずブラウザ内だけで動かすときに意識した乱数・保存・安全表示の設計ポイントです。">
+    <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
+    <meta name="twitter:site" content="@Katakata_toybox">
+    <link rel="stylesheet" href="../style.css?v=20260824-responsive">
+    <link rel="icon" href="../icon.svg" type="image/svg+xml">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと",
+      "description": "パスワード生成、QRコード作成、画像切り抜き、文章比較をサーバーへ入力を送らずブラウザ内だけで動かすときに意識した乱数・保存・安全表示の設計ポイントです。",
+      "datePublished": "2026-12-17",
+      "dateModified": "2026-12-17",
+      "author": {
+        "@type": "Person",
+        "name": "かたかた",
+        "url": "https://katakatalab.com/who-is-katakata.html"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "KatakataLab",
+        "url": "https://katakatalab.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://katakatalab.com/ogp.png"
+        }
+      },
+      "mainEntityOfPage": "https://katakatalab.com/guides/client-side-tool-architecture.html"
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "KatakataLab", "item": "https://katakatalab.com/" },
+        { "@type": "ListItem", "position": 2, "name": "実用ガイド", "item": "https://katakatalab.com/guides/tool-selection-guide.html" },
+        { "@type": "ListItem", "position": 3, "name": "サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと", "item": "https://katakatalab.com/guides/client-side-tool-architecture.html" }
+      ]
+    }
+    </script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3845885843809455" crossorigin="anonymous"></script>
+</head>
+<body>
+    <script>try{if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark-mode');}catch(e){}</script>
+    <header class="header">
+        <div class="container header-container">
+            <a href="../#home" class="logo">
+                <span class="logo-icon">🧪</span>
+                <span class="logo-text">KatakataLab</span>
+            </a>
+            <nav class="nav" aria-label="主要ナビゲーション">
+                <ul class="nav-list">
+                    <li><a href="../#projects" class="nav-link">ツール</a></li>
+                    <li><a href="../guides/it-basics/" class="nav-link">IT用語</a></li>
+                    <li><a href="../who-is-katakata.html" class="nav-link">運営者</a></li>
+                    <li><a href="../contact.html" class="nav-link">お問い合わせ</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <button type="button" id="theme-toggle" class="theme-btn" aria-label="テーマ切り替え">
+                    <svg viewBox="0 0 24 24" class="svg-icon svg-moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    <svg viewBox="0 0 24 24" class="svg-icon svg-sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41-1.41"/></svg>
+                </button>
+                <button type="button" class="menu-toggle" aria-label="メニューを開く">
+                    <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="guide-page">
+        <section class="section">
+            <div class="guide-hero-card">
+                <span class="guide-kicker">CLIENT-SIDE ARCHITECTURE</span>
+                <h1>サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと</h1>
+                <p class="guide-intro">パスワード生成や文章の差分比較、スクリーンショットの切り抜きなど、「できれば外部へ送りたくないデータ」を扱うツールほど、手元のブラウザだけで処理が完結すると気楽に使えます。KatakataLabのツール群を作るときに決めた、ローカル完結の設計ルールと実装上の注意点を整理しました。</p>
+                <div class="guide-summary">
+                    <span class="guide-chip">Web Crypto乱数</span>
+                    <span class="guide-chip">ローカル画像・文字処理</span>
+                    <span class="guide-chip">DOM安全出力</span>
+                </div>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月17日</p>
+                <div class="guide-actions">
+                    <a href="../password-generator/" class="btn btn-primary">パスワード生成を試す</a>
+                    <a href="password-guide.html" class="btn btn-secondary">パスワード設計ガイドを読む</a>
+                </div>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>「ページを開いた後の計算」をサーバーへ出さない理由と境目</h2>
+                <p>静的サイト上で動くツールは、最初に HTML・CSS・JavaScript をブラウザへ読み込んだあと、入力データの計算や描画をすべて端末内のメモリで完結させられます。これならサーバー側に入力内容が残らず、通信待ちも発生しません。</p>
+                <figure class="guide-diagram" style="margin: 1.5rem 0;">
+                    <svg viewBox="0 0 640 190" width="100%" role="img" aria-label="ブラウザ内のローカル処理と、ページ読込時の静的通信・アナリティクス等を切り分けた境界図">
+                        <rect x="20" y="24" width="380" height="142" rx="10" fill="#0f766e" fill-opacity="0.08" stroke="#0f766e" stroke-width="1.8"/>
+                        <text x="38" y="48" font-size="12" font-weight="700" fill="#0f766e">手元のブラウザ内だけで完結する処理</text>
+                        <text x="38" y="74" font-size="11" fill="currentColor">・パスワード乱数生成（Web Crypto API）</text>
+                        <text x="38" y="96" font-size="11" fill="currentColor">・画像切り抜き・QR描画（Canvas / SVG）</text>
+                        <text x="38" y="118" font-size="11" fill="currentColor">・文章比較・計算結果のDOM描画（textContent）</text>
+                        <text x="38" y="146" font-size="10.5" fill="currentColor" opacity="0.75">→ 入力テキストや画像バイト自体は外部へ送信しない</text>
+
+                        <rect x="424" y="24" width="196" height="142" rx="10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.5"/>
+                        <text x="440" y="48" font-size="11.5" font-weight="700" fill="currentColor">ページ表示に伴う通常通信</text>
+                        <text x="440" y="76" font-size="10.5" fill="currentColor" opacity="0.82">・HTML / CSS / JS の取得</text>
+                        <text x="440" y="98" font-size="10.5" fill="currentColor" opacity="0.82">・Webフォントの読込</text>
+                        <text x="440" y="120" font-size="10.5" fill="currentColor" opacity="0.82">・アクセス解析タグ（入力値なし）</text>
+                        <text x="440" y="146" font-size="10" fill="currentColor" opacity="0.7">※この境界を明記して説明する</text>
+                    </svg>
+                </figure>
+                <p>ただし「完全に無通信」と言い切ってしまうと、通常のページ読み込みや外部フォント・アクセス解析の通信と矛盾します。KatakataLabでは <strong>「入力されたパスワードや画像そのものをサーバーへ送らない」</strong> ことを仕様の軸にしつつ、ページ表示自体の通信とは明確に書き分けています。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>実装時に気をつけた5つの設計ポイント</h2>
+                <div class="responsive-table-container"><table class="guide-table">
+                    <thead>
+                        <tr>
+                            <th>観点</th>
+                            <th>避けたい実装</th>
+                            <th>KatakataLabでの実装方針</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1. 乱数の品質</td>
+                            <td><code>Math.random()</code> や <code>% length</code> による偏りのある文字選び</td>
+                            <td><code>crypto.getRandomValues</code> と棄却サンプリングで偏りをなくす</td>
+                        </tr>
+                        <tr>
+                            <td>2. 画像処理とメタ情報</td>
+                            <td>サーバーへアップロードして変換・Exifを残したまま出力</td>
+                            <td>Canvas へ再描画してローカル保存し、送信ゼロかつ余分な情報を落とす</td>
+                        </tr>
+                        <tr>
+                            <td>3. 入力データの残存</td>
+                            <td>パスワードや機密文章を安易に <code>localStorage</code> へ保存</td>
+                            <td>認証情報や比較文はメモリ上だけに置き、設定やメモだけを必要に応じて保存</td>
+                        </tr>
+                        <tr>
+                            <td>4. 画面出力の安全性</td>
+                            <td>入力文字をそのまま <code>innerHTML</code> へ差し込む</td>
+                            <td><code>textContent</code> と DOM 要素生成を徹底し、HTMLタグ文字列を無害化して表示</td>
+                        </tr>
+                        <tr>
+                            <td>5. 計測イベントの中身</td>
+                            <td>ユーザーが入力した文章や検索語をそのまま計測へ送る</td>
+                            <td>ツール利用の開始・種別IDだけを記録し、入力文字列や画像の値は含めない</td>
+                        </tr>
+                    </tbody>
+                </table></div>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>1〜3の深掘り：乱数の偏り・Canvas出力・ブラウザ保存の線引き</h2>
+                <h3>1. パスワード生成は剰余バイアスを避ける</h3>
+                <p>暗号論的擬似乱数生成器（<code>crypto.getRandomValues</code>）を使っても、<code>randomByte % charset.length</code> のように単純な余りで文字を選ぶと、先頭付近の文字がわずかに出やすくなります。<code>pwd-logic.js</code> では文字集合のサイズで割り切れる範囲外の値を捨てて引き直す（棄却サンプリング）処理を入れ、単体テストでも分布と長さを確かめています。</p>
+                <h3>2. 画像ツールの入出力とメモリ制限</h3>
+                <p><a href="../screenshot-crop/">スクショ端カット</a> や <a href="../ogp-simulator/">OGPシミュレーター</a> では、選択された画像をブラウザのファイル読み込み機能から Canvas へ描き、切り抜きやガイド線表示をローカルだけで行います。ブラウザ内処理は気軽な反面、端末のメモリ容量に依存するため、極端に巨大な画像を連続処理したときの負荷には注意が必要です。</p>
+                <h3>3. <code>localStorage</code> に残してよいもの・残さないもの</h3>
+                <p>ブラウザ内保存（<code>localStorage</code>）は便利ですが、同じ PC を共有する人からもブラウザの開発者ツールで見えます。テーマ設定（ライト／ダーク）や計算ツールのメモ枠などは利便性のために保存しつつ、生成したパスワードや比較にかけた文章は閉じれば消える設計にしました。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>4〜5の深掘り：DOM 出力の安全と計測の境界</h2>
+                <p><a href="../text-diff/">テキスト差分チェック</a> やリスト系ツールでは、ユーザーが HTML や <code>&lt;img onerror=...&gt;</code> のようなコード片を貼り付ける場面が普通にあります。そこで結果領域の描画に <code>innerHTML</code> を使わず、<code>document.createElement</code> と <code>textContent</code> の組み合わせで組み立てることで、意図しないスクリプト実行を構造的に防いでいます。</p>
+                <p>また、外部依存についても「QRコード生成ライブラリは公開リポジトリ内に版とハッシュを記録したうえで自己ホスト同梱する」「アナリティクス側へ入力本文を絶対に渡さない」といった検査を自動テストへ組み込み、修正のたびに壊れていないか確認できるようにしています。</p>
+                <div class="guide-callout"><strong>ブラウザ完結ツールの注意点:</strong> 送信を行わなくても、共有端末のスクリーンショットやブラウザ拡張機能の影響までサイト側で防ぐことはできません。機密性の高い内容では、作業後にタブを閉じる・シークレットウィンドウを使うといった使い分けもあわせておすすめしています。</div>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>よくある疑問と、公開ツールとして正直に伝えるライン</h2>
+                <h3>Q. なぜサーバー側の API を使わずブラウザ完結にこだわっているのですか？</h3>
+                <p>パスワードの生成、社内の下書き文章の比較、手元スクリーンショットの端カットといった日常の作業では、「一度でも外部サーバーへ送ること」自体をためらう人が多いからです。計算処理をブラウザ内へ閉じておけば、利用者側の心理的なハードルを下げられ、サーバー側の維持費や障害ポイントも減らせます。</p>
+                <h3>Q. 「ローカル処理」と書けばセキュリティはそれで十分と言えますか？</h3>
+                <p>十分とは言えません。ブラウザ内処理は「サーバーへの送信リスクをなくす」だけであり、たとえばツール自体が出力画面へ <code>innerHTML</code> でスクリプトを実行してしまったり、URL パラメータに機密文字列を含めて共有したりすれば別の危険が生まれます。そのため、安全な DOM 出力方法、外部ライブラリの自己ホスト、利用時の限界の説明をセットで設計しています。</p>
+                <h3>Q. スマホのオフライン環境（機内モードなど）でも動きますか？</h3>
+                <p>一度ページを開いて読み込みが終わった後であれば、計算処理や画像処理そのものはネット接続なしでも動きます。さらに PWA（Service Worker）に対応しているツールでは、キャッシュされた画面をそのままオフラインで開いて使うこともできます。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>こちらの記事もおすすめ</h2>
+                <ul>
+                    <li><a href="password-guide.html">安全なパスワード作成の考え方ガイド</a></li>
+                    <li><a href="it-basics/cookie-storage.html">IT用語ノート：CookieとlocalStorageの違い</a></li>
+                    <li><a href="it-basics/security.html">IT用語ノート：セキュリティの基本と多層防御</a></li>
+                </ul>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>運営者・この記事について</h2>
+                <p>この記事は、<a href="../who-is-katakata.html">KatakataLab 運営者「かたかた」</a> が小規模ツール群を静的配置で設計・公開する中で採用したローカル処理の原則をまとめたものです。各ツールの詳しい入力仕様や制限事項は、それぞれのツールページ内の説明もあわせてご覧ください。</p>
+            </div>
+        </section>
+    </main>
+
+    <div class="menu-overlay" id="menu-overlay" aria-hidden="true"></div>
+    <div class="mobile-menu drawer-menu" aria-hidden="true">
+        <div class="mobile-menu-inner">
+            <nav class="mobile-nav" aria-label="モバイルナビゲーション">
+                <ul class="mobile-nav-list">
+                    <li><a href="../#projects" class="mobile-nav-link">🧰 ツール一覧</a></li>
+                    <li><a href="../guides/it-basics/" class="mobile-nav-link">📓 IT用語ノート</a></li>
+                    <li><a href="../who-is-katakata.html" class="mobile-nav-link">🧑‍💻 かたかたって誰？</a></li>
+                    <li><a href="../contact.html" class="mobile-nav-link">✉️ お問い合わせ</a></li>
+                    <li class="mobile-nav-sep"></li>
+                    <li><a href="../terms.html" class="mobile-nav-link">📄 利用規約</a></li>
+                    <li><a href="../privacy.html" class="mobile-nav-link">🔒 プライバシーポリシー</a></li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-links">
+                <a href="../contact.html">お問い合わせ</a>
+                <a href="../who-is-katakata.html">運営者情報</a>
+                <a href="../terms.html" target="_blank" rel="noopener noreferrer">利用規約</a>
+                <a href="../privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>
+                <a href="../sitemap.html">サイトマップ</a>
+            </div>
+            <p>&copy; 2024-2026 KatakataLab. All Rights Reserved.</p>
+        </div>
+    </footer>
+    <script src="../script.js"></script>
+</body>
+</html>

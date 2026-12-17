@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FYFPS7L9X9"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-FYFPS7L9X9', { 'anonymize_ip': true });
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ | KatakataLab</title>
+    <meta name="description" content="GitHub Actionsからレンタルサーバーへ静的サイトを配信するときに起きやすい古いCSS・HTML残りや削除漏れを防ぐ、バージョン付与と切り分け手順の実録です。">
+    <link rel="canonical" href="https://katakatalab.com/guides/static-site-deploy-cache.html">
+    <meta property="og:title" content="静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ | KatakataLab">
+    <meta property="og:description" content="GitHub Actionsからレンタルサーバーへ静的サイトを配信するときに起きやすい古いCSS・HTML残りや削除漏れを防ぐ、バージョン付与と切り分け手順の実録です。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://katakatalab.com/guides/static-site-deploy-cache.html">
+    <meta property="og:image" content="https://katakatalab.com/ogp.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ | KatakataLab">
+    <meta name="twitter:description" content="GitHub Actionsからレンタルサーバーへ静的サイトを配信するときに起きやすい古いCSS・HTML残りや削除漏れを防ぐ、バージョン付与と切り分け手順の実録です。">
+    <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
+    <meta name="twitter:site" content="@Katakata_toybox">
+    <link rel="stylesheet" href="../style.css?v=20260824-responsive">
+    <link rel="icon" href="../icon.svg" type="image/svg+xml">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ",
+      "description": "GitHub Actionsからレンタルサーバーへ静的サイトを配信するときに起きやすい古いCSS・HTML残りや削除漏れを防ぐ、バージョン付与と切り分け手順の実録です。",
+      "datePublished": "2026-12-17",
+      "dateModified": "2026-12-17",
+      "author": {
+        "@type": "Person",
+        "name": "かたかた",
+        "url": "https://katakatalab.com/who-is-katakata.html"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "KatakataLab",
+        "url": "https://katakatalab.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://katakatalab.com/ogp.png"
+        }
+      },
+      "mainEntityOfPage": "https://katakatalab.com/guides/static-site-deploy-cache.html"
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "KatakataLab", "item": "https://katakatalab.com/" },
+        { "@type": "ListItem", "position": 2, "name": "実用ガイド", "item": "https://katakatalab.com/guides/tool-selection-guide.html" },
+        { "@type": "ListItem", "position": 3, "name": "静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ", "item": "https://katakatalab.com/guides/static-site-deploy-cache.html" }
+      ]
+    }
+    </script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3845885843809455" crossorigin="anonymous"></script>
+</head>
+<body>
+    <script>try{if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark-mode');}catch(e){}</script>
+    <header class="header">
+        <div class="container header-container">
+            <a href="../#home" class="logo">
+                <span class="logo-icon">🧪</span>
+                <span class="logo-text">KatakataLab</span>
+            </a>
+            <nav class="nav" aria-label="主要ナビゲーション">
+                <ul class="nav-list">
+                    <li><a href="../#projects" class="nav-link">ツール</a></li>
+                    <li><a href="../guides/it-basics/" class="nav-link">IT用語</a></li>
+                    <li><a href="../who-is-katakata.html" class="nav-link">運営者</a></li>
+                    <li><a href="../contact.html" class="nav-link">お問い合わせ</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <button type="button" id="theme-toggle" class="theme-btn" aria-label="テーマ切り替え">
+                    <svg viewBox="0 0 24 24" class="svg-icon svg-moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    <svg viewBox="0 0 24 24" class="svg-icon svg-sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41-1.41"/></svg>
+                </button>
+                <button type="button" class="menu-toggle" aria-label="メニューを開く">
+                    <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="guide-page">
+        <section class="section">
+            <div class="guide-hero-card">
+                <span class="guide-kicker">DEPLOY & CACHE OPERATIONS</span>
+                <h1>静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ</h1>
+                <p class="guide-intro">「手元のブラウザでは直っているのに、本番URLを開くとレイアウトが崩れたまま」「CSSだけ古い版が読まれている」。個人開発で静的HTMLサイトを運用していると、公開作業の直後にこうしたすれ違いが起きがちです。KatakataLabの配信パイプラインで採り入れた、事故を防ぐための仕組みと切り分けの順番をまとめました。</p>
+                <div class="guide-summary">
+                    <span class="guide-chip">自動配信の流れ</span>
+                    <span class="guide-chip">キャッシュバスティング</span>
+                    <span class="guide-chip">公開後の版確認</span>
+                </div>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月17日</p>
+                <div class="guide-actions">
+                    <a href="it-basics/deploy.html" class="btn btn-primary">デプロイの基本を見る</a>
+                    <a href="it-basics/cache.html" class="btn btn-secondary">キャッシュの仕組みを読む</a>
+                </div>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>「上書きしたはずなのに直らない」が起きる4つの段階</h2>
+                <p>修正したHTMLやCSSが閲覧者の画面に届くまでには、少なくとも4つの段階があります。どこで止まっているのかを混ぜて考えると原因が見えなくなるため、KatakataLabでは次の流れで順番に追えるように設計しています。</p>
+                <figure class="guide-diagram" style="margin: 1.5rem 0;">
+                    <svg viewBox="0 0 640 165" width="100%" role="img" aria-label="Gitのコミットから自動ビルド、サーバー反映、クエリ付与、ブラウザ到達までの4段階の図解">
+                        <defs>
+                            <marker id="dep-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor" opacity="0.65"/>
+                            </marker>
+                        </defs>
+                        <rect x="16" y="34" width="132" height="74" rx="8" fill="#1f5c99" fill-opacity="0.08" stroke="#1f5c99" stroke-width="1.6"/>
+                        <text x="82" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">1. Git 統合</text>
+                        <text x="82" y="84" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.78">テスト通過後 mainへ</text>
+
+                        <line x1="150" y1="71" x2="174" y2="71" stroke="currentColor" stroke-width="1.8" opacity="0.6" marker-end="url(#dep-arr)"/>
+
+                        <rect x="178" y="34" width="132" height="74" rx="8" fill="#0f766e" fill-opacity="0.08" stroke="#0f766e" stroke-width="1.6"/>
+                        <text x="244" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">2. 組立と版付け</text>
+                        <text x="244" y="84" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.78">?v=ハッシュ自動書換</text>
+
+                        <line x1="312" y1="71" x2="336" y2="71" stroke="currentColor" stroke-width="1.8" opacity="0.6" marker-end="url(#dep-arr)"/>
+
+                        <rect x="340" y="34" width="132" height="74" rx="8" fill="#b45309" fill-opacity="0.08" stroke="#b45309" stroke-width="1.6"/>
+                        <text x="406" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">3. サーバー同期</text>
+                        <text x="406" y="84" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.78">旧ファイル削除と配置</text>
+
+                        <line x1="474" y1="71" x2="498" y2="71" stroke="currentColor" stroke-width="1.8" opacity="0.6" marker-end="url(#dep-arr)"/>
+
+                        <rect x="502" y="34" width="122" height="74" rx="8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.45"/>
+                        <text x="563" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">4. 公開版照合</text>
+                        <text x="563" y="84" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.78">version.txt で一致確認</text>
+
+                        <text x="320" y="138" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">「サーバーが古いか」「ブラウザが古いCSSを握っているか」を2と4で切り分けられるようにしています</text>
+                    </svg>
+                </figure>
+                <p>初期のころは、FTP や手動コピーで直したファイルだけを上げていたため、削除したはずの古いテストページがサーバー上に残ったり、HTML側だけ上がって CSS の参照バージョンが古いままズレたりしていました。今は自動組み立てと公開確認をセットにして、人手の抜けをなくしています。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>更新漏れを防ぐために採り入れた3つの実務工夫</h2>
+                <div class="responsive-table-container"><table class="guide-table">
+                    <thead>
+                        <tr>
+                            <th>起きやすい問題</th>
+                            <th>対策の仕組み</th>
+                            <th>運用のメリット</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>CSS・JS を直しても訪問者のブラウザで古いファイルが使われる</td>
+                            <td>配信前にHTML内の <code>style.css?v=...</code> や <code>script.js?v=...</code> へ入力ハッシュを自動埋め込み</td>
+                            <td>手動で <code>?v=日付</code> を書き換え忘れる心配がなくなり、変更があった回だけ新しいURLとして読まれる</td>
+                        </tr>
+                        <tr>
+                            <td>公開中のブラウザに「古いHTML＋新しいCSS」が混ざる</td>
+                            <td>サーバー転送時に <code>--delay-updates</code> と <code>--delete-after</code> を使い、最後にまとめて切り替える</td>
+                            <td>転送途中でページが開かれたときの不整合や、不要ファイルの残り方を抑えられる</td>
+                        </tr>
+                        <tr>
+                            <td>現在サーバーに乗っている版がどれかすぐ分からない</td>
+                            <td>公開ディレクトリ直下にコミット識別子だけの <code>public-source-version.txt</code> を出力</td>
+                            <td>「反映が済んでいるか」をブラウザや自動テストから1リクエストで確かめられる</td>
+                        </tr>
+                    </tbody>
+                </table></div>
+                <p>とくに効果を感じているのが、<strong><code>style.css?v=</code> の自動更新</strong> と <strong><code>public-source-version.txt</code> の配置</strong> です。見た目が古いと感じたとき、「まず版番号テキストを見て本番が最新コミットになっているか確認し、最新ならキャッシュやブラウザ側を見る」と決められるだけで調査時間が数分で済むようになります。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>別管理のディレクトリを上書きで消さない境界の引き方</h2>
+                <p>一つのドメインの中に、通常の静的ページ群と、独立してビルド・配信したいサブアプリ群（たとえば音楽ファンサイトや学習ラボ）が同居する構成では、一括同期のコマンドが別アプリまで消してしまわない配慮が必要です。</p>
+                <ul>
+                    <li><strong>除外リストを明示する:</strong> ルート配信側の同期では <code>--exclude 'higedanfan/'</code> や <code>--exclude 'pikalab/'</code> のように独立管理のディレクトリを外し、ルート更新が他領域を巻き込まないようにします。</li>
+                    <li><strong>一時的な組み立て先を分ける:</strong> ソース管理上の公開ディレクトリ（<code>public-build</code> など）へ必要なファイルだけを収集・検証してから転送し、<code>tests/</code> や <code>.github/</code> や作業メモが本番サーバーへ紛れ込まないようにします。</li>
+                    <li><strong>PWA（Service Worker）の扱い:</strong> オフライン動作のためにキャッシュを持つアプリでは、<code>sw.js</code> 側のキャッシュ名も更新されないと古い画面を返し続けます。配信確認の自動チェックに「旧版からの更新後に最新画面になるか」まで含めておくと安心です。</li>
+                </ul>
+                <div class="guide-callout"><strong>本番と開発の設定は混ぜない:</strong> 公開用の自動検査と本番配信の権限を分け、開発・テスト用のダミー設定がそのまま本番成果物へ入らない構成にすると、誤配信のリスクを小さく抑えられます。</div>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>反映がおかしいと感じたときの5分間切り分け順</h2>
+                <p>「更新したはずなのに本番が変だ」という場面に出くわしたら、慌ててサーバー側のファイルを直接書き換える前に、次の順で原因を切り分けています。</p>
+                <ol>
+                    <li><strong>配信ジョブのログを見る:</strong> まず GitHub Actions の実行自体が完了しているか、途中の検証で止まっていないかを確認します。</li>
+                    <li><strong>版番号ファイルを開く:</strong> <code>public-source-version.txt</code> に最新の識別子が出ているか確認し、サーバーへ届いたかどうかを確定させます。</li>
+                    <li><strong>クエリ付き URL とキャッシュなし再読み込み:</strong> シークレットウィンドウや DevTools の「キャッシュを無効化（Disable cache）」で開き、手元の古いブラウザ保存が原因かを見分けます。</li>
+                    <li><strong>リンク先の CSS・JS バージョンを見る:</strong> HTML の <code>&lt;head&gt;</code> に書かれた <code>?v=...</code> が切り替わっているか確認し、アセットとHTMLのズレがないか確かめます。</li>
+                    <li><strong>戻す場合は履歴から再配信する:</strong> 本番に不具合が出たときも、サーバーへ直接パッチを当てず、Git の直前コミットやバックアップタグから再配信することで「手元と本番のズレ」を防ぎます。</li>
+                </ol>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>よくある疑問と、個人開発で続けやすい運用のコツ</h2>
+                <h3>Q. 個人開発の小さなサイトでも自動デプロイを組む意味はありますか？</h3>
+                <p>はい。むしろ一人で保守しているサイトほど、「どのファイルをアップロードしたか」「古いテストファイルを消し忘れていないか」を毎回覚えておくのが大変になります。Git の <code>main</code> に統合した状態がそのまま本番の正本になる仕組みにしておくと、数か月後に久しぶりに修正するときも迷わず再開できます。</p>
+                <h3>Q. CSS や JS だけでなく、HTML 自体が古いまま残ることはありますか？</h3>
+                <p>レンタルサーバーの設定や、ブラウザが「戻る」操作などでメモリ上の画面を復元するとき、HTML 本体が少し前の版のまま表示されることがあります。これを避けるには、まず公開ファイル単位のバージョン表記や更新日をページの目に付く場所へ置き、リロード（再読み込み）して日付や番号が最新へ切り替わるかを確かめる習慣が役立ちます。</p>
+                <h3>Q. 手元と本番で Node.js のバージョンが違うと何が困りますか？</h3>
+                <p>ビルド用のスクリプトやパッケージの挙動がローカルとサーバー側で微妙に食い違う原因になります。KatakataLab では <code>.node-version</code> と配信側の実行バージョン設定を同じパッチ番号まで揃え、ローカルで確認した組み立て結果がそのまま本番でも再現されるようにしています。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>こちらの記事もおすすめ</h2>
+                <ul>
+                    <li><a href="it-basics/deploy.html">IT用語ノート：デプロイとは？公開の流れと確認ポイント</a></li>
+                    <li><a href="it-basics/cache.html">IT用語ノート：キャッシュの4つの層と更新されない理由</a></li>
+                    <li><a href="it-basics/git.html">IT用語ノート：Git（ギット）とは？変更履歴を残す仕組み</a></li>
+                </ul>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>運営者・この記事について</h2>
+                <p>この記事は、<a href="../who-is-katakata.html">KatakataLab 運営者「かたかた」</a> が静的サイトの継続運用と自動配信パイプラインを整える中で、実際に起きた差し替えズレや削除漏れを防ぐために残した設計メモです。お使いのホスティング環境や CDN 構成によって細かい挙動は異なるため、ご利用先の仕様にあわせて読み替えてご活用ください。</p>
+            </div>
+        </section>
+    </main>
+
+    <div class="menu-overlay" id="menu-overlay" aria-hidden="true"></div>
+    <div class="mobile-menu drawer-menu" aria-hidden="true">
+        <div class="mobile-menu-inner">
+            <nav class="mobile-nav" aria-label="モバイルナビゲーション">
+                <ul class="mobile-nav-list">
+                    <li><a href="../#projects" class="mobile-nav-link">🧰 ツール一覧</a></li>
+                    <li><a href="../guides/it-basics/" class="mobile-nav-link">📓 IT用語ノート</a></li>
+                    <li><a href="../who-is-katakata.html" class="mobile-nav-link">🧑‍💻 かたかたって誰？</a></li>
+                    <li><a href="../contact.html" class="mobile-nav-link">✉️ お問い合わせ</a></li>
+                    <li class="mobile-nav-sep"></li>
+                    <li><a href="../terms.html" class="mobile-nav-link">📄 利用規約</a></li>
+                    <li><a href="../privacy.html" class="mobile-nav-link">🔒 プライバシーポリシー</a></li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-links">
+                <a href="../contact.html">お問い合わせ</a>
+                <a href="../who-is-katakata.html">運営者情報</a>
+                <a href="../terms.html" target="_blank" rel="noopener noreferrer">利用規約</a>
+                <a href="../privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>
+                <a href="../sitemap.html">サイトマップ</a>
+            </div>
+            <p>&copy; 2024-2026 KatakataLab. All Rights Reserved.</p>
+        </div>
+    </footer>
+    <script src="../script.js"></script>
+</body>
+</html>
