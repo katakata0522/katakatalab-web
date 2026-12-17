@@ -296,6 +296,9 @@ test('no modified public pages contain forbidden internal review jargon', () => 
     'guides/client-side-tool-architecture.html',
     'guides/japanese-webfont-cls-guide.html',
     'guides/responsive-layout-troubleshooting.html',
+    'guides/qr-print-and-margin-guide.html',
+    'guides/text-diff-review-workflow.html',
+    'guides/screenshot-privacy-trimming-guide.html',
     'guides/it-basics/index.html',
   ];
   for (const rel of targets) {

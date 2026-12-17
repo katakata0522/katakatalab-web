@@ -1358,6 +1358,58 @@ body.dark-mode .guide-callout {
   font-size: 0.92rem;
 }
 
+.guide-screenshot {
+  margin: 1.35rem 0 1.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--c-control-border, rgba(45, 52, 54, 0.14));
+  border-radius: 12px;
+  background: var(--c-surface, #ffffff);
+}
+
+.guide-screenshot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid rgba(45, 52, 54, 0.08);
+}
+
+.guide-screenshot figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--c-text-light, #57606f);
+  text-align: center;
+}
+
+.guide-code-block {
+  margin: 1.15rem 0 1.35rem;
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: #172033;
+  color: #edf4ff;
+  border-left: 3px solid #38bdf8;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
+.guide-code-block code {
+  color: inherit;
+  background: transparent;
+  padding: 0;
+}
+
+body.dark-mode .guide-screenshot {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+body.dark-mode .guide-screenshot img {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
 .guide-note {
   font-size: 0.94rem;
 }

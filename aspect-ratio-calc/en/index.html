@@ -198,19 +198,24 @@
 
   <section class="article-content english-content" aria-labelledby="english-guide-title">
     <header>
-      <p><strong>Created by Katakata</strong> · Last reviewed <time datetime="2026-11-28">November 28, 2026</time></p>
+      <p><strong>Created by Katakata</strong> · Last reviewed <time datetime="2026-12-18">December 18, 2026</time></p>
       <h2 id="english-guide-title">How to use Aspect Ratio Calculator</h2>
       <p>Use this calculator when an image, video, embed, or CSS box must keep the same proportions at a new size. Enter a ratio and either width or height; the missing dimension is calculated immediately and the preview helps catch an accidental portrait or landscape orientation.</p>
     </header>
     <section>
       <h3>Practical workflow</h3>
-      <ol><li>Enter the ratio as two positive values, such as 16 and 9, or use detection when you already know both pixel dimensions.</li>
+      <ol><li>Enter the ratio as two positive values, such as 16 and 9, or click detect ratio when you already know both pixel dimensions.</li>
 <li>Enter either the target width or height. The paired dimension updates from the exact ratio and is rounded for practical pixel output.</li>
-<li>Swap orientation when moving between landscape and portrait, then verify the receiving platform does not apply an additional crop.</li></ol>
+<li>Swap orientation when moving between landscape and portrait, then verify the receiving platform does not apply an additional crop or responsive scaling override.</li></ol>
+    </section>
+    <section>
+      <h3>CSS aspect-ratio vs. fixed pixel dimensions</h3>
+      <p>When exporting raster thumbnails or social share cards (such as 1200 x 630 or 1280 x 720), even-numbered pixel outputs reduce subpixel blurring in video encoders and retina downscaling. In modern CSS, setting <code>aspect-ratio: 16 / 9;</code> with <code>width: 100%; height: auto;</code> reserves layout space before media finishes loading, which helps prevent Cumulative Layout Shift (CLS) on initial render.</p>
+      <p>If an embedded iframe or flex child collapses unexpectedly, confirm whether the parent container enforces a competing height or <code>min-height</code> constraint that overrides proportional sizing.</p>
     </section>
     <section>
       <h3>Accuracy and limitations</h3>
-      <p>A matching ratio does not guarantee that text or faces remain visible after a platform crop. The displayed pixel value is a geometric calculation, not a compression or image-quality estimate. For CSS layouts, consider using the native aspect-ratio property and allow the container width to remain responsive.</p>
+      <p>A matching ratio does not guarantee that headlines, UI chrome, or faces remain visible after a platform crop. The displayed pixel value is a geometric calculation, not a compression or image-quality estimate. Always keep critical foreground details inside a generous central safe area when targeting multiple social feeds.</p>
     </section>
     <section>
       <h3>Privacy and data handling</h3>

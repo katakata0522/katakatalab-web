@@ -122,8 +122,21 @@
           <div data-verification-note="true">
             <h3>制作・検証メモ</h3>
             <p>収録100パターンのプレビュー再生・速度変更・コードコピー機能はデスクトップ版およびモバイル幅のChrome系ブラウザで動作確認しています。CSSアニメーションの見た目やフレームレートは利用端末のリフレッシュレート・OSの視覚効果設定に依存します。詳しい確認方針は<a href="../about-katakatalab.html#verification-policy">KatakataLabの検証ポリシー</a>をご覧ください。</p>
-            <p>作成者: かたかた / 更新日: 2026年11月28日</p>
+            <p>作成者: かたかた / 更新日: 2026年12月18日</p>
           </div>
+        </section>
+        <section>
+          <h2>実装前に確かめておきたいチェックリストとよくあるつまずき</h2>
+          <p>図鑑で動きのパターンを選んだあと、実際のWebページへ組み込む前に次の4点を見直しておくと、表示崩れや操作性の低下を防ぎやすくなります。</p>
+          <ul>
+            <li><strong>アニメーションさせるプロパティを絞る:</strong> <code>width</code> や <code>top</code> を連続変化させるとページ全体のレイアウト再計算が走りやすいため、原則として <code>transform</code> と <code>opacity</code> の範囲で動きを作ります。</li>
+            <li><strong>OSの視差効果オフ設定に対応する:</strong> 画面の揺れや移動で酔いやすい利用者のために、<code>@media (prefers-reduced-motion: reduce)</code> で動きを止めるか穏やかなフェードへ落とす記述を残します。</li>
+            <li><strong>クリック判定と重なり順を壊さない:</strong> ホバーでカードを上へ浮かせる場合は、元の領域と浮いた後の領域の境界でチラつき（ジッター）が起きないよう <code>pointer-events</code> や余白を確認します。</li>
+            <li><strong>スマートフォン幅で画面外へ飛ばないか確認する:</strong> 横スライドインなどの初期状態（<code>translateX</code>）を使う場合、親要素に <code>overflow: hidden</code> や <code>overflow-x: clip</code> がないとページ全体が横に伸びてしまいます。</li>
+          </ul>
+          <h3>よくある質問</h3>
+          <p><strong>Q. コピーしたコードはそのまま商用・個人制作のサイトに使えますか？</strong><br>はい。収録している HTML / CSS / Tailwind のスニペットは、個人サイトや制作案件の学習・組み込みの出発点として自由にご活用いただけます。サイト固有の配色やアクセシビリティ要件にあわせて調整のうえご利用ください。</p>
+          <p><strong>Q. Tailwind CSS と素の CSS のどちらを選ぶべきですか？</strong><br>簡単なマイクロインタラクションを複数画面へ素早く当てる場合は Tailwind クラス、複雑なキーフレームや再利用コンポーネントとしてまとめる場合は素の CSS（カスタムクラス）に切る方が見通しを保ちやすくなります。</p>
         </section>
         <nav aria-label="関連ページ">
           <ul>

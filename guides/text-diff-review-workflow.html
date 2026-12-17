@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FYFPS7L9X9"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-FYFPS7L9X9', { 'anonymize_ip': true });
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順 | KatakataLab</title>
+    <meta name="description" content="記事の推敲前後、HTMLメタタグの直し漏れ、改行コード（CRLF/LF）混在によるノイズなど、個人開発の公開前に差分（diff）で確認すると見落としを大きく減らせるポイントをまとめました。">
+    <link rel="canonical" href="https://katakatalab.com/guides/text-diff-review-workflow.html">
+    <meta property="og:title" content="公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順 | KatakataLab">
+    <meta property="og:description" content="記事の推敲前後、HTMLメタタグの直し漏れ、改行コード（CRLF/LF）混在によるノイズなど、個人開発の公開前に差分（diff）で確認すると見落としを大きく減らせるポイントをまとめました。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://katakatalab.com/guides/text-diff-review-workflow.html">
+    <meta property="og:image" content="https://katakatalab.com/ogp.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順 | KatakataLab">
+    <meta name="twitter:description" content="記事の推敲前後、HTMLメタタグの直し漏れ、改行コード（CRLF/LF）混在によるノイズなど、個人開発の公開前に差分（diff）で確認すると見落としを大きく減らせるポイントをまとめました。">
+    <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
+    <meta name="twitter:site" content="@Katakata_toybox">
+    <link rel="stylesheet" href="../style.css?v=20261218-guides">
+    <link rel="icon" href="../icon.svg" type="image/svg+xml">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順",
+      "description": "記事の推敲前後、HTMLメタタグの直し漏れ、改行コード（CRLF/LF）混在によるノイズなど、個人開発の公開前に差分（diff）で確認すると見落としを大きく減らせるポイントをまとめました。",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Person",
+        "name": "かたかた",
+        "url": "https://katakatalab.com/who-is-katakata.html"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "KatakataLab",
+        "url": "https://katakatalab.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://katakatalab.com/ogp.png"
+        }
+      },
+      "mainEntityOfPage": "https://katakatalab.com/guides/text-diff-review-workflow.html"
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "KatakataLab", "item": "https://katakatalab.com/" },
+        { "@type": "ListItem", "position": 2, "name": "実用ガイド", "item": "https://katakatalab.com/guides/tool-selection-guide.html" },
+        { "@type": "ListItem", "position": 3, "name": "公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順", "item": "https://katakatalab.com/guides/text-diff-review-workflow.html" }
+      ]
+    }
+    </script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3845885843809455" crossorigin="anonymous"></script>
+</head>
+<body>
+    <script>try{if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark-mode');}catch(e){}</script>
+    <header class="header">
+        <div class="container header-container">
+            <a href="../#home" class="logo">
+                <span class="logo-icon">🧪</span>
+                <span class="logo-text">KatakataLab</span>
+            </a>
+            <nav class="nav" aria-label="主要ナビゲーション">
+                <ul class="nav-list">
+                    <li><a href="../#projects" class="nav-link">ツール</a></li>
+                    <li><a href="../guides/it-basics/" class="nav-link">IT用語</a></li>
+                    <li><a href="../who-is-katakata.html" class="nav-link">運営者</a></li>
+                    <li><a href="../contact.html" class="nav-link">お問い合わせ</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <button type="button" id="theme-toggle" class="theme-btn" aria-label="テーマ切り替え">
+                    <svg viewBox="0 0 24 24" class="svg-icon svg-moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    <svg viewBox="0 0 24 24" class="svg-icon svg-sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41-1.41"/></svg>
+                </button>
+                <button type="button" class="menu-toggle" aria-label="メニューを開く">
+                    <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="guide-page">
+        <section class="section">
+            <div class="guide-hero-card">
+                <span class="guide-kicker">DIFF REVIEW WORKFLOW</span>
+                <h1>公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順</h1>
+                <p class="guide-intro">長文記事の価格表を1か所だけ直したつもりが別の段落が消えていたり、設定ファイルを書き換えたつもりが <code>CRLF/LF</code> の改行差分でファイル全体が変更扱いになっていたり——。一人開発でレビュー相手がいないときほど、「変更前と変更後の差分（diff）だけを並べて読む」習慣が大きな事故を防いでくれます。</p>
+                <div class="guide-summary">
+                    <span class="guide-chip">行単位と文字単位の使い分け</span>
+                    <span class="guide-chip">改行・空白ノイズ除去</span>
+                    <span class="guide-chip">公開前のピンポイント点検</span>
+                </div>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月18日</p>
+                <div class="guide-actions">
+                    <a href="../text-diff/" class="btn btn-primary">テキスト差分チェックを使う</a>
+                    <a href="it-basics/git.html" class="btn btn-secondary">Gitの仕組みを読む</a>
+                </div>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>全文の読み直しだけでは間違いを見落としやすい理由</h2>
+                <p>人間が自分で書いた文章や設定ファイルを最初から最後まで読み直すと、頭の中の「こう書いたはず」という記憶が補完されてしまい、1文字のタイプミスや1行の削除に気づきにくくなります。</p>
+                <figure class="guide-diagram" style="margin: 1.5rem 0;">
+                    <svg viewBox="0 0 640 175" width="100%" role="img" aria-label="文字単位の比較と行単位の比較で得意な確認対象が異なることを示す図解">
+                        <rect x="20" y="24" width="286" height="122" rx="10" fill="#1f5c99" fill-opacity="0.08" stroke="#1f5c99" stroke-width="1.6"/>
+                        <text x="163" y="50" text-anchor="middle" font-size="12" font-weight="700" fill="#1f5c99">文字単位（文章・日本語向け）</text>
+                        <text x="163" y="78" text-anchor="middle" font-size="11" fill="currentColor">助詞の「を/に」・数字の桁ズレをピンポイント表示</text>
+                        <text x="163" y="100" text-anchor="middle" font-size="11" fill="currentColor">料金改定の文言・利用規約の追記確認に有効</text>
+                        <text x="163" y="126" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.76">長い段落の一部直しでも変更単語だけ光る</text>
+
+                        <rect x="334" y="24" width="286" height="122" rx="10" fill="#0f766e" fill-opacity="0.08" stroke="#0f766e" stroke-width="1.6"/>
+                        <text x="477" y="50" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">行単位（コード・設定ファイル向け）</text>
+                        <text x="477" y="78" text-anchor="middle" font-size="11" fill="currentColor">JSON・sitemap.xml・robots.txtの行追加/削除</text>
+                        <text x="477" y="100" text-anchor="middle" font-size="11" fill="currentColor">「意図しない行の消し込み」を即座に発見</text>
+                        <text x="477" y="126" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.76">改行・連続空白を揃える比較オプションと相性◎</text>
+                    </svg>
+                </figure>
+                <p>差分チェックを挟むと、「変わった部分だけ」に視線が集中するため、直し漏れや巻き添え削除を数秒で炙り出せます。特に <code>title</code> や <code>canonical</code> のコピーミス、価格や日付の更新漏れを見つけるのに効果的です。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>文章・設定ごとの比較モード選び方</h2>
+                <div class="responsive-table-container"><table class="guide-table">
+                    <thead>
+                        <tr>
+                            <th>確認したいファイル・文章</th>
+                            <th>おすすめの比較方式</th>
+                            <th>気をつける見落とし</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>記事本文・利用規約・お知らせ</td>
+                            <td>文字単位（左右比較）</td>
+                            <td>「てにをは」の直し、金額や日時の半角・全角、句読点の抜け</td>
+                        </tr>
+                        <tr>
+                            <td>HTML <code>&lt;head&gt;</code>・<code>sitemap.xml</code>・<code>robots.txt</code></td>
+                            <td>行単位（統合 / 左右比較）</td>
+                            <td>閉じタグ抜け、絶対URLのタイポ、意図しない行の削除</td>
+                        </tr>
+                        <tr>
+                            <td>OS やエディタ間でやり取りした設定ファイル</td>
+                            <td>行単位＋「改行・連続空白をそろえる」有効</td>
+                            <td><code>CRLF</code> と <code>LF</code> の混在だけで全行赤く見えるノイズを隠さず、まず純粋な中身の違いだけ先に見る</td>
+                        </tr>
+                        <tr>
+                            <td>AI ツールが出力した修正案との照合</td>
+                            <td>行単位（左右比較）</td>
+                            <td>既存のコメントや関係ないメタ情報まで勝手に省略（<code>...</code>）されていないか</td>
+                        </tr>
+                    </tbody>
+                </table></div>
+                <p>特に最後の「既存行の巻き添え省略」は、個人開発でAI補助を使い始めた人が一番踏みやすい失敗です。貼り替える前に差分チェックへ通す習慣をつけると、「気づいたら前の機能が消えていた」事故をほぼゼロにできます。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>改行コードと空白の違いを整理して「本物の差分」だけ見る</h2>
+                <p>Windows（<code>CRLF</code>）と macOS / Linux（<code>LF</code>）の間でテキストをやり取りしたり、フォーム経由で文章を受け取ったりすると、中身は一言一句同じなのにエディタや Git の比較画面では「全行変更」と出ることがあります。</p>
+                <pre class="guide-code-block"><code>// diff-engine の比較前正規化イメージ
+function normalizeForCompare(text, ignoreWhitespace) {
+  const unifiedLineEndings = text.replace(/\r\n?/g, '\n');
+  if (!ignoreWhitespace) return unifiedLineEndings;
+  return unifiedLineEndings.replace(/[ \t]+/g, ' ').replace(/ \n/g, '\n');
+}</code></pre>
+                <p>KatakataLab の <a href="../text-diff/">テキスト差分チェック</a> では、「行末・連続する空白をそろえる」スイッチを入れるとこうした見た目のノイズを外して実質的な文章変化だけをハイライトでき、逆にスペース1個の有無まで厳密に比べたいときはオフにして確かめられます。</p>
+                <figure class="guide-screenshot">
+                    <img src="assets/text-diff-screen.png" alt="KatakataLabのテキスト差分チェックツールで設定変更の前後を比較している画面" width="1200" height="720" loading="lazy">
+                    <figcaption>ブラウザ内で動作するテキスト差分チェック画面。比較単位（文字/行）と表示形式（左右/統合）を切り替えて確認できます</figcaption>
+                </figure>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>KatakataLab が公開直前に見ている 4 つの差分チェック習慣</h2>
+                <ol>
+                    <li><strong><code>git diff --stat</code> で変更ファイル数を見る:</strong> 1記事直しただけなのに 5 ファイル変わっていないか、対象外ファイルの混入を最初に弾きます。</li>
+                    <li><strong>赤（削除）行だけ先に目を通す:</strong> 追加行より怖いのは「消したつもりがない行が消えている」ケースです。赤字になった行に大切な設定や既存の解説がないか追います。</li>
+                    <li><strong>公開日と <code>dateModified</code> と <code>sitemap.xml</code> を並べる:</strong> 記事本文の更新日、JSON-LD 内の日付、サイトマップの日付が揃っているか比較します。</li>
+                    <li><strong>比較に使った文章はブラウザを閉じれば残さない:</strong> 下書きや確認用テキストはサーバーへ送信せずメモリ上だけで処理しているため、仕事の下書きも気兼ねなく確かめられます。</li>
+                </ol>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>よくある疑問と、差分レビューを続けるコツ</h2>
+                <h3>Q. 長い HTML や設定ファイルをまるごと比べると見にくくなりませんか？</h3>
+                <p>全体を見比べる場合でも、「変更があった箇所の周辺だけ残る統合表示」へ切り替えると変化点へすぐ飛べます。さらに編集範囲を「このセクションだけ」と小さく区切って修正・確認すると、差分の量も少なく保てます。</p>
+                <h3>Q. Git の diff とブラウザの差分ツールの使い分けは？</h3>
+                <p>コードやサイト全体の一括変更を確認するときは Git の <code>git diff</code> が便利です。一方、メールの下書き文、別の企画書から差し替えた箇所、AI に要約させた文章と元のメモなど、リポジトリに入っていないテキスト同士を比べるときはブラウザツールがすぐ開けて重宝します。</p>
+                <h3>Q. 「文字単位」だと行をまたいだ入れ替えが追いつらいときは？</h3>
+                <p>大きく段落を並び替えたときは、一度「行単位」に切り替えてブロック単位の移動を把握し、最後に細かい言い回しだけを「文字単位」で確認する2段階がおすすめです。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>こちらの記事もおすすめ</h2>
+                <ul>
+                    <li><a href="static-site-deploy-cache.html">静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ</a></li>
+                    <li><a href="it-basics/git.html">IT用語ノート：Git（ギット）とは？変更履歴を残す仕組み</a></li>
+                    <li><a href="it-basics/encoding-newline.html">IT用語ノート：文字コードと改行コードの違い</a></li>
+                </ul>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>運営者・この記事について</h2>
+                <p>この記事は、<a href="../who-is-katakata.html">KatakataLab 運営者「かたかた」</a> が複数記事・設定ファイルの更新時にミスを防ぐため回しているレビュー手順をまとめたものです。比較処理自体はブラウザ内で完結しますが、社外秘データや個人情報を扱う際は共有端末の画面のぞき見やブラウザ拡張機能の有無にもご配慮ください。</p>
+            </div>
+        </section>
+    </main>
+
+    <div class="menu-overlay" id="menu-overlay" aria-hidden="true"></div>
+    <div class="mobile-menu drawer-menu" aria-hidden="true">
+        <div class="mobile-menu-inner">
+            <nav class="mobile-nav" aria-label="モバイルナビゲーション">
+                <ul class="mobile-nav-list">
+                    <li><a href="../#projects" class="mobile-nav-link">🧰 ツール一覧</a></li>
+                    <li><a href="../guides/it-basics/" class="mobile-nav-link">📓 IT用語ノート</a></li>
+                    <li><a href="../who-is-katakata.html" class="mobile-nav-link">🧑‍💻 かたかたって誰？</a></li>
+                    <li><a href="../contact.html" class="mobile-nav-link">✉️ お問い合わせ</a></li>
+                    <li class="mobile-nav-sep"></li>
+                    <li><a href="../terms.html" class="mobile-nav-link">📄 利用規約</a></li>
+                    <li><a href="../privacy.html" class="mobile-nav-link">🔒 プライバシーポリシー</a></li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-links">
+                <a href="../contact.html">お問い合わせ</a>
+                <a href="../who-is-katakata.html">運営者情報</a>
+                <a href="../terms.html" target="_blank" rel="noopener noreferrer">利用規約</a>
+                <a href="../privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>
+                <a href="../sitemap.html">サイトマップ</a>
+            </div>
+            <p>&copy; 2024-2026 KatakataLab. All Rights Reserved.</p>
+        </div>
+    </footer>
+    <script src="../script.js"></script>
+</body>
+</html>

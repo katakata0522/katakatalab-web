@@ -589,7 +589,7 @@
                             通常、ブラウザはHTMLを上から解析し、CSSを読み込み、さらにDOMツリーが完成して「どの場所にどのフォントを当てるか」が決まるまで、フォントファイルをダウンロードしません。そのため、フォントのロードが一歩遅れてカクつきが発生します。
                         </p>
                         <p>
-                            そこで、`head` タグの非常に早い段階で以下のように記述します：
+                            そこで、<code>head</code> タグの非常に早い段階で以下のように記述します：
                         </p>
                         <pre class="article-code-block" tabindex="0" role="region" aria-label="フォントを先読みするHTMLの例"><span class="code-block-header">html</span><code>&lt;link rel="preload" href="./fonts/my-round-font.woff2" as="font" type="font/woff2" crossorigin&gt;</code></pre>
                         <p>
