@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FYFPS7L9X9"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-FYFPS7L9X9', { 'anonymize_ip': true });
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OGP画像の切り抜き位置をSNS別に確認して見えた設計基準 | KatakataLab</title>
+    <meta name="description" content="1200×630pxで作ったOGP画像がX・LINE・Facebook・Slackでどう切り抜かれるかを比較し、中央セーフゾーンと公開前チェック手順をまとめました。">
+    <link rel="canonical" href="https://katakatalab.com/guides/ogp-sns-verification.html">
+    <meta property="og:title" content="OGP画像の切り抜き位置をSNS別に確認して見えた設計基準 | KatakataLab">
+    <meta property="og:description" content="1200×630pxで作ったOGP画像がX・LINE・Facebook・Slackでどう切り抜かれるかを比較し、中央セーフゾーンと公開前チェック手順をまとめました。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://katakatalab.com/guides/ogp-sns-verification.html">
+    <meta property="og:image" content="https://katakatalab.com/ogp.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="OGP画像の切り抜き位置をSNS別に確認して見えた設計基準 | KatakataLab">
+    <meta name="twitter:description" content="1200×630pxで作ったOGP画像がX・LINE・Facebook・Slackでどう切り抜かれるかを比較し、中央セーフゾーンと公開前チェック手順をまとめました。">
+    <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
+    <meta name="twitter:site" content="@Katakata_toybox">
+    <link rel="stylesheet" href="../style.css?v=20260824-responsive">
+    <link rel="icon" href="../icon.svg" type="image/svg+xml">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "OGP画像の切り抜き位置をSNS別に確認して見えた設計基準",
+      "description": "1200×630pxで作ったOGP画像がX・LINE・Facebook・Slackでどう切り抜かれるかを比較し、中央セーフゾーンと公開前チェック手順をまとめました。",
+      "datePublished": "2026-12-17",
+      "dateModified": "2026-12-17",
+      "author": {
+        "@type": "Person",
+        "name": "かたかた",
+        "url": "https://katakatalab.com/who-is-katakata.html"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "KatakataLab",
+        "url": "https://katakatalab.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://katakatalab.com/ogp.png"
+        }
+      },
+      "mainEntityOfPage": "https://katakatalab.com/guides/ogp-sns-verification.html"
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "KatakataLab", "item": "https://katakatalab.com/" },
+        { "@type": "ListItem", "position": 2, "name": "実用ガイド", "item": "https://katakatalab.com/guides/tool-selection-guide.html" },
+        { "@type": "ListItem", "position": 3, "name": "OGP画像の切り抜き位置をSNS別に確認して見えた設計基準", "item": "https://katakatalab.com/guides/ogp-sns-verification.html" }
+      ]
+    }
+    </script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3845885843809455" crossorigin="anonymous"></script>
+</head>
+<body>
+    <script>try{if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark-mode');}catch(e){}</script>
+    <header class="header">
+        <div class="container header-container">
+            <a href="../#home" class="logo">
+                <span class="logo-icon">🧪</span>
+                <span class="logo-text">KatakataLab</span>
+            </a>
+            <nav class="nav" aria-label="主要ナビゲーション">
+                <ul class="nav-list">
+                    <li><a href="../#projects" class="nav-link">ツール</a></li>
+                    <li><a href="../guides/it-basics/" class="nav-link">IT用語</a></li>
+                    <li><a href="../who-is-katakata.html" class="nav-link">運営者</a></li>
+                    <li><a href="../contact.html" class="nav-link">お問い合わせ</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <button type="button" id="theme-toggle" class="theme-btn" aria-label="テーマ切り替え">
+                    <svg viewBox="0 0 24 24" class="svg-icon svg-moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    <svg viewBox="0 0 24 24" class="svg-icon svg-sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41-1.41"/></svg>
+                </button>
+                <button type="button" class="menu-toggle" aria-label="メニューを開く">
+                    <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="guide-page">
+        <section class="section">
+            <div class="guide-hero-card">
+                <span class="guide-kicker">OGP DESIGN & VERIFICATION</span>
+                <h1>OGP画像の切り抜き位置をSNS別に確認して見えた設計基準</h1>
+                <p class="guide-intro">「1200×630pxできれいに作ったはずなのに、LINEやXに貼ると端の文字が切れてしまった」。KatakataLabのツールや記事を公開するたびに起きていたこの迷いを減らすため、主要な共有先の表示枠を重ねて確認し、最初に守るべき寸法ルールを整理しました。</p>
+                <div class="guide-summary">
+                    <span class="guide-chip">1200×630px基準</span>
+                    <span class="guide-chip">中央1:1セーフゾーン</span>
+                    <span class="guide-chip">公開前チェック</span>
+                </div>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月17日</p>
+                <div class="guide-actions">
+                    <a href="../ogp-simulator/" class="btn btn-primary">OGPシミュレーターで確認する</a>
+                    <a href="aspect-ratio-guide.html" class="btn btn-secondary">縦横比の基本を見る</a>
+                </div>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>なぜ1200×630pxで作っても見切れることがあるのか</h2>
+                <p>OGP画像（<code>og:image</code>）の定番サイズは横1200×縦630px（比率 約1.91:1）です。しかし、URLを受け取る側のアプリやタイムラインのカード枠は、すべて同じ比率で描画されるわけではありません。</p>
+                <p>横長カードとして全幅で出る場合もあれば、通知やトーク一覧のサムネイルでは中央付近が <strong>1:1（正方形）</strong> や <strong>16:9 に近い横長枠</strong> へ切り抜かれることがあります。1200×630px の左右端まで文字やロゴを置くと、1:1 で切り抜かれた瞬間に左右それぞれ <strong>285px分</strong> が画面の外へ落ちます。</p>
+                <figure class="guide-diagram" style="margin: 1.5rem 0;">
+                    <svg viewBox="0 0 640 250" width="100%" role="img" aria-label="1200×630pxのOGP画像と中央630×630pxセーフゾーンの位置関係を示す図解">
+                        <rect x="20" y="25" width="600" height="189" rx="10" fill="none" stroke="currentColor" stroke-width="2" opacity="0.45"/>
+                        <rect x="20" y="25" width="142" height="189" fill="#d97706" fill-opacity="0.12"/>
+                        <rect x="478" y="25" width="142" height="189" fill="#d97706" fill-opacity="0.12"/>
+                        <rect x="162" y="25" width="315" height="189" rx="4" fill="#1f5c99" fill-opacity="0.1" stroke="#1f5c99" stroke-width="2" stroke-dasharray="6 4"/>
+                        <text x="320" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">全体 1200 × 630px（約 1.91:1）</text>
+                        <text x="91" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">左 285px</text>
+                        <text x="91" y="132" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.75">1:1表示で切れやすい</text>
+                        <text x="549" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="#b45309">右 285px</text>
+                        <text x="549" y="132" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.75">1:1表示で切れやすい</text>
+                        <text x="320" y="108" text-anchor="middle" font-size="13" font-weight="700" fill="#1f5c99">中央セーフゾーン</text>
+                        <text x="320" y="128" text-anchor="middle" font-size="11" fill="currentColor">630 × 630px の正方形範囲</text>
+                        <text x="320" y="148" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.78">タイトル・主役アイコンはさらに内側の余白へ配置</text>
+                        <text x="320" y="236" text-anchor="middle" font-size="11" fill="currentColor" opacity="0.78">左右端を装飾背景だけにしておくと、横長表示でも正方形表示でも主題が崩れにくくなります</text>
+                    </svg>
+                </figure>
+                <p>この「外側に 285px ずつの余白がある」感覚が掴めていないうちは、横いっぱいに大きくタイトルを入れた画像を作ってしまい、別の共有先で確認したときに作り直しになりがちです。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>表示先ごとの切り抜き方と、最初に合わせる基準</h2>
+                <p>KatakataLab では公開前に横長表示と正方形表示の両方を前提にレイアウトを決めています。共有先ごとの違いを一覧にすると、どこに安全余白を取るべきかが見えやすくなります。</p>
+                <div class="responsive-table-container"><table class="guide-table">
+                    <thead>
+                        <tr>
+                            <th>共有先・表示形式</th>
+                            <th>カード画像の扱い</th>
+                            <th>崩れやすいポイント</th>
+                            <th>設計時の合わせ方</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>X（大きいカード）</td>
+                            <td>約 1.91:1 の横長表示</td>
+                            <td>角丸や端末幅の違いで外枠ギリギリの文字が窮屈に見える</td>
+                            <td>上下左右に最低 48〜60px の外周余白を取る</td>
+                        </tr>
+                        <tr>
+                            <td>X（小カード <code>summary</code>）</td>
+                            <td>1:1 の正方形サムネイル</td>
+                            <td>横長画像の左右 285px ずつが大きく切り落とされる</td>
+                            <td>主役のロゴや短い見出しを中央 560×560px 以内に収める</td>
+                        </tr>
+                        <tr>
+                            <td>LINE トーク画面</td>
+                            <td>横長カードまたは小型サムネイル</td>
+                            <td>長い記事タイトルや説明文の後半が省略されやすい</td>
+                            <td>画像内テキストを減らし、記事タイトル前半 25 字で要点を置く</td>
+                        </tr>
+                        <tr>
+                            <td>Slack / Facebook</td>
+                            <td>1.91:1 前後のリンク展開カード</td>
+                            <td>相対パス指定やキャッシュ残りで古い画像・画像なしになる</td>
+                            <td><code>https://</code> の絶対URLを指定し、差し替え時はファイル名かクエリを変える</td>
+                        </tr>
+                    </tbody>
+                </table></div>
+                <p>すべてのSNSで1px単位まで同じ表示に揃えることはできません。その代わり、<strong>「1200×630px で作成し、情報の中核は中央 560×560px 以内に置く」</strong> と決めておくと、どの比率へ切り抜かれても意味が通じる1枚にまとまります。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>画像サイズ以外に引っかかりやすい HTML と配信の罠</h2>
+                <p>デザインの比率が完璧でも、HTML の <code>&lt;head&gt;</code> や画像ファイルの配信条件に抜けがあると、SNS 側にカード画像が出ないまま共有されてしまいます。</p>
+                <ul>
+                    <li><strong><code>og:image</code> が相対パスになっている:</strong> <code>./ogp.png</code> や <code>../ogp.png</code> のまま書くと、外部の取得サーバーが解決できず画像なしになりやすいです。必ず <code>https://</code> から始まる公開絶対URLを書きます。</li>
+                    <li><strong>HTML と画像の公開タイミングがずれている:</strong> HTML を先に公開してから数分後に画像をアップロードすると、「画像 404」の状態が SNS 側へ一時保存されることがあります。必ず画像ファイルを先に確認してから公開します。</li>
+                    <li><strong><code>twitter:card</code> の指定抜け:</strong> <code>og:image</code> を書いても <code>twitter:card</code> が未指定だと、大きい横長カードとして扱われないことがあります。大きなカードを使いたいときは <code>summary_large_image</code> を明記します。</li>
+                    <li><strong>ファイル容量が重すぎる:</strong> 数MBある巨大な PNG は読み込み制限やタイムアウトにかかりやすくなります。写真主体なら JPEG または WebP の比較、イラストやUI図解なら減色した軽量 PNG にして数百KB以内へ収めると安定します。</li>
+                </ul>
+                <div class="guide-callout"><strong>手元での素早い検証方法:</strong> 画像を用意したら、シークレットウィンドウで <code>og:image</code> の URL を直接開き、認証なしで HTTP 200 としてすぐ開くかを最初に確かめておくと切り分けが楽になります。</div>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>KatakataLab の公開前 5 ステップチェック</h2>
+                <p>新しいツールや記事を公開するときは、毎回同じ順番で OGP 周りを確認しています。手元のツールで事前に見ておくだけでも、公開後の差し替え作業がぐっと減ります。</p>
+                <ol>
+                    <li><strong>元画像の寸法確認:</strong> <code>1200×630px</code>（または同等の <code>1.91:1</code> 比率）で書き出し、外周に十分な余白があるか見ます。</li>
+                    <li><strong>中央 1:1 枠の重ね合わせ確認:</strong> <a href="../ogp-simulator/">OGPシミュレーター</a> に画像を読み込み、正方形セーフゾーンのガイド線から文字や顔がはみ出していないか確認します。</li>
+                    <li><strong>タイトル・要約の省略位置確認:</strong> 同じ画面上で、X 風・LINE 風のプレビューを切り替えて、タイトルの大切な言葉が前半に収まっているか読み直します。</li>
+                    <li><strong>メタタグの一致確認:</strong> <code>&lt;title&gt;</code>・<code>og:title</code>・<code>twitter:title</code> と <code>description</code> 系の文言がページ内容と食い違っていないか照合します。</li>
+                    <li><strong>公開直後のリンク再確認:</strong> 既存画像を上書き更新したときは、SNS 側の保存画像が切り替わらない場合があるため、緊急時は <code>ogp-v2.png</code> のようにファイル名を変更して確実に新画像を参照させます。</li>
+                </ol>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>よくある疑問と、運用で迷いやすい判断ポイント</h2>
+                <h3>Q. 全ページに個別の OGP 画像を作るべきですか？</h3>
+                <p>最初のうちはトップ・主要ツール・代表的なガイドに共通またはカテゴリ別の安定した1枚を用意し、特によく共有される特集記事から順番に専用画像を作る方が現実的です。無理に全ページ分を雑に量産するより、文字の大きさと余白が整った画像を少しずつ増やす方が見栄えを保てます。</p>
+                <h3>Q. 公開した記事の OGP 画像を差し替えたのに、X や LINE で古い画像が出ます</h3>
+                <p>多くの共有先では、一度読み込んだ URL と画像の中身を一定時間キャッシュしています。画像を差し替えても変わって見えないときは、まず HTML 側の <code>og:image</code> のパスを <code>ogp-v2.png</code> のように別ファイル名へ切り替えるか、クエリを付けて別画像として読み込ませるのが確実です。</p>
+                <h3>Q. 画像の中にタイトル文字を入れるとき、最小サイズは何 px くらいが目安ですか？</h3>
+                <p>横 1200×630px のキャンバス上でスマートフォン画面の縮小表示に耐えるには、見出し文字で 56px〜72px 程度、補足文字でも 32px 以上を目安にすると潰れにくくなります。情報量を詰め込みすぎるより、短いフレーズ1〜2行にとどめて余白を広く残す方が、小カード表示になったときも読みやすさを保てます。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>こちらの記事もおすすめ</h2>
+                <ul>
+                    <li><a href="aspect-ratio-guide.html">アスペクト比の使い方ガイド｜SNS画像・サムネイルの比率の決め方</a></li>
+                    <li><a href="static-site-deploy-cache.html">静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ</a></li>
+                    <li><a href="it-basics/ogp.html">IT用語ノート：OGPとメタタグとは？仕組みを図解で整理</a></li>
+                </ul>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>運営者・この記事の検証範囲</h2>
+                <p>この記事は、<a href="../who-is-katakata.html">KatakataLab 運営者「かたかた」</a> が自作サイト（KatakataLab や音楽ファンサイトなど）で OGP 画像の切り抜きズレを何度も直した経験からまとめました。各 SNS の表示仕様はアップデートで変わるため、最終的な見え方は各プラットフォームの最新表示でもあわせてご確認ください。</p>
+            </div>
+        </section>
+    </main>
+
+    <div class="menu-overlay" id="menu-overlay" aria-hidden="true"></div>
+    <div class="mobile-menu drawer-menu" aria-hidden="true">
+        <div class="mobile-menu-inner">
+            <nav class="mobile-nav" aria-label="モバイルナビゲーション">
+                <ul class="mobile-nav-list">
+                    <li><a href="../#projects" class="mobile-nav-link">🧰 ツール一覧</a></li>
+                    <li><a href="../guides/it-basics/" class="mobile-nav-link">📓 IT用語ノート</a></li>
+                    <li><a href="../who-is-katakata.html" class="mobile-nav-link">🧑‍💻 かたかたって誰？</a></li>
+                    <li><a href="../contact.html" class="mobile-nav-link">✉️ お問い合わせ</a></li>
+                    <li class="mobile-nav-sep"></li>
+                    <li><a href="../terms.html" class="mobile-nav-link">📄 利用規約</a></li>
+                    <li><a href="../privacy.html" class="mobile-nav-link">🔒 プライバシーポリシー</a></li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-links">
+                <a href="../contact.html">お問い合わせ</a>
+                <a href="../who-is-katakata.html">運営者情報</a>
+                <a href="../terms.html" target="_blank" rel="noopener noreferrer">利用規約</a>
+                <a href="../privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>
+                <a href="../sitemap.html">サイトマップ</a>
+            </div>
+            <p>&copy; 2024-2026 KatakataLab. All Rights Reserved.</p>
+        </div>
+    </footer>
+    <script src="../script.js"></script>
+</body>
+</html>

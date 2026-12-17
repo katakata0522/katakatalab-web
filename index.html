@@ -7,8 +7,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KatakataLab | 登録不要のブラウザ実用ツールとIT入門ガイド</title>
-    <meta name="description" content="登録不要で使える実用Webツール集（QRコード作成、アスペクト比計算、パスワード生成、西暦早見表など）。主要ツールはブラウザ内処理を中心に設計し、日常や制作で困ったことをすぐ試せる形にまとめています。">
+    <title>KatakataLab | Web制作・個人開発の実践記事とブラウザ実用ツール</title>
+    <meta name="description" content="Web制作・個人開発で検証した設計メモ・実践記事と、登録不要ですぐ試せる自作ブラウザツール集（OGPシミュレーター、QRコード作成、パスワード生成、px/rem変換など）。主要ツールの基本機能は登録不要ですぐ試せます。">
     <meta name="author" content="かたかた">
     <meta name="google-adsense-account" content="ca-pub-3845885843809455">
     <link rel="canonical" href="https://katakatalab.com/">
@@ -16,16 +16,16 @@
     <link rel="alternate" hreflang="en" href="https://katakatalab.com/en/">
     <link rel="alternate" hreflang="x-default" href="https://katakatalab.com/">
 
-    <meta property="og:title" content="KatakataLab | 登録不要のブラウザ実用ツールとIT入門ガイド">
-    <meta property="og:description" content="日常に役立つブラウザツール、初心者向けITガイド、学べるアプリを育てている個人開発ラボです。主要ツールの基本機能は登録不要ですぐ試せます。">
+    <meta property="og:title" content="KatakataLab | Web制作・個人開発の実践記事とブラウザ実用ツール">
+    <meta property="og:description" content="Web制作・個人開発の実践記事と自作ブラウザツールを育てている個人開発ラボです。主要ツールの基本機能は登録不要ですぐ試せます。">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="KatakataLab">
     <meta property="og:url" content="https://katakatalab.com/">
     <meta property="og:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@Katakata_toybox">
-    <meta name="twitter:title" content="KatakataLab | 登録不要のブラウザ実用ツールとIT入門ガイド">
-    <meta name="twitter:description" content="日常に役立つブラウザツール、初心者向けITガイド、学べるアプリを育てている個人開発ラボです。主要ツールの基本機能は登録不要ですぐ試せます。">
+    <meta name="twitter:title" content="KatakataLab | Web制作・個人開発の実践記事とブラウザ実用ツール">
+    <meta name="twitter:description" content="Web制作・個人開発の実践記事と自作ブラウザツールを育てている個人開発ラボです。主要ツールの基本機能は登録不要ですぐ試せます。">
     <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
 
     <!-- JSON-LD 構造化データ (WebSite, Organization, ItemList) -->
@@ -327,7 +327,7 @@
                         <span class="highlight">KatakataLab.</span>
                     </h1>
                     <p class="hero-subtitle" id="hero-subtitle">
-                        個人クリエイター「かたかた」の実験場。日常をちょっと豊かにするツールや学べるアプリ、読みものを公開しています。
+                        個人クリエイター「かたかた」の実験場。Web制作・個人開発の実践ノートと自作ブラウザツールを公開しています。
                     </p>
                 </div>
                 <div class="hero-visual">
@@ -388,20 +388,64 @@
                   </details>
                 </div>
 
-                <nav class="home-guide-strip" aria-label="使い方・実例ガイド">
-                    <p class="home-guide-strip__label">まずはガイドから選ぶ・読む</p>
-                    <ul class="home-guide-strip__list">
-                        <li><a class="home-guide-strip__link" href="guides/tool-selection-guide.html">用途からツールを選ぶ</a></li>
-                        <li><a class="home-guide-strip__link" href="guides/case-studies.html">入力例・実例集</a></li>
-                        <li><a class="home-guide-strip__link" href="guides/password-guide.html">安全なパスワードの考え方</a></li>
-                        <li><a class="home-guide-strip__link" href="guides/aspect-ratio-guide.html">SNS・動画の縦横比ガイド</a></li>
-                        <li><a class="home-guide-strip__link" href="guides/px-rem-guide.html">px / rem の使い分け</a></li>
-                        <li><a class="home-guide-strip__link" href="guides/it-basics/">IT用語ノート（全30語）</a></li>
-                    </ul>
-                </nav>
+                <section class="home-editorial" id="featured-articles" aria-labelledby="home-editorial-title">
+                    <div class="home-editorial__head">
+                        <h2 class="home-editorial__title" id="home-editorial-title">Web制作・個人開発の実践記事・検証ノート</h2>
+                        <p class="home-editorial__lead">実際に作って検証した設計メモ・チェック手順から読めます。各記事から関連ツールもそのまま試せます。</p>
+                    </div>
+                    <div class="home-editorial__grid">
+                        <a class="home-editorial__card" href="guides/ogp-sns-verification.html">
+                            <span class="home-editorial__meta">OGP設計・SNS検証</span>
+                            <h3>OGP画像の切り抜き位置をSNS別に確認して見えた設計基準</h3>
+                            <p>1200×630pxと中央1:1セーフゾーンの寸法ルール、相対パスミスや差し替え時の確認手順を整理。</p>
+                            <span class="home-editorial__cta">記事を読む →</span>
+                        </a>
+                        <a class="home-editorial__card" href="guides/static-site-deploy-cache.html">
+                            <span class="home-editorial__meta">デプロイ・運用設計</span>
+                            <h3>静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ</h3>
+                            <p>CSS更新のバージョン自動付与、配信境界の保護、本番の版確認まで5分で切り分ける方法。</p>
+                            <span class="home-editorial__cta">記事を読む →</span>
+                        </a>
+                        <a class="home-editorial__card" href="guides/client-side-tool-architecture.html">
+                            <span class="home-editorial__meta">設計・セキュリティ</span>
+                            <h3>サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと</h3>
+                            <p>偏りのない乱数生成、Canvasローカル画像処理、入力文を保存・出力するときの安全設計。</p>
+                            <span class="home-editorial__cta">記事を読む →</span>
+                        </a>
+                        <a class="home-editorial__card" href="guides/japanese-webfont-cls-guide.html">
+                            <span class="home-editorial__meta">フォント・表示速度</span>
+                            <h3>日本語Webフォント読み込みの重さとレイアウトずれを抑える実践チェック</h3>
+                            <p>見出しと本文の役割分担、太さ削減、読み込み前後のガタつきを防ぐチェック基準。</p>
+                            <span class="home-editorial__cta">記事を読む →</span>
+                        </a>
+                        <a class="home-editorial__card" href="guides/responsive-layout-troubleshooting.html">
+                            <span class="home-editorial__meta">CSS・レスポンシブ実装</span>
+                            <h3>スマホ幅320px〜PC幅で崩れやすいWebレイアウトの原因と直し方実例</h3>
+                            <p>表の横はみ出し防止、単語途中の折り返し制御、clamp()とダークモード確認のポイント。</p>
+                            <span class="home-editorial__cta">記事を読む →</span>
+                        </a>
+                        <a class="home-editorial__card" href="guides/case-studies.html">
+                            <span class="home-editorial__meta">ツール活用実例</span>
+                            <h3>KatakataLabの実例集：入力例と最後の確認ポイント</h3>
+                            <p>画像比率・割引・px/rem・QR・パスワードなど、実務に当てはめた入力例と確認点。</p>
+                            <span class="home-editorial__cta">記事を読む →</span>
+                        </a>
+                    </div>
+                    <nav class="home-editorial__more" aria-label="実用ガイド・IT用語ノート">
+                        <span class="home-editorial__more-label">基礎ガイド・用語</span>
+                        <ul class="home-editorial__more-list">
+                            <li><a class="home-editorial__more-link" href="guides/tool-selection-guide.html">用途からツールを選ぶ</a></li>
+                            <li><a class="home-editorial__more-link" href="guides/password-guide.html">安全なパスワードの考え方</a></li>
+                            <li><a class="home-editorial__more-link" href="guides/aspect-ratio-guide.html">SNS・動画の縦横比ガイド</a></li>
+                            <li><a class="home-editorial__more-link" href="guides/px-rem-guide.html">px / rem の使い分け</a></li>
+                            <li><a class="home-editorial__more-link" href="guides/qr-guide.html">QRコード活用ガイド</a></li>
+                            <li><a class="home-editorial__more-link" href="guides/it-basics/">IT用語ノート（全30語）</a></li>
+                        </ul>
+                    </nav>
+                </section>
 
                 <section class="recommended-projects" id="recommended-projects" aria-labelledby="recommended-projects-title">
-                    <h3 class="recommended-projects-title" id="recommended-projects-title">おすすめ！</h3>
+                    <h3 class="recommended-projects-title" id="recommended-projects-title">記事と連動してすぐ使える自作ブラウザツール</h3>
                     <div class="projects-grid projects-grid--recommended" id="recommended-projects-grid">
                     <!-- PROJECT_CARDS_RECOMMENDED_START -->
                     <article class="card"
