@@ -174,7 +174,8 @@
                 const cardContainer = document.createElement('button');
                 cardContainer.type = 'button';
                 cardContainer.className = 'card-container game-card';
-                cardContainer.setAttribute('aria-label', `${index + 1}枚目のカード、うら向き`);
+                cardContainer.dataset.faceDownLabel = `${index + 1}枚目のカード、うら向き`;
+                cardContainer.setAttribute('aria-label', cardContainer.dataset.faceDownLabel);
                 cardContainer.setAttribute('aria-pressed', 'false');
                 // 画面を開いた時に1枚ずつ順番にポンッと現れる演出
                 cardContainer.style.animation = `scaleUp 0.3s ease-out ${index * 0.05}s backwards`;
@@ -262,8 +263,8 @@
                     secondCard.el.classList.remove('flipped');
                     firstCard.el.setAttribute('aria-pressed', 'false');
                     secondCard.el.setAttribute('aria-pressed', 'false');
-                    firstCard.el.setAttribute('aria-label', 'カード、うら向き');
-                    secondCard.el.setAttribute('aria-label', 'カード、うら向き');
+                    firstCard.el.setAttribute('aria-label', firstCard.el.dataset.faceDownLabel);
+                    secondCard.el.setAttribute('aria-label', secondCard.el.dataset.faceDownLabel);
                     resetSelection();
                 }, 1000); // 1秒間だけ絵柄を見せてから裏返す
             }

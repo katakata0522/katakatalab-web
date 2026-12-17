@@ -61,6 +61,59 @@ async function clearMatching(page, keyboard) {
     assert.equal(await page.locator('#clear-overlay button').first().evaluate(node => !!node.closest('[inert]')), false);
 }
 
+test('絵合わせで違う2枚を裏返した後も、キーボードの位置番号とフォーカスが残る', {
+    skip: runBrowser ? false : 'CIでChromiumを用意して実行。ローカルは PIKALAB_BROWSER_TESTS=1 で明示実行',
+    timeout: 30000
+}, async () => {
+    const server = await serveBuild();
+    let browser;
+    try {
+        const base = `http://127.0.0.1:${server.address().port}`;
+        browser = await chromium.launch({ headless: true });
+        const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+        const page = await context.newPage();
+        await page.route('**/*', route => new URL(route.request().url()).origin === base ? route.continue() : route.abort());
+        await page.goto(`${base}/pikalab/eduplay/matching.html`, { waitUntil: 'load' });
+
+        const grid = page.locator('#card-grid');
+        const cards = grid.locator('.card-container');
+        await cards.first().waitFor();
+        const faces = await cards.evaluateAll(nodes => nodes.map(node => node.querySelector('.card-back').textContent.trim()));
+        assert.equal(faces.length, 12);
+        const firstIndex = faces.findIndex((face, index) => index + 1 < faces.length && face !== faces[index + 1]);
+        assert.notEqual(firstIndex, -1, '必ず隣どうしで絵柄が違う2枚がある');
+        const indexes = [firstIndex, firstIndex + 1];
+        const cardsByName = indexes.map(index => grid.getByRole('button', {
+            name: `${index + 1}枚目のカード、うら向き`,
+            exact: true
+        }));
+        const counts = () => Promise.all(cardsByName.map(card => card.count()));
+        assert.deepEqual(await counts(), [1, 1]);
+
+        await cards.nth(indexes[0]).press('Space');
+        assert.equal(await cards.nth(indexes[0]).getAttribute('aria-pressed'), 'true');
+        await page.keyboard.press('Tab');
+        assert.equal(await cards.nth(indexes[1]).evaluate(node => document.activeElement === node), true);
+        await page.keyboard.press('Enter');
+        assert.equal(await cards.nth(indexes[1]).getAttribute('aria-pressed'), 'true');
+
+        await page.waitForFunction(indices => indices.every(index =>
+            document.querySelectorAll('#card-grid .card-container')[index].getAttribute('aria-pressed') === 'false'), indexes);
+        assert.deepEqual(await counts(), [1, 1], 'めくり直す前と同じ場所番号を読み上げる');
+        assert.equal(await cardsByName[1].evaluate(node => document.activeElement === node), true);
+        await page.keyboard.press('Shift+Tab');
+        assert.equal(await cardsByName[0].evaluate(node => document.activeElement === node), true);
+        await page.keyboard.press('Tab');
+        assert.equal(await cardsByName[1].evaluate(node => document.activeElement === node), true);
+    } finally {
+        try {
+            if (browser) await browser.close();
+        } finally {
+            await new Promise(resolve => server.close(resolve));
+        }
+    }
+});
+
 test('Eduplayのクリア後再プレイ・キーボード・保護者モーダルを実ブラウザで確認する', {
     skip: runBrowser ? false : 'CIでChromiumを用意して実行。ローカルは PIKALAB_BROWSER_TESTS=1 で明示実行',
     timeout: 180000
