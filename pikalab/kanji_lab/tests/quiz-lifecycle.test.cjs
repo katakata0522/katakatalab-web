@@ -6,6 +6,11 @@ const vm = require('node:vm');
 
 function createHarness(options = {}) {
     const elements = {};
+    const tabListeners = {};
+    elements['tab-game'] = {
+        addEventListener(type, callback) { tabListeners[type] = callback; },
+        click() { tabListeners.click(); }
+    };
     const score = { textContent: '0' };
     elements['quiz-score'] = score;
     const numberParent = { set innerHTML(html) { elements['quiz-num'] = { textContent: html.match(/>(\d+)<\/span>/)[1], parentNode: numberParent }; } };
@@ -79,6 +84,42 @@ test('まだ選んでいない問題を採点・進行しない', () => {
     h.app.quiz.checkQuiz();
     assert.equal(h.intervals.size, 1);
     assert.equal(h.sounds.filter(sound => sound === 'fail').length, 0);
+});
+
+test('選択中のクイズタブを押してもコースの問題・得点・選んだ答えが残る', () => {
+    const h = createHarness();
+    const tab = h.elements['tab-game'];
+    tab.click();
+    h.app.helpers.shuffle = entries => [...entries, ...entries];
+    h.app.quiz.startGame('combine');
+    h.app.quiz.startCourse('basic');
+    h.chooseAnswer(); h.app.quiz.checkQuiz();
+    h.app.quiz.nextQuiz();
+    h.chooseAnswer();
+    tab.click();
+    assert.equal(h.elements['quiz-num'].textContent, '2');
+    assert.equal(h.elements['quiz-score'].textContent, 100);
+    h.app.quiz.checkQuiz();
+    assert.equal(h.elements['quiz-score'].textContent, 210);
+});
+
+test('選択中のクイズタブを連打してもデイリー時計を止めず二重起動しない', () => {
+    const h = createHarness();
+    const tab = h.elements['tab-game'];
+    tab.click();
+    h.app.daily.startDailyChallenge();
+    const [timer] = h.intervals.keys();
+    assert.equal(h.intervals.size, 1);
+    tab.click(); tab.click();
+    assert.equal(h.intervals.size, 1);
+    assert.ok(h.intervals.has(timer));
+    h.visibility(true);
+    assert.equal(h.intervals.size, 0);
+    h.visibility(false);
+    assert.equal(h.intervals.size, 1);
+    h.chooseAnswer(); h.app.quiz.checkQuiz();
+    assert.equal(h.intervals.size, 0);
+    assert.equal(h.sounds.filter(sound => sound === 'success').length, 1);
 });
 
 test('ラボタブ中はデイリー時間を止め、クイズタブへ戻ると既存どおり終了する', () => {
