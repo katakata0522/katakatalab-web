@@ -16,7 +16,7 @@ const baselineDist = process.env.BOOK_REPORT_BASELINE_ROOT ? path.resolve(proces
 const productionUrl = process.env.BOOK_REPORT_PRODUCTION_URL || null;
 const artifactDir = path.resolve(process.env.BOOK_REPORT_ARTIFACT_DIR || path.join(root, 'visual-guard-artifacts', 'book-report'));
 const fontMode = process.env.BOOK_REPORT_FONT_MODE || 'browser';
-const VIEWPORTS = [{ width: 320, height: 800 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }];
+const VIEWPORTS = [{ width: 320, height: 800 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }, { width: 1440, height: 900 }];
 const PREFIX = 'bookReportQuestData_slot_', ACTIVE = 'bookReportQuestActiveSlot', PROFILE = 'wonder_school_profile_v2';
 const FIELDS = { title: ['book-title', 80, 1], author: ['book-author', 60, 1], synopsisPartA: ['synopsis-part-a', 40, 1], synopsisPartB: ['synopsis-part-b', 60, 1], synopsisPartC: ['synopsis-part-c', 40, 1], motivationDetail: ['motivation-detail', 140, 2], sceneDesc: ['scene-desc', 300, 3], sceneMyself: ['scene-myself', 300, 3], conclusionChange: ['conclusion-change', 300, 4], draftText: ['draft-textarea', 5000, 0] };
 const servers = [], manifests = new Map(), results = [], failures = [], imagePairs = [];
@@ -286,6 +286,10 @@ async function wizardSuite() {
     for (const viewport of VIEWPORTS) await runCase(`complete-wizard-draft-${viewport.width}`, async (page, record, current) => {
         const data = form();
         await page.locator('[data-next-step="1"]').click(); await focusIs(page, '#book-title'); assert.match(await page.locator('#book-title-error').textContent(), /タイトル/);
+        const entryAlert = page.locator('#toast-container .toast[role="alert"]').last();
+        await entryAlert.waitFor({ state: 'visible' });
+        assert.equal(await entryAlert.evaluate(node => getComputedStyle(node).pointerEvents), 'none',
+            'A noninteractive entry alert stays visible without intercepting clicks');
         for (const [field, [id, , step]] of Object.entries(FIELDS)) if (step === 1) await page.locator(`#${id}`).fill(data[field]);
         await page.locator('label').filter({ has: page.locator('input[name="book-grade-support"][value="middle"]') }).click();
         await goStep(page, 2); assert.equal(await page.locator('#progress-container').getAttribute('aria-valuenow'), '50');
