@@ -128,6 +128,7 @@ const PROJECT_ICONS = {
   'motion-atlas': '🎞️',
   'emphasis-lines': '💥',
   'screenshot-crop': '✂️',
+  'it-basics': '📘',
 };
 
 function renderCard(project) {

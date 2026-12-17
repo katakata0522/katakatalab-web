@@ -793,7 +793,7 @@ const otherWorks = await browser.newPage({ viewport: { width: 320, height: 667 }
 try {
   await otherWorks.goto(base + '/other-projects.html', { waitUntil: 'domcontentloaded' });
   const cards = otherWorks.locator('.other-project-link');
-  assert.equal(await cards.count(), 6);
+  assert.equal(await cards.count(), 10);
   const cardBounds = () => cards.evaluateAll(links => links.map(link => {
     const { left, top, right, bottom } = link.getBoundingClientRect();
     return { left, top, right, bottom };
@@ -808,7 +808,7 @@ try {
   assert.ok(desktopCards[0].right < desktopCards[1].left);
   await otherWorks.setViewportSize({ width: 390, height: 844 });
   await cards.first().locator('.other-project-description').tap();
-  await otherWorks.waitForURL(base + '/ogp-simulator/');
+  await otherWorks.waitForURL(base + '/seireki/');
   await otherWorks.goBack();
   await otherWorks.getByRole('link', { name: 'トップの作品に戻る' }).tap();
   await otherWorks.waitForURL(base + '/#projects');
