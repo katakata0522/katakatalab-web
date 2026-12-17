@@ -26,7 +26,7 @@
   "description": "よく混同されるライブラリとフレームワークの違いを解説。「制御の反転（誰が誰を呼ぶか）」のイメージと、個人開発で選定するときの判断軸を整理します。",
   "inLanguage": "ja",
   "datePublished": "2026-11-28",
-  "dateModified": "2026-11-28",
+  "dateModified": "2026-12-17",
   "author": {
     "@type": "Person",
     "name": "かたかた",
@@ -121,7 +121,8 @@
         <div class="article-meta">
           <span>執筆：<a href="../../who-is-katakata.html">かたかた</a></span>
           <span>公開：<time datetime="2026-11-28">2026年11月28日</time></span>
-          <span>読了目安：約4分</span>
+          <span>更新：<time datetime="2026-12-17">2026年12月17日</time></span>
+          <span>読了目安：約5分</span>
         </div>
         <div class="summary-strip" aria-label="ひとことで言うと">
           <strong>ひとことで言うと</strong>
@@ -134,7 +135,9 @@
           <ol>
             <li><a href="#section-1">しくみの全体像</a></li>
             <li><a href="#section-2">依存を増やす前に考えたいトレードオフ</a></li>
+            <li><a href="#section-table">Web標準・ライブラリ・フレームワークの選定比較表</a></li>
             <li><a href="#section-3">最初は標準機能（Web標準）を知っておくと強い</a></li>
+            <li><a href="#section-apis">ライブラリを入れる前に確認したい標準APIの例</a></li>
             <li><a href="#section-talk">この言葉が会話に出てくるとき</a></li>
             <li><a href="#section-misread">勘違いしやすい点</a></li>
             <li><a href="#section-4">まとめ</a></li>
@@ -167,9 +170,55 @@
             <ul><li><strong>メリット：</strong>車輪の再発明を防ぎ、実績のある書き方やセキュリティ対策を取り入れやすい。チームでも構造を共有しやすい。</li><li><strong>コスト：</strong>バージョンアップへの追従、学習コスト、バンドルサイズ増加、脆弱性対応のメンテナンスが発生する。</li></ul>
             <p>「3行の標準JavaScriptで書ける計算のために巨大なライブラリを入れない」「複雑な状態管理や大規模UIにはフレームワークの力を借りる」という見極めが大切です。</p>
           </section>
+          <section class="article-section" aria-labelledby="section-table">
+            <h2 id="section-table">Web標準・ライブラリ・フレームワークの選定比較表</h2>
+            <p>新しくツールや画面を作るとき、「全部自前」「一部だけライブラリ」「フレームワーク採用」のどれを選ぶべきかを特徴ごとに整理します。</p>
+            <div class="it-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">選択肢</th>
+                    <th scope="col">ファイルサイズ・依存</th>
+                    <th scope="col">書き方の自由度と制約</th>
+                    <th scope="col">向いている規模・場面</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Web標準のみ（素の HTML/CSS/JS）</th>
+                    <td>最小（外部依存ゼロ）</td>
+                    <td>自由度が高い分、構造のルールは自分で決める</td>
+                    <td>単機能ツール、計算機、記事・解説ページ</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">ピンポイントでライブラリ追加</th>
+                    <td>必要な機能分だけ増える</td>
+                    <td>既存コードに好きな箇所だけ組み込める</td>
+                    <td>QR生成、テキスト差分、日付・数値の特殊処理</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">フレームワーク / UI基盤</th>
+                    <td>比較的大きくなりやすい</td>
+                    <td>フォルダ構成や状態管理に統一ルールがある</td>
+                    <td>複数画面や状態遷移が複雑なWebアプリ、チーム開発</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
           <section class="article-section" aria-labelledby="section-3">
             <h2 id="section-3">最初は標準機能（Web標準）を知っておくと強い</h2>
             <p>フレームワークは数年で流行が移り変わりますが、その土台にあるHTML・CSS・DOM・Fetch・Web Cryptoなどの<strong>ブラウザ標準機能</strong>は10年単位で通用します。KatakataLabでも、小さな計算ツールは素のHTML/CSS/JSで作ることで、数年放置してもビルドエラーで動かなくなるリスクを減らしています。</p>
+          </section>
+          <section class="article-section" aria-labelledby="section-apis">
+            <h2 id="section-apis">ライブラリを入れる前に確認したい標準APIの例</h2>
+            <p>以前は外部パッケージを入れないと面倒だった処理も、現在は多くのブラウザ標準APIだけで安全・簡潔に書けるようになっています。</p>
+            <ul>
+              <li><strong>日付や数値の整形（<code>Intl</code>）：</strong><code>Intl.NumberFormat</code> や <code>Intl.DateTimeFormat</code> を使えば、カンマ区切りや通貨表記、日本時間の年月日変換を外部ライブラリなしで処理できます。</li>
+              <li><strong>安全な乱数生成（<code>crypto.getRandomValues</code>）：</strong>パスワード生成ツールのように予測されにくさが求められる場面では、<code>Math.random()</code> ではなく Web Crypto API の暗号論的擬似乱数を使います。</li>
+              <li><strong>URLの組み立てと解析（<code>new URL</code>）：</strong>文字列の結合や正規表現で壊れやすいURLの検証・クエリパラメータ操作も、標準の <code>URL</code> / <code>URLSearchParams</code> で安全に扱えます。</li>
+              <li><strong>モーダルやポップオーバー（<code>&lt;dialog&gt;</code> / <code>popover</code>）：</strong>背景制御やキーボード操作を含むダイアログUIも、HTML標準要素から始めるとJavaScriptの記述量を大きく抑えられます。</li>
+            </ul>
           </section>
           <section class="article-section" aria-labelledby="section-talk">
             <h2 id="section-talk">この言葉が会話に出てくるとき</h2>

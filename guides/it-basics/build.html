@@ -26,7 +26,7 @@
   "description": "TypeScriptやReactで書いたコードを公開用ファイルへ変換する「ビルド」「バンドル」「トランスパイル」「ミニファイ」の違いを初心者向けに整理します。",
   "inLanguage": "ja",
   "datePublished": "2026-11-28",
-  "dateModified": "2026-11-28",
+  "dateModified": "2026-12-17",
   "author": {
     "@type": "Person",
     "name": "かたかた",
@@ -121,7 +121,8 @@
         <div class="article-meta">
           <span>執筆：<a href="../../who-is-katakata.html">かたかた</a></span>
           <span>公開：<time datetime="2026-11-28">2026年11月28日</time></span>
-          <span>読了目安：約4分</span>
+          <span>更新：<time datetime="2026-12-17">2026年12月17日</time></span>
+          <span>読了目安：約5分</span>
         </div>
         <div class="summary-strip" aria-label="ひとことで言うと">
           <strong>ひとことで言うと</strong>
@@ -134,7 +135,9 @@
           <ol>
             <li><a href="#section-1">しくみの全体像</a></li>
             <li><a href="#section-2">ビルドの中で起きている3つの変換</a></li>
+            <li><a href="#section-table">ビルドなし構成とビルドあり構成の比較表</a></li>
             <li><a href="#section-3">「ローカルでは動くのにビルドが落ちる」理由</a></li>
+            <li><a href="#section-ci">CI環境でだけビルドが落ちるときの確認順</a></li>
             <li><a href="#section-talk">この言葉が会話に出てくるとき</a></li>
             <li><a href="#section-misread">勘違いしやすい点</a></li>
             <li><a href="#section-4">まとめ</a></li>
@@ -171,9 +174,55 @@ JSX / 分割CSS
             <p>ビルドという言葉の中には、主に次の3つの処理が含まれています。</p>
             <ul><li><strong>トランスパイル（Transpile）：</strong>TypeScriptの型注釈を取り除いたり、JSXを通常のJavaScript関数へ変換したり、新しい記法を幅広いブラウザで動くJavaScriptへ翻訳する処理です。</li><li><strong>バンドル（Bundle）：</strong>数十個に分けて書いたJavaScriptファイルやライブラリを依存関係どおりにまとめ、通信回数を減らす処理です。</li><li><strong>ミニファイ（Minify）：</strong>実行に不要な空白・改行・コメントを削り、変数名を短くしてファイル容量を軽くする処理です。</li></ul>
           </section>
+          <section class="article-section" aria-labelledby="section-table">
+            <h2 id="section-table">ビルドなし構成とビルドあり構成の比較表</h2>
+            <p>すべてのページにビルドを導入する必要はありません。作るものの規模や使いたい技術に合わせて選ぶと、長期的なメンテナンスがぐっと楽になります。</p>
+            <div class="it-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">比較軸</th>
+                    <th scope="col">ビルドなし（素の HTML / CSS / JS）</th>
+                    <th scope="col">ビルドあり（Vite / TypeScript 等）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">編集と確認の速さ</th>
+                    <td>保存してブラウザをリロードするだけで動く</td>
+                    <td>開発サーバー起動や本番ビルド工程が挟まる</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">長期メンテナンス</th>
+                    <td>依存パッケージの更新切れが起きにくい</td>
+                    <td>Node.js やライブラリの定期的な更新が必要</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">大規模UI / 型チェック</th>
+                    <td>画面状態が増えると手書き管理が大変になりやすい</td>
+                    <td>TypeScript の型検査やコンポーネント分割が活きる</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">配信ファイルの最適化</th>
+                    <td>クエリ文字列（<code>?v=</code>）等で手動・補助スクリプト管理</td>
+                    <td>ハッシュ付きファイル名・自動分割・圧縮を自動出力</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
           <section class="article-section" aria-labelledby="section-3">
             <h2 id="section-3">「ローカルでは動くのにビルドが落ちる」理由</h2>
             <p>開発サーバー（<code>npm run dev</code>）は速さを優先して最低限の変換だけで動かすことが多く、型エラーや未使用インポート、ファイルパスの大文字・小文字の違いを見逃す場合があります。一方、本番ビルド（<code>npm run build</code>）は全体を厳密に検査してまとめるため、公開前に潜在的なミスを止めてくれる防波堤の役割も果たします。</p>
+          </section>
+          <section class="article-section" aria-labelledby="section-ci">
+            <h2 id="section-ci">CI環境でだけビルドが落ちるときの確認順</h2>
+            <p>自分のパソコンではビルドできたのに GitHub Actions などの CI で失敗するときは、環境のわずかな差が原因になっていることが多いです。</p>
+            <ol>
+              <li><strong>ファイル名の大文字・小文字を見直す：</strong>Windows や macOS の標準設定は大文字・小文字を区別しませんが、CI でよく使われる Linux 環境は厳密に区別します。<code>Button.tsx</code> を <code>button.tsx</code> として読み込んでいないか確認します。</li>
+              <li><strong>ロックファイルと Node.js の版をそろえる：</strong>手元と CI で Node.js のバージョンや <code>package-lock.json</code> の状態がずれていないか、<code>.node-version</code> と <code>npm ci</code> を使って再現します。</li>
+              <li><strong>環境変数とコミット漏れを確認する：</strong>ビルド時に必要な環境変数がローカルの <code>.env</code> にだけ入っていないか、新規ファイルを <code>git add</code> し忘れていないかを確かめます。</li>
+            </ol>
           </section>
           <section class="article-section" aria-labelledby="section-talk">
             <h2 id="section-talk">この言葉が会話に出てくるとき</h2>

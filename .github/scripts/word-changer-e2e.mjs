@@ -19,10 +19,9 @@ async function verifyCatalogEntry(browser, base) {
       return new URL(request.url()).origin === origin ? route.continue() : route.abort();
     });
     const page = await context.newPage();
-    await page.goto(base + '/', {waitUntil:'domcontentloaded'});
+    await page.goto(base + '/other-projects.html', {waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL.endsWith('/sw.js'));
-    await page.locator('#project-search').fill('半角カナ');
-    const link = page.locator('a.project-row[href="tool-wc-v1/"]');
+    const link = page.locator('a.other-project-link[href="tool-wc-v1/"]');
     await Promise.all([context.waitForEvent('request', {predicate:isPrecache, timeout:15000}), link.click()]);
     const notice = page.locator('#pwaStatus');
     assert.match(await notice.textContent(), /準備中/);

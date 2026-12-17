@@ -4,7 +4,6 @@
     "group": "secondary",
     "category": "education",
     "shelf": "learning",
-    "recommendationOrder": 2,
     "featured": false,
     "newTab": true,
     "url": "pikalab/",
@@ -16,7 +15,6 @@
     "title": "PikaLab",
     "shortText": "親子で漢字やリズムのゲームを楽しむ。",
     "mobileAction": "PikaLabを開く",
-    "mobileNote": ["色まぜや深海探検も広告なしで。"],
     "text": "親子で漢字やリズムを楽しむ子ども向けの研究室。深海生物の探検や色まぜにも、広告なしで取り組めます。",
     "aliases": ["PikaLab", "ピカラボ", "子ども向け", "学習ゲーム", "ミニゲーム", "教育"],
     "actions": {
@@ -29,7 +27,6 @@
     "group": "secondary",
     "category": "tool",
     "shelf": "tool",
-    "recommendationOrder": 3,
     "featured": false,
     "url": "https://www.playpoint-sim.com/",
     "detail": "次のGoogle Playステータス（ゴールドやプラチナ等）までに必要な金額と、得られるポイントを試算できるシミュレーター。",
@@ -40,7 +37,6 @@
     "title": "Playポイント計算機",
     "shortText": "次のランクまでの購入額を計算する。",
     "mobileAction": "計算機を開く",
-    "mobileNote": ["購入でもらえるポイントも試算。"],
     "text": "次のステータスまでに必要な金額や、得られるポイントをさっと試算できます。",
     "aliases": ["Google Play", "Google Playポイント", "ポイント計算", "課金計算", "ステータス"],
     "actions": {
@@ -71,33 +67,11 @@
     }
   },
   {
-    "id": "gravity-todo",
-    "group": "secondary",
-    "category": "tool",
-    "shelf": "tool",
-    "featured": false,
-    "url": "lab-tools/gravity-todo/",
-    "detail": "20文字以内のタスクを重力ブロックとして積み、完了や削除で爆破演出する実験Todoです。期限や履歴はなく、データはこの端末のブラウザ内だけに残ります。",
-    "tagText": "ツール",
-    "tagClass": "tag-tool",
-    "targetBadge": "🧪 実験向け",
-    "statusBadge": "NEW",
-    "title": "Gravity TODO",
-    "shortText": "短いタスクを積んで片づける。",
-    "mobileAction": "タスク帳を開く",
-    "text": "積み上がる短いタスクを爆破演出で片づける、実験用Todo。",
-    "aliases": ["Gravity Todo", "Todo", "タスク", "タスク管理", "やることリスト"],
-    "actions": {
-      "mainText": "使う →",
-      "detail": true
-    }
-  },
-  {
     "id": "motion-atlas",
     "group": "primary",
     "category": "tool",
     "shelf": "tool",
-    "recommendationOrder": 1,
+    "recommendationOrder": 5,
     "featured": false,
     "url": "motion-atlas/",
     "detail": "WebアニメーションやUIの置き方・動きの仕組みを全100パターン収録。再生・スロー再生・種明かし図解で確認し、AIへの指示文やHTML+CSS／Tailwindコードをそのままコピーして使える図鑑。",
@@ -121,6 +95,7 @@
     "group": "primary",
     "category": "tool",
     "shelf": "tool",
+    "recommendationOrder": 4,
     "featured": false,
     "url": "doujin-calc/",
     "detail": "部数と印刷費から、黒字になる部数と当日の釣銭枚数を出します。見本を除いた販売数、締切の目安、メロンとBOOTHの手取りも計算します。",
@@ -131,6 +106,7 @@
     "title": "同人の価格と釣銭",
     "shortText": "頒布価格と当日の釣銭を計算する。",
     "mobileAction": "計算ページへ",
+    "mobileNote": ["印刷費から黒字部数と釣銭を試算。"],
     "text": "頒布価格、黒字になる部数、当日の千円札と硬貨の枚数をブラウザで計算。",
     "aliases": ["同人", "コミケ", "頒布価格", "釣銭", "損益分岐", "同人誌", "即売会"],
     "actions": {
@@ -143,7 +119,7 @@
     "group": "primary",
     "category": "tool",
     "shelf": "tool",
-    "recommendationOrder": 5,
+    "recommendationOrder": 1,
     "featured": false,
     "url": "https://katakatalab.com/qrcode/",
     "guide": "guides/qr-guide.html",
@@ -174,6 +150,7 @@
     "group": "primary",
     "category": "tool",
     "shelf": "tool",
+    "recommendationOrder": 2,
     "featured": false,
     "url": "password-generator/",
     "guide": "guides/password-guide.html",
@@ -184,7 +161,7 @@
     "title": "安全なパスワードを作る",
     "shortText": "文字数や記号の有無を選べます。",
     "mobileAction": "生成ページへ",
-    "mobileOrder": 4,
+    "mobileNote": ["用途に合わせて文字数や記号を設定。"],
     "text": "推測されにくいランダムパスワードを作成。文字種や長さを用途に合わせて設定できます。",
     "aliases": ["パスワード", "password", "password generator", "パスワードジェネレーター", "暗号化保管"],
     "actions": {
@@ -197,6 +174,7 @@
     "group": "primary",
     "category": "tool",
     "shelf": "tool",
+    "recommendationOrder": 3,
     "featured": false,
     "url": "font-lab/",
     "detail": "日本語Webフォント（M PLUS Rounded 1cやZen Maru Gothic等）をリアルタイムに比較・CSS調整できるシミュレーター。読み込み量を抑えるための軽量化手順も紹介します。",
@@ -207,8 +185,30 @@
     "title": "Webフォントを比較する",
     "shortText": "同じ文章を複数の書体で見比べる。",
     "mobileAction": "比較ページへ",
+    "mobileNote": ["同じ文章で日本語フォントを比較。"],
     "text": "日本語Webフォントをリアルタイム比較。表示確認と軽量化の考え方を一か所にまとめました。",
     "aliases": ["font", "フォント", "Webフォント", "文字フォント", "Katakata Font Lab"],
+    "actions": {
+      "mainText": "使う →",
+      "detail": true
+    }
+  },
+  {
+    "id": "text-diff",
+    "group": "primary",
+    "category": "tool",
+    "shelf": "tool",
+    "featured": false,
+    "url": "text-diff/",
+    "detail": "文章やプログラミングコードの「違い」を色と記号で分かりやすく表示するDiffツール。左右の分割表示と統合表示を切り替えてスッキリ比較できます。",
+    "tagText": "ツール",
+    "tagClass": "tag-tool",
+    "targetBadge": "💼 実用向け",
+    "title": "文章の差分を見る",
+    "shortText": "2つの文章の変更箇所を色で見る。",
+    "mobileAction": "比較ページへ",
+    "text": "文章やコードの変更箇所を色分けして視覚的に比較。登録不要・ブラウザ完結。",
+    "aliases": ["diff", "text diff", "テキスト比較", "文章比較", "差分"],
     "actions": {
       "mainText": "使う →",
       "detail": true
@@ -255,47 +255,6 @@
     "mobileAction": "作成ページへ",
     "text": "漫画風の集中線や放射線をブラウザで手軽に作成。YouTubeのサムネ作りに。",
     "aliases": ["集中線", "放射線", "emphasis lines", "サムネイル", "漫画"],
-    "actions": {
-      "mainText": "使う →",
-      "detail": true
-    }
-  },
-  {
-    "id": "word-changer",
-    "group": "primary",
-    "category": "tool",
-    "shelf": "tool",
-    "featured": false,
-    "url": "tool-wc-v1/",
-    "detail": "全角・半角、ひらがな・カタカナを変換できます。絵文字を崩さず文字の順番を逆にしたり、一文字ずつ間隔を空けたりすることもできます。",
-    "tagText": "ツール",
-    "tagClass": "tag-tool",
-    "title": "実用ネタ文字変換",
-    "shortText": "全角・半角やかなをそろえる。逆さ文字も作れる。",
-    "mobileAction": "文字を変換する",
-    "text": "英数字やかなの表記をそろえたり、文章を逆さ文字にしたり。19種類の変換をブラウザ内で使えます。",
-    "aliases": ["文字変換", "全角", "半角", "ひらがな", "カタカナ", "半角カナ", "逆さ文字", "濁点", "Word-changer"],
-    "actions": {
-      "mainText": "文字を変換する →",
-      "detail": true
-    }
-  },
-  {
-    "id": "text-diff",
-    "group": "primary",
-    "category": "tool",
-    "shelf": "tool",
-    "featured": false,
-    "url": "text-diff/",
-    "detail": "文章やプログラミングコードの「違い」を色と記号で分かりやすく表示するDiffツール。左右の分割表示と統合表示を切り替えてスッキリ比較できます。",
-    "tagText": "ツール",
-    "tagClass": "tag-tool",
-    "targetBadge": "💼 実用向け",
-    "title": "文章の差分を見る",
-    "shortText": "2つの文章の変更箇所を色で見る。",
-    "mobileAction": "比較ページへ",
-    "text": "文章やコードの変更箇所を色分けして視覚的に比較。登録不要・ブラウザ完結。",
-    "aliases": ["diff", "text diff", "テキスト比較", "文章比較", "差分"],
     "actions": {
       "mainText": "使う →",
       "detail": true
@@ -383,7 +342,6 @@
     "group": "secondary",
     "category": "tool",
     "shelf": "tool",
-    "recommendationOrder": 4,
     "featured": false,
     "url": "higedanfan/",
     "detail": "Official髭男dismの非公式ファンサイト。曲別の出典から音域・BPM・演奏時間を確かめ、自分のセットリストを作れます。",
@@ -393,7 +351,6 @@
     "title": "115万キロのファンノート",
     "shortText": "ヒゲダンの曲やツアーの記録を探す。",
     "mobileAction": "ファンノートを開く",
-    "mobileNote": ["曲を選んで自分だけのセトリ作り。", "クイズや聖地マップも楽しめます。"],
     "text": "曲の音域やBPMを調べて、自分のセットリストを作れます。クイズ・聖地マップ・歴代ツアーの記録も。",
     "aliases": [
       "髭男",
@@ -486,6 +443,48 @@
     "aliases": ["px rem", "px/rem", "ピクセル レム", "CSS単位", "pixel rem"],
     "actions": {
       "mainText": "使う →",
+      "detail": true
+    }
+  },
+  {
+    "id": "gravity-todo",
+    "group": "other",
+    "category": "tool",
+    "shelf": "tool",
+    "featured": false,
+    "url": "lab-tools/gravity-todo/",
+    "detail": "20文字以内のタスクを重力ブロックとして積み、完了や削除で爆破演出する実験Todoです。期限や履歴はなく、データはこの端末のブラウザ内だけに残ります。",
+    "tagText": "ツール",
+    "tagClass": "tag-tool",
+    "targetBadge": "🧪 実験向け",
+    "statusBadge": "NEW",
+    "title": "Gravity TODO",
+    "shortText": "短いタスクを積んで片づける。",
+    "mobileAction": "タスク帳を開く",
+    "text": "積み上がる短いタスクを爆破演出で片づける、実験用Todo。",
+    "aliases": ["Gravity Todo", "Todo", "タスク", "タスク管理", "やることリスト"],
+    "actions": {
+      "mainText": "使う →",
+      "detail": true
+    }
+  },
+  {
+    "id": "word-changer",
+    "group": "other",
+    "category": "tool",
+    "shelf": "tool",
+    "featured": false,
+    "url": "tool-wc-v1/",
+    "detail": "全角・半角、ひらがな・カタカナを変換できます。絵文字を崩さず文字の順番を逆にしたり、一文字ずつ間隔を空けたりすることもできます。",
+    "tagText": "ツール",
+    "tagClass": "tag-tool",
+    "title": "実用ネタ文字変換",
+    "shortText": "全角・半角やかなをそろえる。逆さ文字も作れる。",
+    "mobileAction": "文字を変換する",
+    "text": "英数字やかなの表記をそろえたり、文章を逆さ文字にしたり。19種類の変換をブラウザ内で使えます。",
+    "aliases": ["文字変換", "全角", "半角", "ひらがな", "カタカナ", "半角カナ", "逆さ文字", "濁点", "Word-changer"],
+    "actions": {
+      "mainText": "文字を変換する →",
       "detail": true
     }
   }

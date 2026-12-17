@@ -793,7 +793,7 @@ const otherWorks = await browser.newPage({ viewport: { width: 320, height: 667 }
 try {
   await otherWorks.goto(base + '/other-projects.html', { waitUntil: 'domcontentloaded' });
   const cards = otherWorks.locator('.other-project-link');
-  assert.equal(await cards.count(), 4);
+  assert.equal(await cards.count(), 6);
   const cardBounds = () => cards.evaluateAll(links => links.map(link => {
     const { left, top, right, bottom } = link.getBoundingClientRect();
     return { left, top, right, bottom };
@@ -897,7 +897,7 @@ const detailedView = finder.locator('#project-detailed-view');
 assert.equal(await row.isVisible(), true);
 assert.equal(await firstTool.getAttribute('data-id'), 'screenshot-crop');
 const picks = analyticsPage.locator('#recommended-projects-grid .card');
-const pickIds = ['motion-atlas', 'pikalab', 'playpoint', 'higedanfan', 'qrcode'];
+const pickIds = ['qrcode', 'password-generator', 'font-lab', 'doujin-calc', 'motion-atlas'];
 assert.deepEqual(await picks.evaluateAll(cards => cards.map(card => card.dataset.id)), pickIds);
 assert.ok(await picks.evaluateAll(cards => cards.every(card => card.querySelector('.project-row-note').children.length >= 1)));
 assert.equal(await analyticsPage.locator('#projects-grid .project-row-note').count(), 0);
@@ -914,7 +914,7 @@ assert.equal(await firstTool.locator('.card-detail-btn').isVisible(), true);
 await detailedView.uncheck();
 await analyticsPage.setViewportSize({width: 1440, height: 900});
 assert.equal(await row.isVisible(), false);
-await analyticsPage.waitForFunction(() => document.querySelector('#projects-grid .card')?.dataset.id === 'doujin-calc');
+await analyticsPage.waitForFunction(() => document.querySelector('#projects-grid .card')?.dataset.id === 'text-diff');
 assert.equal(await detailedView.isVisible(), false);
 assert.equal(await firstTool.locator('.card-detail-btn').isVisible(), true);
 assert.equal(await picks.first().locator('.card-body .card-link').isVisible(), true);
@@ -926,7 +926,7 @@ await analyticsPage.keyboard.press('/');
 assert.equal(await projectSearch.evaluate(input=>document.activeElement===input),true);
 await finderSummary.click();
 await finder.locator('[data-filter="learning"]').click();
-assert.deepEqual(await picks.evaluateAll(cards => cards.map(card => card.dataset.id)), ['pikalab']);
+assert.deepEqual(await analyticsPage.locator('#secondary-projects-grid .card').evaluateAll(cards => cards.map(card => card.dataset.id)), ['pikalab']);
 assert.equal(await analyticsPage.locator('#primary-projects-title').isVisible(), false);
 await finder.locator('[data-filter="all"]').click();
 const privateSearch='送信禁止テスト検索語';

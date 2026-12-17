@@ -26,7 +26,7 @@
   "description": "Webページの表示を速くするCDN（Content Delivery Network）の仕組みを解説。Google Fontsや画像配信のメリット、外部CDN依存時の注意点まで整理します。",
   "inLanguage": "ja",
   "datePublished": "2026-11-28",
-  "dateModified": "2026-11-28",
+  "dateModified": "2026-12-17",
   "author": {
     "@type": "Person",
     "name": "かたかた",
@@ -121,7 +121,8 @@
         <div class="article-meta">
           <span>執筆：<a href="../../who-is-katakata.html">かたかた</a></span>
           <span>公開：<time datetime="2026-11-28">2026年11月28日</time></span>
-          <span>読了目安：約4分</span>
+          <span>更新：<time datetime="2026-12-17">2026年12月17日</time></span>
+          <span>読了目安：約5分</span>
         </div>
         <div class="summary-strip" aria-label="ひとことで言うと">
           <strong>ひとことで言うと</strong>
@@ -134,7 +135,9 @@
           <ol>
             <li><a href="#section-1">しくみの全体像</a></li>
             <li><a href="#section-2">CDNを使うと何が良くなるのか</a></li>
+            <li><a href="#section-table">外部CDNと自己ホストの比較表</a></li>
             <li><a href="#section-3">外部CDNへ頼りすぎるときの注意点</a></li>
+            <li><a href="#section-ops">導入前に確認したいセキュリティと運用ポイント</a></li>
             <li><a href="#section-talk">この言葉が会話に出てくるとき</a></li>
             <li><a href="#section-misread">勘違いしやすい点</a></li>
             <li><a href="#section-4">まとめ</a></li>
@@ -165,10 +168,56 @@
             <h2 id="section-2">CDNを使うと何が良くなるのか</h2>
             <ul><li><strong>表示速度の向上：</strong>最寄りの拠点からデータを返すため、特に画像やWebフォントの読み込み待ちが短くなります。</li><li><strong>アクセス集中への耐性：</strong>SNSで記事が拡散されて急にアクセスが増えても、大元のオリジンサーバーへ直撃する前にCDNが吸収してくれます。</li><li><strong>配信の最適化：</strong>最近のCDNはHTTPS終端、Gzip/Brotli圧縮、画像の自動最適化までまとめて担ってくれることが増えています。</li></ul>
           </section>
+          <section class="article-section" aria-labelledby="section-table">
+            <h2 id="section-table">外部CDNと自己ホストの比較表</h2>
+            <p>Web制作では「公開CDNのURLを直接読み込む」方法と「ライブラリやフォントを自分のサーバーへ配置（自己ホスト）する」方法の2つを使い分けます。</p>
+            <div class="it-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">比較項目</th>
+                    <th scope="col">公開CDN（Google Fonts / jsDelivr等）</th>
+                    <th scope="col">自己ホスト（自前サーバーに同梱）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">導入の手軽さ</th>
+                    <td><code>&lt;link&gt;</code> や <code>&lt;script&gt;</code> を1行貼るだけで試せる</td>
+                    <td>ファイルをダウンロードして配置・更新する必要がある</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">外部障害の影響</th>
+                    <td>CDN側の障害やブロック環境で止まる可能性がある</td>
+                    <td>自分のサイトが動いている限り安定して読み込める</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">プライバシー / CSP</th>
+                    <td>外部ドメインへの接続許可と通信先の明記が必要</td>
+                    <td>同一オリジン（<code>'self'</code>）だけで完結しやすい</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">向いている用途</th>
+                    <td>文字数が多い日本語Webフォントの分割配信</td>
+                    <td>ツールのコア計算スクリプトやアイコンフォント一式</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
           <section class="article-section" aria-labelledby="section-3">
             <h2 id="section-3">外部CDNへ頼りすぎるときの注意点</h2>
             <p>公開CDN（Google FontsやjsDelivrなど）のURLを1行貼るだけでライブラリやフォントを使えるのは非常に手軽ですが、運用面では次の点も意識します。</p>
             <ul><li><strong>外部障害・URL変更の影響を受ける：</strong>読み込み先CDNが一時停止すると、自分のサーバーが無事でもツールの機能が止まることがあります。</li><li><strong>プライバシー・CSP設計：</strong>外部ドメインへの通信が増えるため、重要ツールでは自前サーバーへライブラリを同梱（セルフホスト）する選択肢も有力です。</li></ul>
+          </section>
+          <section class="article-section" aria-labelledby="section-ops">
+            <h2 id="section-ops">導入前に確認したいセキュリティと運用ポイント</h2>
+            <p>外部CDNやホスティングのCDN機能を使うときは、速さだけでなく安全性と壊れにくさもセットで確認しておくと安心です。</p>
+            <ul>
+              <li><strong>バージョンを固定して読み込む：</strong><code>@latest</code> のように最新版を自動参照するURLは、予告ない仕様変更で突然動かなくなる恐れがあります。使うなら具体的なバージョン番号まで固定します。</li>
+              <li><strong>SRI（サブリソース完全性）とCSPを整える：</strong>外部スクリプトを読み込む場合は <code>integrity</code> 属性でファイル改ざんを検知できるようにし、<code>Content-Security-Policy</code> で許可する配信元を最小限に絞ります。</li>
+              <li><strong>オフラインやブロック環境を想定する：</strong>実際に KatakataLab では、アイコンフォント（Phosphor Icons）やテキスト差分エンジン（<code>diff-engine.js</code>）を外部CDNから自前サーバー配置へ切り替え、通信制限がある環境でも主要機能が止まらないようにしました。一方で、容量の大きい日本語Webフォントには Google Fonts の分割配信を活用し、用途によって使い分けています。</li>
+            </ul>
           </section>
           <section class="article-section" aria-labelledby="section-talk">
             <h2 id="section-talk">この言葉が会話に出てくるとき</h2>
