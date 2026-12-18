@@ -1078,7 +1078,11 @@ function setupEventListeners() {
 
     elements.diagnoseBtn?.addEventListener('click', showResults);
     document.getElementById('back-to-quiz-btn')?.addEventListener('click', () => switchStep('step-quiz'));
-    document.getElementById('back-to-results-btn')?.addEventListener('click', () => switchStep('step-results'));
+    document.getElementById('back-to-results-btn')?.addEventListener('click', () => {
+        // 復元直後は未生成の候補一覧ではなく、テーマを選べる診断へ戻す。
+        const hasResults = Boolean(elements.resultsContainer?.children.length);
+        switchStep(hasResults ? 'step-results' : 'step-quiz');
+    });
 
     document.getElementById('print-btn')?.addEventListener('click', () => {
         window.print();

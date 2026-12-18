@@ -586,24 +586,24 @@ export class AlbumManager {
         }
 
         // --- ❓ クイズ選択肢ボタンのバインド ❓ ---
-        const quizOptions = document.querySelectorAll('.quiz-opt-btn');
+        const quizOptions = document.querySelectorAll<HTMLButtonElement>('.quiz-opt-btn');
         quizOptions.forEach((btn) => {
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const target = e.currentTarget as HTMLButtonElement;
                 const index = parseInt(target.getAttribute('data-index') || '0', 10);
-                this.handleQuizAnswer(index);
+                this.handleQuizAnswer(index, e.detail === 0);
             });
         });
     }
 
-    private handleQuizAnswer(index: number): void {
+    private handleQuizAnswer(index: number, keyboardActivation = false): void {
         const item = this.currentItem;
         if (!item || !item.quiz) return;
 
         const isCorrect = index === item.quiz.answerIndex;
         const quizFeedback = document.getElementById('quiz-feedback');
-        const quizOptions = document.querySelectorAll('.quiz-opt-btn');
+        const quizOptions = document.querySelectorAll<HTMLButtonElement>('.quiz-opt-btn');
 
         if (isCorrect) {
             playSound('badge');
@@ -641,7 +641,8 @@ export class AlbumManager {
             }
         } else {
             playSound('click');
-            const clickedBtn = quizOptions[index] as HTMLButtonElement;
+            const clickedBtn = quizOptions[index];
+            const shouldMoveFocus = keyboardActivation && document.activeElement === clickedBtn;
             clickedBtn.classList.add('quiz-incorrect');
             clickedBtn.disabled = true;
             
@@ -649,6 +650,16 @@ export class AlbumManager {
                 quizFeedback.textContent = '❌ ちがうよ！ もういちど よくかんがえてみてね！';
                 quizFeedback.className = 'p-4 rounded-xl text-sm font-bold border transition-all duration-300 quiz-incorrect block';
                 quizFeedback.classList.remove('hidden');
+            }
+
+            if (shouldMoveFocus) {
+                for (let offset = 1; offset < quizOptions.length; offset++) {
+                    const next = quizOptions[(index + offset) % quizOptions.length];
+                    if (!next.disabled) {
+                        next.focus({ preventScroll: true });
+                        break;
+                    }
+                }
             }
         }
     }

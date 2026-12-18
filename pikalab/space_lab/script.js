@@ -626,7 +626,7 @@ const App = {
                     const b = document.createElement('button');
                     b.textContent = opt;
                     b.className = CONFIG.CLASSES.QUIZ_BTN + ' quiz-cyber-btn';
-                    b.onclick = () => this.handleQuiz(q, idx);
+                    b.onclick = (event) => this.handleQuiz(q, idx, event?.detail === 0);
                     optionsFrag.appendChild(b);
                 });
                 if (optionsFrag !== UI.DOM.quiz.options) UI.DOM.quiz.options.appendChild(optionsFrag);
@@ -659,7 +659,7 @@ const App = {
     },
 
 
-    handleQuiz(quizObj, idx) {
+    handleQuiz(quizObj, idx, keyboardActivation = false) {
         const ok = idx === quizObj.correctIndex;
         const currentPlanetId = State.currentPlanet;
         const p = PLANETS.find(x => x.id === currentPlanetId);
@@ -751,6 +751,7 @@ const App = {
         } else {
             // 不正解の場合：クリックした選択肢のみを赤色（✗）にして無効化（disabled）。他はそのまま
             const wrongBtn = buttons[idx];
+            const shouldMoveFocus = keyboardActivation && document.activeElement === wrongBtn;
             wrongBtn.disabled = true;
             wrongBtn.onclick = null;
             wrongBtn.className = CONFIG.CLASSES.QUIZ_BTN_WRONG;
@@ -775,6 +776,16 @@ const App = {
             UI.DOM.quiz.res.classList.remove('max-h-0', 'opacity-0', 'pointer-events-none');
             UI.DOM.quiz.res.classList.add('max-h-[500px]', 'opacity-100', 'pointer-events-auto');
             UI.DOM.quiz.res.removeAttribute('inert');
+
+            if (shouldMoveFocus) {
+                for (let offset = 1; offset < buttons.length; offset++) {
+                    const option = buttons[(idx + offset) % buttons.length];
+                    if (!option.disabled) {
+                        option.focus({ preventScroll: true });
+                        break;
+                    }
+                }
+            }
 
             // 効果音を鳴らす
             Audio.play('tone', 150, 0.3, 'sawtooth', 0.1);
