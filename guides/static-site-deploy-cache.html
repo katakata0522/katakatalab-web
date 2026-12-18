@@ -160,7 +160,7 @@
                     <tbody>
                         <tr>
                             <td>CSS・JS を直しても訪問者のブラウザで古いファイルが使われる</td>
-                            <td>配信前にHTML内の <code>style.css?v=...</code> や <code>script.js?v=...</code> へ入力ハッシュを自動埋め込み</td>
+                            <td>配信前にHTML内の <code>style.css&#63;v=...</code> や <code>script.js&#63;v=...</code> へ入力ハッシュを自動埋め込み</td>
                             <td>手動で <code>?v=日付</code> を書き換え忘れる心配がなくなり、変更があった回だけ新しいURLとして読まれる</td>
                         </tr>
                         <tr>
@@ -175,7 +175,7 @@
                         </tr>
                     </tbody>
                 </table></div>
-                <p>とくに効果を感じているのが、<strong><code>style.css?v=</code> の自動更新</strong> と <strong><code>public-source-version.txt</code> の配置</strong> です。見た目が古いと感じたとき、「まず版番号テキストを見て本番が最新コミットになっているか確認し、最新ならキャッシュやブラウザ側を見る」と決められるだけで調査時間が数分で済むようになります。</p>
+                <p>とくに効果を感じているのが、<strong><code>style.css&#63;v=</code> の自動更新</strong> と <strong><code>public-source-version.txt</code> の配置</strong> です。見た目が古いと感じたとき、「まず版番号テキストを見て本番が最新コミットになっているか確認し、最新ならキャッシュやブラウザ側を見る」と決められるだけで調査時間が数分で済むようになります。</p>
             </div>
 
             <div class="guide-section-card">
@@ -189,18 +189,18 @@
                 <div class="guide-callout"><strong>本番と開発の設定は混ぜない:</strong> 公開用の自動検査と本番配信の権限を分け、開発・テスト用のダミー設定がそのまま本番成果物へ入らない構成にすると、誤配信のリスクを小さく抑えられます。</div>
                 <pre class="guide-code-block"><code># HTML内のアセット参照へ自動でコミットハッシュを付け、同期後に旧ファイルを削除
 find . -type f -name "*.html" -exec sed -i -E \
-  "s/style\.css\?v=[^\"']*/style.css?v=${COMMIT_SHORT}/g" {} +
+  "s/style\.css\?v=[^\"']*/style.css&#63;v=${COMMIT_SHORT}/g" {} +
 rsync -avz --delete-after --delay-updates ./public-build/ server:/public_html/</code></pre>
             </div>
 
             <div class="guide-section-card">
-                <h2>反映がおかしいと感じたときの5分間切り分け順</h2>
+                <h2 id="deploy-check">反映がおかしいと感じたときの5分間切り分け順</h2>
                 <p>「更新したはずなのに本番が変だ」という場面に出くわしたら、慌ててサーバー側のファイルを直接書き換える前に、次の順で原因を切り分けています。</p>
                 <ol>
                     <li><strong>配信ジョブのログを見る:</strong> まず GitHub Actions の実行自体が完了しているか、途中の検証で止まっていないかを確認します。</li>
                     <li><strong>版番号ファイルを開く:</strong> <code>public-source-version.txt</code> に最新の識別子が出ているか確認し、サーバーへ届いたかどうかを確定させます。</li>
                     <li><strong>クエリ付き URL とキャッシュなし再読み込み:</strong> シークレットウィンドウや DevTools の「キャッシュを無効化（Disable cache）」で開き、手元の古いブラウザ保存が原因かを見分けます。</li>
-                    <li><strong>リンク先の CSS・JS バージョンを見る:</strong> HTML の <code>&lt;head&gt;</code> に書かれた <code>?v=...</code> が切り替わっているか確認し、アセットとHTMLのズレがないか確かめます。</li>
+                    <li><strong>リンク先の CSS・JS バージョンを見る:</strong> HTML の <code>&lt;head&gt;</code> に書かれた <code>?v=...</code> が切り替わっているか確認し、アセットとHTMLのズレがないか確かめます。<a href="../text-diff/">テキスト差分チェック</a>に、配信用に生成したHTMLと本番のページソースから該当行を貼り付けると、版番号の違いを見比べられます。</li>
                     <li><strong>戻す場合は履歴から再配信する:</strong> 本番に不具合が出たときも、サーバーへ直接パッチを当てず、Git の直前コミットやバックアップタグから再配信することで「手元と本番のズレ」を防ぎます。</li>
                 </ol>
                 <figure class="guide-screenshot">
