@@ -1115,3 +1115,61 @@ body.dark-mode .btn-copy-meta:hover {
   box-sizing: border-box;
 }
 
+
+/* OGP image inspection */
+@media (max-width: 600px) {
+  html:lang(ja) .breadcrumbs-tool--bar { flex-wrap: wrap; padding: 6px 10px; }
+  html:lang(ja) .breadcrumbs-tool--bar .breadcrumbs-tool__actions { margin-inline-start: auto; }
+  html:lang(ja) .breadcrumbs-tool--bar .breadcrumbs-tool__trail { gap: 4px; }
+  html:lang(ja) .app-title { font-size: clamp(1.25rem, 6.3vw, 1.55rem); }
+}
+.image-choice { min-height: 44px; gap: 8px; }
+.sample-image {
+  cursor: pointer;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 8px 16px;
+  min-height: 44px;
+  color: var(--c-primary);
+  background: var(--c-card-bg);
+}
+.sample-image:hover { text-decoration: underline; }
+.check-scope { font-size: .82rem; color: var(--c-text-sub); }
+.check-scope summary { cursor: pointer; padding-block: 6px; }
+#imageLoadStatus:empty { margin: 0; display: none; }
+#cropReport { background: var(--c-bg); border-radius: 14px; padding: 12px; }
+#imageDimensions {
+  margin: 0 0 12px;
+  color: var(--c-text-main);
+  font-size: .94rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.crop-caption { margin: 0 0 8px; font-size: .8rem; text-align: center; color: var(--c-text-sub); }
+.crop-pair {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.crop-pair figure { margin: 0; min-width: 0; }
+.crop-pair img {
+  display: block;
+  object-fit: cover;
+  border-radius: 6px;
+  width: 100%;
+  aspect-ratio: 1.91;
+  outline: 1px solid var(--c-border);
+}
+#squareCrop { aspect-ratio: 1; width: 89%; margin-inline: auto; }
+.crop-pair figcaption { text-align: center; font-weight: 700; font-size: .8rem; margin-top: 8px; }
+.crop-pair span { display: block; font-weight: 400; font-size: .78rem; color: var(--c-text-sub); }
+#cropReport .panel-jump { margin-top: 6px; }
+@media (max-width: 520px) {
+  .crop-pair { grid-template-columns: 1.45fr 1fr; gap: 8px; }
+  #squareCrop { width: 76%; }
+}
