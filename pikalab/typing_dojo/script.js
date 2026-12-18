@@ -1000,6 +1000,8 @@ function restoreSession(session) {
         ? session.charTraining
         : 'all';
 
+    const reviewWords = sanitizeWordList(session.reviewWords);
+    const isReviewMode = session.isReviewMode === true && reviewWords.length > 0;
     gameState = {
         level: safeLevel,
         mode: safeMode,
@@ -1027,8 +1029,8 @@ function restoreSession(session) {
         recentWords: Array.isArray(session.recentWords) ? session.recentWords.slice(0, CONFIG.RECENT_WORD_LIMIT) : [],
         timerInterval: null,
         countdownInterval: null,
-        words: session.isReviewMode ? sanitizeWordList(session.words) : getWordList(safeLevel, safeUnit, safeCharTraining),
-        sentenceBuckets: safeUnit === 'sentence-long' ? getSentenceBuckets(getWordList(safeLevel, safeUnit, safeCharTraining)) : null,
+        words: isReviewMode ? sanitizeWordList(session.words) : getWordList(safeLevel, safeUnit, safeCharTraining),
+        sentenceBuckets: !isReviewMode && safeUnit === 'sentence-long' ? getSentenceBuckets(getWordList(safeLevel, safeUnit, safeCharTraining)) : null,
         dailyGoalTarget: CONFIG.GOAL_CHOICES.includes(session.dailyGoalTarget) ? session.dailyGoalTarget : appState.selectedGoal,
         dailyGoalProgressAtStart: Math.max(0, Number(session.dailyGoalProgressAtStart) || 0),
         totalWords: Math.max(0, Number(session.totalWords) || 0),
@@ -1037,9 +1039,8 @@ function restoreSession(session) {
         isRunning: true
     };
 
-    appState.isReviewMode = session.isReviewMode === true;
-    appState.reviewWords = sanitizeWordList(session.reviewWords);
-    if (!appState.reviewWords.length) appState.isReviewMode = false;
+    appState.isReviewMode = isReviewMode;
+    appState.reviewWords = reviewWords;
     gameClockRemainder = Number.isFinite(session.clockRemainder) ? Math.max(0, Math.min(999, session.clockRemainder)) : 0;
     appState.selectedLevel = safeLevel;
     appState.selectedMode = safeMode;

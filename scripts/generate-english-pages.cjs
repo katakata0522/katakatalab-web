@@ -216,7 +216,7 @@ const TOOL_CONFIGS = Object.freeze([
       ['中央ロゴを挿入し、読み取り安全性を自動判定します。', 'Insert a center logo and review contrast, margins, and logo coverage. Test scanning on real devices too.'],
       ['色・サイズ・余白・ロゴ設定を保存して再利用できます。', 'Save and reuse color, size, margin, and logo settings.'],
       ['テンプレートを切り替えなくても、SNS向けQRをすぐ生成できます。', 'Create a social-profile QR without switching away from this panel.'],
-      ['`value,name` 形式で複数のQRをまとめて生成できます。', 'Generate multiple QR codes from `value,name` CSV rows.'],
+      ['<code>value,name</code> 形式で複数のQRをまとめて生成できます。', 'Generate multiple QR codes from <code>value,name</code> CSV rows.'],
       ['この端末のカメラで、生成結果を読み取りチェックできます。', 'Use this device camera to test the generated result.'],
       ['QRコード作成エリア', 'QR code creation area'], ['基本設定', 'Basic settings'], ['コード色のクイック選択', 'Quick code colors'], ['プレビュー', 'Preview'], ['テンプレートのクイック選択', 'Quick templates'], ['データテンプレート選択', 'Data template selection'], ['モバイル操作バー', 'Mobile action bar'], ['黒', 'Black'], ['赤', 'Red'], ['緑', 'Green'], ['青', 'Blue'], ['紫', 'Purple'], ['茶', 'Brown'],
     ],

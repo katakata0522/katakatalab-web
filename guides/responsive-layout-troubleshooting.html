@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="横スクロールが勝手に出る表組み、極小幅でのボタンはみ出し、英語識別子の不自然な折り返し、ダークモード時の文字色など、実機検証で見つけたレイアウト崩れの原因と直し方をまとめました。">
     <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:site" content="@Katakata_toybox">
-    <link rel="stylesheet" href="../style.css?v=20260824-responsive">
+    <link rel="stylesheet" href="../style.css?v=20261218-guides">
     <link rel="icon" href="../icon.svg" type="image/svg+xml">
     <script type="application/ld+json">
     {
@@ -32,7 +32,7 @@
       "headline": "スマホ幅320px〜PC幅で崩れやすいWebレイアウトの原因と直し方実例",
       "description": "横スクロールが勝手に出る表組み、極小幅でのボタンはみ出し、英語識別子の不自然な折り返し、ダークモード時の文字色など、実機検証で見つけたレイアウト崩れの原因と直し方をまとめました。",
       "datePublished": "2026-12-17",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-18",
       "author": {
         "@type": "Person",
         "name": "かたかた",
@@ -102,7 +102,7 @@
                     <span class="guide-chip">表と英単語の折り返し</span>
                     <span class="guide-chip">clamp()文字設計</span>
                 </div>
-                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月17日</p>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月18日</p>
                 <div class="guide-actions">
                     <a href="../px-rem-converter/" class="btn btn-primary">px / rem・clamp()計算へ</a>
                     <a href="it-basics/responsive.html" class="btn btn-secondary">レスポンシブ基礎を見る</a>
@@ -174,6 +174,21 @@
                     <li><strong>長文の途中に無闇に2列ボックスを挟まない:</strong> PCで綺麗に並んだ2カラム解説も、視線が左右に行ったり来たりして読みにくくなることがあります。読み物部分は基本1カラムで縦に積み、本当に横比較が必要なところだけ表やグリッドにします。</li>
                 </ul>
                 <div class="guide-callout"><strong>ダークモード切替もレイアウト確認とセットで見る:</strong> 背景色だけ暗く変えてカードの文字色や <code>code</code> タグの色を忘れると、見出しが背景へ溶けて読めなくなります。明るい配色・暗い配色の両方と 320px / 390px / 1280px を一組で確認するのが確実です。</div>
+                <pre class="guide-code-block"><code>.responsive-table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+.grid-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.hero-title {
+  font-size: clamp(1.75rem, 3.8vw, 2.75rem);
+}</code></pre>
+                <figure class="guide-screenshot">
+                    <img src="assets/px-rem-converter-screen.png" alt="KatakataLabのpx/rem変換とclamp()計算ツールの操作画面" width="1200" height="720" loading="lazy">
+                    <figcaption>自作の px / rem 変換・clamp() 計算ツール。320px〜PC幅で文字サイズや余白が急変しない設計値を算出できます</figcaption>
+                </figure>
             </div>
 
             <div class="guide-section-card">
