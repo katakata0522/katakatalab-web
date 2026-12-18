@@ -333,6 +333,9 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
                 assert.ok(await page.evaluate(({ key, kanji }) => JSON.parse(localStorage.getItem(key)).wrongKanjiList.includes(kanji), { key: STORAGE_KEY, kanji: wrongEntry.k }));
                 await page.locator('#result-btn').click();
                 assert.equal(await page.locator('#quiz-num').textContent(), '2');
+                await page.locator('#tab-game').click();
+                await assertVisible(page.locator('#game-play'), '選択中のクイズタブを押しても中断しない');
+                assert.equal(await page.locator('#quiz-num').textContent(), '2');
                 await page.locator('#quiz-exit-btn').click();
                 await page.locator('#courses-grid').getByRole('button', { name: /基本コース/ }).click();
                 assert.equal(await page.locator('#quiz-num').textContent(), '1');
@@ -372,6 +375,10 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
                 await page.clock.runFor(1200);
                 const running = await time();
                 assert.ok(running >= 1);
+                await page.locator('#tab-game').press('Enter');
+                await assertVisible(page.locator('#game-play'));
+                await page.clock.runFor(1100);
+                assert.ok(await time() > running, '同じクイズタブの再選択でデイリー時計を止めない');
                 await page.locator('#tab-lab').click();
                 const pausedInLab = await time();
                 await page.clock.runFor(2000);
@@ -581,6 +588,9 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
                 await answer(page, 'decompose');
                 assert.equal(await page.locator('#quiz-score').textContent(), '100');
                 await page.locator('#result-btn').click();
+                assert.equal(await page.locator('#quiz-num').textContent(), '2');
+                await page.locator('#tab-game').click();
+                await assertVisible(page.locator('#game-play'), '選択中のクイズタブを押しても中断しない');
                 assert.equal(await page.locator('#quiz-num').textContent(), '2');
                 await page.locator('#quiz-exit-btn').click();
                 assert.deepEqual(result.pageErrors, []);

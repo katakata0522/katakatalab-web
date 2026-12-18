@@ -953,6 +953,8 @@
             },
 
             switchTab: function (tab) {
+                // 解答中の「クイズ」再押下は、別タブからの復帰と区別する。
+                if (tab === 'game' && activeTab === 'game' && !sessionFinished) return;
                 activeTab = tab;
                 if (tab === 'lab') pauseDailyTimer();
                 Audio.playSound('select');
