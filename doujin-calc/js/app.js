@@ -4,10 +4,10 @@
  */
 
 import { DOUJIN_CONFIG } from './config.js?v=20261121-tools';
-import { StateStore, withSyncedCost } from './state.js?v=20261203';
+import { StateStore, withSyncedCost } from './state.js?v=20261219-price';
 import { createPlanLink } from './plan-link.js?v=20261203';
-import { UIRenderer } from './renderer.js?v=20261203';
-import { DoujinCalculator } from './calculator.js?v=20261121-tools';
+import { UIRenderer } from './renderer.js?v=20261219-price';
+import { DoujinCalculator } from './calculator.js?v=20261219-price';
 import { LEGAL_TAX_DATA } from './legal-tax-data.js?v=20261203';
 import { Toast } from './toast.js';
 
@@ -219,9 +219,11 @@ class DoujinApp {
     });
 
     // 消化率スライダー
-    d.rangeSoldPercent?.addEventListener('input', (e) => {
+    const updateSoldPercent = (e) => {
       this.store.setState({ soldPercent: parseInt(e.target.value, 10) });
-    });
+    };
+    d.rangeSoldPercent?.addEventListener('input', updateSoldPercent);
+    d.priceGuideRate?.addEventListener('input', updateSoldPercent);
 
     // 現場マルチレジカウンター
     d.btnSellNewBook?.addEventListener('click', async () => {

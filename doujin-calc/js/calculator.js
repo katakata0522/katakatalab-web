@@ -169,6 +169,18 @@ export class DoujinCalculator {
     return copies;
   }
 
+  static minimumPriceForCopies({ totalCost, cashlessFactor }, copies) {
+    if (copies <= 0 || cashlessFactor <= 0) return null;
+    if (totalCost <= 0) return 0;
+    const target = Math.ceil(totalCost);
+    const price = Math.ceil((target - 0.5) / (copies * cashlessFactor));
+    if (!Number.isSafeInteger(price)) return null;
+    // 消化率シミュレーションと同じ乗算順・丸めで境界を確認する。
+    const sales = yen => Math.round(yen * cashlessFactor * copies);
+    if (sales(price - 1) >= target) return price - 1;
+    return sales(price) >= target ? price : price + 1;
+  }
+
   static calculatePlan(price, baseCosts) {
     const p = Math.max(0, price || 0);
     const netP = p * baseCosts.cashlessFactor;

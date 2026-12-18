@@ -4,7 +4,7 @@
  */
 
 import { DOUJIN_CONFIG } from './config.js?v=20261121-tools';
-import { DoujinCalculator } from './calculator.js?v=20261121-tools';
+import { DoujinCalculator } from './calculator.js?v=20261219-price';
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (ch) => ({
@@ -79,6 +79,10 @@ export class UIRenderer {
       beginnerPromoBadge: document.getElementById('beginner-promo-badge'),
 
       // 消化率スライダー
+      priceGuideRate: document.getElementById('price-guide-rate'),
+      priceGuideCount: document.getElementById('price-guide-count'),
+      priceGuideCost: document.getElementById('price-guide-cost'),
+      priceGuideResult: document.getElementById('price-guide-result'),
       rangeSoldPercent: document.getElementById('range-sold-percent'),
       labelSoldPercent: document.getElementById('label-sold-percent'),
       labelSoldCopies: document.getElementById('label-sold-copies'),
@@ -361,6 +365,18 @@ export class UIRenderer {
 
     // 消化率シミュレーション
     const soldMetrics = DoujinCalculator.calculateSoldMetrics(state.customPrice, baseCosts, state.soldPercent);
+    if (this.dom.priceGuideRate) {
+      const { soldCopies } = soldMetrics;
+      const minimum = DoujinCalculator.minimumPriceForCopies(baseCosts, soldCopies);
+      const count = `${soldCopies.toLocaleString()}部 / ${baseCosts.N_sale.toLocaleString()}部（${state.soldPercent}%）`;
+      this.dom.priceGuideRate.value = state.soldPercent;
+      this.dom.priceGuideRate.setAttribute('aria-valuetext', count);
+      this.dom.priceGuideCount.textContent = count;
+      this.dom.priceGuideCost.textContent = `総費用${baseCosts.totalCost.toLocaleString()}円を回収できる最低価格`;
+      this.dom.priceGuideResult.textContent = minimum === null
+        ? (baseCosts.N_sale ? '販売見込みを1部以上にしてください' : '販売できる部数がありません')
+        : `1部 ${minimum.toLocaleString()}円${baseCosts.cashlessFactor < 1 ? '（決済手数料込み）' : ''}`;
+    }
     if (this.dom.labelSoldPercent) this.dom.labelSoldPercent.textContent = `${state.soldPercent}% 消化`;
     if (this.dom.labelSoldCopies) this.dom.labelSoldCopies.textContent = `${soldMetrics.soldCopies.toLocaleString()}部販売 / 販売残り${soldMetrics.saleRemaining.toLocaleString()}部（見本${baseCosts.N_non_sale}部は別）`;
     if (this.dom.labelSliderBreakeven) {

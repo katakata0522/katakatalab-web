@@ -95,3 +95,22 @@ test('更新した計算モジュールをオフライン用キャッシュに�
     assert.ok(worker.includes(`'${url}'`), `オフライン用キャッシュに ${url} が必要です`);
   }
 });
+
+test('最低頒布価格で総費用を回収でき、1円下げると赤字になる', () => {
+  assert.equal(calculator.minimumPriceForCopies(costs(44500, 98), 69), 645);
+  for (const factor of [1, 0.99028, 0.9676, 0.995]) {
+    for (const total of [1, 100, 44500, 49999]) {
+      for (const copies of [1, 25, 50, 69, 98, 500]) {
+        const base = costs(total, copies, factor);
+        const price = calculator.minimumPriceForCopies(base, copies);
+        assert.ok(calculator.calculateSoldMetrics(price, base, 100).currentProfit >= 0);
+        assert.ok(calculator.calculateSoldMetrics(price - 1, base, 100).currentProfit < 0);
+      }
+    }
+  }
+});
+
+test('販売見込みゼロは逆算不可、費用ゼロなら無料頒布でも回収可能', () => {
+  assert.equal(calculator.minimumPriceForCopies(costs(44500, 98), 0), null);
+  assert.equal(calculator.minimumPriceForCopies(costs(0, 98), 69), 0);
+});
