@@ -5,18 +5,18 @@
   <meta name="referrer" content="no-referrer">
   <script type="module" src="./js/plan-link.js?v=20261203"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>同人即売会の頒布価格・釣銭・損益 | KatakataLab</title>
-  <meta name="description" content="部数と印刷費から、黒字になる部数と当日の釣銭枚数をブラウザだけで計算します。見本を除いた販売数、締切の目安、メロンとBOOTHの手取りも出します。">
+  <title>同人誌の値段を計算｜頒布価格の逆算・損益・釣銭 | KatakataLab</title>
+  <meta name="description" content="同人誌の販売見込みと印刷費・参加費から、費用を回収できる最低頒布価格を逆算します。価格別の損益を比較し、当日に必要な釣銭も計算できます。見本を除いた販売数、締切の目安、メロンとBOOTHの手取りも確認できます。">
   <link rel="canonical" href="https://katakatalab.com/doujin-calc/">
   <meta name="robots" content="index, follow">
-  <meta property="og:title" content="同人即売会の頒布価格・釣銭・損益 | KatakataLab">
-  <meta property="og:description" content="部数と印刷費から、黒字になる部数と当日の釣銭枚数をブラウザだけで計算します。">
+  <meta property="og:title" content="同人誌の値段を計算｜頒布価格の逆算・損益・釣銭 | KatakataLab">
+  <meta property="og:description" content="同人誌の販売見込みと印刷費・参加費から、費用を回収できる最低頒布価格を逆算します。価格別の損益を比較し、当日に必要な釣銭も計算できます。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://katakatalab.com/doujin-calc/">
   <meta property="og:site_name" content="KatakataLab">
   <meta property="og:image" content="https://katakatalab.com/ogp.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="同人即売会の頒布価格・釣銭・損益 | KatakataLab">
+  <meta name="twitter:title" content="同人誌の値段を計算｜頒布価格の逆算・損益・釣銭 | KatakataLab">
   <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%236366f1'/><text y='.9em' x='50%' text-anchor='middle' font-size='70'>📚</text></svg>">
   <link rel="manifest" href="./manifest.json">
@@ -127,6 +127,21 @@
       <p class="text-sm text-slate-600 dark:text-slate-300 mb-2">ジャンルに合わせて部数や相場を入力できます。</p>
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" id="preset-buttons-container"></div>
     </details>
+
+    <section class="bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 rounded-3xl p-5 mb-4" aria-labelledby="price-guide-title">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <h2 id="price-guide-title" class="text-sm font-black text-slate-900 dark:text-white">同人誌の値段はいくらにする？</h2>
+          <label for="price-guide-rate" class="text-xs font-bold text-slate-700 dark:text-slate-300">販売見込み <span id="price-guide-count"></span></label>
+          <input type="range" id="price-guide-rate" min="0" max="100" step="5" value="70" class="w-full accent-indigo-600 touch-target">
+        </div>
+        <div>
+          <p class="text-xs font-bold text-slate-700 dark:text-slate-300" id="price-guide-cost">費用を回収できる最低頒布価格</p>
+          <output for="price-guide-rate" id="price-guide-result" class="block text-lg font-black text-indigo-700 dark:text-indigo-300"></output>
+          <a href="#section-prices" class="text-xs font-bold text-indigo-700 dark:text-indigo-300 underline">価格別の損益を比較する →</a>
+        </div>
+      </div>
+    </section>
 
     <!-- 2. コスト・部数入力カード -->
     <div class="bg-white dark:bg-slate-800/90 rounded-3xl p-5 sm:p-6 border border-slate-200 dark:border-slate-700 custom-shadow mb-6" id="section-inputs">
@@ -316,8 +331,8 @@
               </label>
             </div>
 
-            <div id="cashless-ratio-container" class="hidden pt-2 border-t border-indigo-100/80 dark:border-indigo-900/60 flex items-center gap-3">
-              <span class="text-[11px] font-bold text-slate-600 dark:text-slate-400 whitespace-nowrap">キャッシュレス利用率予測:</span>
+            <div id="cashless-ratio-container" class="hidden pt-2 border-t border-indigo-100/80 dark:border-indigo-900/60 flex flex-wrap items-center gap-3">
+              <label for="range-cashless-ratio" class="text-[11px] font-bold text-slate-600 dark:text-slate-400 whitespace-nowrap">キャッシュレス利用率予測:</label>
               <input type="range" id="range-cashless-ratio" min="0" max="100" value="30" step="5" class="flex-1 accent-indigo-600">
               <span class="text-xs font-black text-indigo-700 dark:text-indigo-300 w-12 text-right" id="label-cashless-ratio">30%</span>
             </div>
@@ -377,7 +392,7 @@
           <button type="button" class="choose-price" aria-label="頒布価格を700円に設定" aria-pressed="false"></button>
           <div>
             <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-700/60">
-              <span class="text-xs font-black text-slate-500 dark:text-slate-400">相場価格</span>
+              <span class="text-xs font-black text-slate-500 dark:text-slate-400">700円プラン</span>
               <span class="text-xs font-bold text-amber-600 bg-amber-50 dark:bg-amber-950/60 dark:text-amber-400 px-2 py-0.5 rounded-full">★★★☆☆ 注意</span>
             </div>
             <div class="my-3 text-center">
@@ -1083,7 +1098,7 @@
   <script src="../theme-sync.js?v=20261125"></script>
 
   <!-- アプリケーションモジュール読み込み -->
-  <script type="module" src="./js/app.js?v=20261203"></script>
+  <script type="module" src="./js/app.js?v=20261219-price"></script>
 
   <!-- Service Worker 登録 -->
   <script>

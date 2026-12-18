@@ -4,7 +4,7 @@
  */
 
 import { DOUJIN_CONFIG } from './config.js?v=20261121-tools';
-import { DoujinCalculator } from './calculator.js?v=20261121-tools';
+import { DoujinCalculator } from './calculator.js?v=20261219-price';
 import { captureSharedPlan, takeSharedPlan, finishSharedPreview } from './plan-link.js?v=20261203';
 
 const COUNTER_KEYS = ['newBook', 'set', 'backNumber', 'goods'];

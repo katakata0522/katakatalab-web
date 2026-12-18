@@ -4,7 +4,7 @@
  */
 
 const CACHE_PREFIX = 'doujin-calc-';
-const CACHE_NAME = 'doujin-calc-v1.6';
+const CACHE_NAME = 'doujin-calc-v1.7';
 
 const STATIC_ASSETS = [
   './',
@@ -15,12 +15,12 @@ const STATIC_ASSETS = [
   '../theme-sync.js?v=20261125',
   './js/config.js?v=20261121-tools',
   './js/toast.js',
-  './js/calculator.js?v=20261121-tools',
+  './js/calculator.js?v=20261219-price',
   './js/legal-tax-data.js?v=20261203',
   './js/plan-link.js?v=20261203',
-  './js/state.js?v=20261203',
-  './js/renderer.js?v=20261203',
-  './js/app.js?v=20261203',
+  './js/state.js?v=20261219-price',
+  './js/renderer.js?v=20261219-price',
+  './js/app.js?v=20261219-price',
   './js/lucide.min.js'
 ];
 
