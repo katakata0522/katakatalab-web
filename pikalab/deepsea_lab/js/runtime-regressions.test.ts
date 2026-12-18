@@ -147,6 +147,48 @@ describe('モーダルの中断・繰り返し操作', () => {
     });
 });
 
+describe('クイズの不正解後に残りの選択肢を操作できる', () => {
+    function showQuiz() {
+        const modal = dom.ids.get('sea-modal')!;
+        const options = [0, 1, 2].map(index => {
+            const option = dom.make('quiz-option-' + index, 'BUTTON', modal);
+            option.classList.add('quiz-opt-btn');
+            option.setAttribute('data-index', String(index));
+            return option;
+        });
+        const feedback = dom.make('quiz-feedback', 'DIV', modal);
+        const album = new AlbumManager() as any;
+        album.currentItem = { id: 'clownfish', quiz: { answerIndex: 0, successFact: '正解' } };
+        return { options, feedback };
+    }
+    it('最後の選択肢で不正解なら最初の有効な選択肢に戻る', () => {
+        const { options, feedback } = showQuiz();
+        options[2].focus();
+        options[2].fire('click', { detail: 0 });
+        expect(options[2].disabled).toBe(true);
+        expect(feedback.textContent).toContain('ちがうよ');
+        expect(dom.doc.activeElement).toBe(options[0]);
+    });
+    it('すでに無効な選択肢を飛ばす', () => {
+        const { options } = showQuiz();
+        options[2].disabled = true;
+        options[1].focus();
+        options[1].fire('click', { detail: 0 });
+        expect(dom.doc.activeElement).toBe(options[0]);
+    });
+    it('ポインター操作や別の要素のフォーカスは奪わない', () => {
+        const { options } = showQuiz();
+        options[2].focus();
+        options[2].fire('click', { detail: 1 });
+        expect(dom.doc.activeElement).toBe(options[2]);
+        const close = dom.ids.get('btn-close-modal')!;
+        close.focus();
+        options[1].fire('click', { detail: 0 });
+        expect(dom.doc.activeElement).toBe(close);
+    });
+});
+
+
 describe('レーダー予約数と状態', () => {
     function setupRadar(width = 390) {
         dom.win.innerWidth = width;

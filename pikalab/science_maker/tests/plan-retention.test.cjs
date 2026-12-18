@@ -301,3 +301,51 @@ check('別タブの同一テーマ更新は未保存の結果欄を巻き戻さ�
     ctx.window.dispatchEvent({type: 'storage', key: 'scienceMakerData_v1', newValue: JSON.stringify(ctx.getPlanState())});
     assert.equal(nodes.get('plan-result').value, '保存できなかった最新の結果');
 });
+
+function monitorTopicSelection(h) {
+    const selections = ['step-quiz', 'step-results', 'step-plan'].map(id => {
+        const node = h.nodes.get(id), classes = new Set();
+        node.classList = { add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name) };
+        return node;
+    });
+    h.ctx.appElements.stepSections = selections;
+    const back = new El();
+    h.nodes.set('back-to-results-btn', back);
+    h.ctx.setupEventListeners();
+    return { back, active: () => ['step-quiz', 'step-results', 'step-plan'][selections.findIndex(node => node.classList.contains('active'))] };
+}
+
+check('計画を復元した直後に選び直しても空の候補画面ではなく最初の診断へ戻る', () => {
+    const original = harness();
+    original.ctx.selectTopic(original.ctx.allTopics[0].id);
+    original.nodes.get('plan-title').value = '合成の調査タイトル';
+    original.nodes.get('plan-hypothesis').value = '合成の予想 A';
+    original.ctx.savePlanState();
+
+    const restored = harness();
+    const { back, active } = monitorTopicSelection(restored);
+    const raw = original.storage.get('scienceMakerData_v1');
+    restored.storage.set('scienceMakerData_v1', raw);
+    restored.ctx.loadPlanState(JSON.parse(raw));
+    restored.ctx.switchStep('step-plan');
+    assert.equal(restored.nodes.get('results-container').children.length, 0);
+    back.fire('click');
+    assert.equal(active(), 'step-quiz');
+    assert.equal(restored.nodes.get('plan-title').value, '合成の調査タイトル');
+    assert.equal(restored.nodes.get('plan-hypothesis').value, '合成の予想 A');
+    assert.equal(restored.storage.get('scienceMakerData_v1'), raw);
+});
+
+check('同じ画面で診断結果を出した後は既存の候補一覧へ戻しメモを保つ', () => {
+    const h = harness(), { back, active } = monitorTopicSelection(h);
+    h.ctx.appState.userAnswers = {time: '1day', type: 'observe'};
+    h.ctx.showResults();
+    const cards = h.nodes.get('results-container').children;
+    assert.equal(cards.length, 3);
+    h.ctx.selectTopic(h.ctx.allTopics[0].id);
+    h.nodes.get('plan-hypothesis').value = '合成の予想 B';
+    back.fire('click');
+    assert.equal(active(), 'step-results');
+    assert.equal(h.nodes.get('results-container').children, cards);
+    assert.equal(h.nodes.get('plan-hypothesis').value, '合成の予想 B');
+});

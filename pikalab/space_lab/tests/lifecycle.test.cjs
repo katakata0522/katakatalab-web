@@ -167,3 +167,44 @@ test('ネイティブ保護者ダイアログも最初と最後の操作間で�
     stack.trap({ key: 'Tab', shiftKey: true, preventDefault() {} }, parents);
     assert.equal(r.document.activeElement, last);
 });
+
+test('誤答したキーボードの焦点を次の未回答候補へ残す', () => {
+    const r = runtime(), { App, UI, PLANETS, document } = r;
+    App._setupQuiz(PLANETS[0]);
+    const quiz = PLANETS[0].quizzes[App.currentQuizIndex];
+    const buttons = UI.DOM.quiz.options.children;
+    const wrongIndex = (quiz.correctIndex + 1) % buttons.length;
+    const expected = buttons[(wrongIndex + 1) % buttons.length];
+    buttons[wrongIndex].focus();
+    buttons[wrongIndex].onclick({ detail: 0 });
+    assert.equal(buttons[wrongIndex].disabled, true);
+    assert.equal(document.activeElement, expected);
+    assert.equal(UI.DOM.quiz.text.textContent, 'ちがうみたいじゃ！');
+});
+
+test('誤答したキーボードの次候補が無効なら、残りの回答まで折り返す', () => {
+    const r = runtime(), { App, UI, PLANETS, document } = r;
+    App._setupQuiz(PLANETS[0]);
+    const quiz = PLANETS[0].quizzes[App.currentQuizIndex];
+    const buttons = UI.DOM.quiz.options.children;
+    const wrongIndex = (quiz.correctIndex + 1) % buttons.length;
+    const wrongDisabled = (quiz.correctIndex + 2) % buttons.length;
+    buttons[wrongDisabled].disabled = true;
+    buttons[wrongIndex].focus();
+    buttons[wrongIndex].onclick({ detail: 0 });
+    assert.equal(document.activeElement, buttons[quiz.correctIndex]);
+});
+
+test('タップやクリックの誤答と、クイズ外の既存フォーカスは変えない', () => {
+    for (const activation of [{ keyboard: false, focusAnswer: true }, { keyboard: true, focusAnswer: false }]) {
+        const r = runtime(), { App, UI, PLANETS, document } = r;
+        App._setupQuiz(PLANETS[0]);
+        const quiz = PLANETS[0].quizzes[App.currentQuizIndex];
+        const buttons = UI.DOM.quiz.options.children;
+        const wrongIndex = (quiz.correctIndex + 1) % buttons.length;
+        const current = activation.focusAnswer ? buttons[wrongIndex] : UI.DOM.closeBtn;
+        current.focus();
+        buttons[wrongIndex].onclick({ detail: activation.keyboard ? 0 : 1 });
+        assert.equal(document.activeElement, current);
+    }
+});
