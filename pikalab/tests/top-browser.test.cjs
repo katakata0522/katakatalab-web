@@ -94,6 +94,44 @@ test('ビルド済みTOPの入室・全カテゴリ・検索・設定復元・�
     });
     const baseUrl = `http://127.0.0.1:${server.address().port}/pikalab/`;
     browser = await chromium.launch({ headless: true });
+    await t.test('言葉当ての入力欄はIME変換中に送信せず、通常のEnterで正解する', { timeout: 15000 }, async () => {
+        // TOPの起動導線用スタブではなく、ビルド済み教材を別の文脈でそのまま開く。
+        const kotoba = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+        try {
+            const page = await kotoba.newPage();
+            page.setDefaultTimeout(5000);
+            await page.addInitScript(() => { Math.random = () => 0; }); // 初回のお題を「にんじん」に固定
+            const response = await page.goto(new URL('kotoba/', baseUrl).href, { waitUntil: 'domcontentloaded' });
+            assert.equal(response?.status(), 200);
+            await page.locator('#solve-button').press('Enter');
+
+            const input = page.locator('#solve-input');
+            const overlay = page.locator('#solve-modal-overlay');
+            const life = page.locator('#life-info');
+            await page.waitForFunction(() => document.activeElement?.id === 'solve-input');
+            await input.fill('にんじん');
+            const initialLife = await life.textContent();
+
+            // Chromium上で変換中の通知を模擬し、Enter自体は実際のキー操作で送る。
+            await input.dispatchEvent('compositionstart', { data: 'にんじん', bubbles: true });
+            await page.keyboard.press('Enter');
+            assert.equal(await overlay.isVisible(), true, '変換確定のEnterは判定しない');
+            assert.equal(await life.textContent(), initialLife);
+            assert.equal(await page.locator('#score-info').textContent(), 'スコア: 0');
+            await input.dispatchEvent('compositionend', { data: 'にんじん', bubbles: true });
+            await input.dispatchEvent('keydown', { key: 'Enter', code: 'Enter', isComposing: true, bubbles: true });
+            assert.equal(await overlay.isVisible(), true, '変換のフラグが残るEnterも判定しない');
+
+            await page.keyboard.press('Enter');
+            await overlay.waitFor({ state: 'hidden' });
+            assert.match(await page.locator('#message-display').textContent(), /^一発大正解/);
+            assert.equal(await page.locator('#score-info').textContent(), 'スコア: 1000');
+            assert.equal(await life.textContent(), initialLife);
+            assert.equal(await page.locator('#next-button').isVisible(), true);
+        } finally {
+            await kotoba.close();
+        }
+    });
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
     // 新しいタブのリンク先だけを確認し、個々のLabの実行はこのテストの対象に含めない。
     await context.route('**/*', route => {
