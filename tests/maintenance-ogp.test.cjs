@@ -31,3 +31,31 @@ test('UTF16 counters preserve documented existing contract',()=>{const e=env();f
 test('oversize and nonimage do not mutate preview',()=>{for(const f of [{type:'text/plain',size:2},{type:'image/png',size:10485761}]){const e=env(),old=src(e);e.select(f);assert.equal(e.readers.length,0);assert.equal(src(e),old);assert.equal(e.alerts.length,1)}});
 test('HTML-looking title stays textContent',()=>{const e=env();e.el('ogTitle').value='<img src=x onerror=alert(1)>';e.el('ogTitle').listeners.input();assert.equal(e.lists['.meta-title'][0].textContent,e.el('ogTitle').value)});
 test('selected card button exposes aria state',()=>{const e=env();const button=e.lists['.tab-btn'][2];button.listeners.click();assert.equal(button.attrs['aria-pressed'],'true');assert.equal(e.lists['.tab-btn'][0].attrs['aria-pressed'],'false')});
+
+test('OGP sample shows original dimensions and centered crops and clears on removal', () => {
+  const e = env();
+  e.el('sampleImageBtn').listeners.click();
+  e.decode(0, 1200, 630);
+  assert.equal(e.el('cropReport').hidden, false);
+  assert.match(e.el('imageDimensions').textContent, /1200 × 630 px/);
+  assert.match(e.el('squareLoss').textContent, /左右.*285px/);
+  assert.match(e.el('wideLoss').textContent, /上下.*1px未満/);
+  e.el('removeImageBtn').listeners.click({stopPropagation() {}});
+  assert.equal(e.el('cropReport').hidden, true);
+  assert.equal(e.el('imageDimensions').textContent, '');
+  assert.equal(e.el('sampleImageBtn').hidden, false);
+});
+
+test('late sample cannot replace a user image or its measurements', () => {
+  const e = env();
+  e.el('sampleImageBtn').listeners.click();
+  e.select();
+  e.read(0, 'PORTRAIT');
+  e.decode(1, 600, 800);
+  e.decode(0);
+  assert.equal(src(e), 'PORTRAIT');
+  assert.match(e.el('squareLoss').textContent, /上下.*100px/);
+  assert.match(e.el('wideLoss').textContent, /上下.*243px/);
+  e.el('resetBtn').listeners.click();
+  assert.equal(e.el('cropReport').hidden, true);
+});

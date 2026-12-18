@@ -6,24 +6,24 @@
   <meta name="robots" content="index, follow">
   <meta name="format-detection" content="telephone=no">
   
-  <title>OGPシミュレーター【無料】X・LINE・Facebook表示確認＆画像比率チェック - KatakataLab</title>
+  <title>OGP画像シミュレーター｜サイズと見切れを確認（X・LINE・Facebook） | KatakataLab</title>
   
-  <meta name="description" content="【登録不要・無料】手入力の画像と文章をX・Facebook・LINE風のモックで比較。明暗テーマと比率の目安を確認できます。公式表示や公開URLの検証ではありません。画像を外部送信しない設計。">
+  <meta name="description" content="OGP画像のサイズと縦横比を確認し、横長と正方形でどこが切れるかを比較できます。X・LINE・Facebook風のプレビューに対応。画像を外部送信しない無料ツールです。公開URLからの自動取得は行いません。">
   
   <link rel="canonical" href="https://katakatalab.com/ogp-simulator/">
   <link rel="alternate" hreflang="ja" href="https://katakatalab.com/ogp-simulator/">
   <link rel="alternate" hreflang="en" href="https://katakatalab.com/ogp-simulator/en/">
   <link rel="alternate" hreflang="x-default" href="https://katakatalab.com/ogp-simulator/">
 
-  <meta property="og:title" content="OGPシミュレーター【無料】X・LINE・Facebook表示確認＆画像比率チェック - KatakataLab">
-  <meta property="og:description" content="SNS風モックで画像と文章の配置を比較。公式表示とは異なります。サイズ目安表付き。">
+  <meta property="og:title" content="OGP画像シミュレーター｜サイズと見切れを確認（X・LINE・Facebook） | KatakataLab">
+  <meta property="og:description" content="OGP画像のサイズと縦横比を確認し、横長と正方形でどこが切れるかを比較できます。X・LINE・Facebook風のプレビューに対応。画像を外部送信しない無料ツールです。公開URLからの自動取得は行いません。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://katakatalab.com/ogp-simulator/">
   <meta property="og:site_name" content="KatakataLab">
   <meta property="og:image" content="https://katakatalab.com/ogp-simulator/ogp.png">
   <meta property="og:image:alt" content="OGPシミュレーターの紹介画像">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="OGPシミュレーター【無料】X・LINE・Facebook表示確認＆画像比率チェック - KatakataLab">
+  <meta name="twitter:title" content="OGP画像シミュレーター｜サイズと見切れを確認（X・LINE・Facebook） | KatakataLab">
   <meta name="twitter:image" content="https://katakatalab.com/ogp-simulator/ogp.png">
 
   <link rel="icon" href="/favicon.ico">
@@ -65,8 +65,8 @@
   
   <header class="tool-header">
     <div class="header-inner">
-      <h1 class="app-title">OGPの見え方を<span class="accent">確かめる</span></h1>
-      <p class="app-desc">手入力したタイトル・説明・画像を、SNS風の枠に置いて見るモックです。公式の実表示ではありません。</p>
+      <h1 class="app-title">OGP画像<span class="accent">シミュレーター</span></h1>
+      <p class="app-desc">画像のサイズを確認し、横長と正方形で見切れる部分を比較できます。X・LINE・Facebookの表示はイメージです。</p>
     </div>
   </header>
 
@@ -74,21 +74,43 @@
     
     <section class="config-panel" aria-label="OGP設定入力">
       <div class="input-group">
-        <label class="group-label" for="imageInput">サムネイル画像</label>
+        <div class="label-row image-choice">
+          <label class="group-label" for="imageInput">OGP画像</label>
+          <button type="button" class="sample-image" id="sampleImageBtn">サンプルで試す</button>
+        </div>
         <div class="file-upload-area" id="dropZone">
           <input type="file" id="imageInput" accept="image/*" class="file-input">
           <div class="upload-placeholder">
             <span class="icon-upload">📁</span>
-            <p>クリックして画像を選択<br><small>またはここにドロップ</small></p>
+            <p>画像を選択またはドロップ<br><small>10MiBまで・画像は外部に送信しません</small></p>
           </div>
           <div id="imagePreviewContainer" class="image-preview-container is-hidden">
-            <img id="imagePreviewThumb" src="" alt="Selected">
+            <img id="imagePreviewThumb" src="" alt="選択した元画像">
             <button type="button" id="removeImageBtn" class="btn-icon-remove" title="削除" aria-label="画像を削除">×</button>
           </div>
         </div>
-        <p class="app-desc">検査するのは画像形式・容量（10MiB以下）と読込可否、横長カード用の比率の目安です。画像の必要解像度、SNS別の受付条件、公開URLやOGタグ、キャッシュは検査しません。入力はこのページ内だけで扱い、再読み込みやリセットで消えます。</p>
         <p id="imageLoadStatus" role="status" aria-live="polite" aria-atomic="true"></p>
+        <div id="cropReport" hidden>
+          <p id="imageDimensions" role="status" aria-atomic="true"></p>
+          <p class="crop-caption">中央に合わせたときに切れる範囲</p>
+          <div class="crop-pair">
+            <figure>
+              <img id="wideCrop" alt="横長に中央を切り抜いた画像">
+              <figcaption>横長（1.91:1）<span id="wideLoss"></span></figcaption>
+            </figure>
+            <figure>
+              <img id="squareCrop" alt="正方形に中央を切り抜いた画像">
+              <figcaption>正方形（1:1）<span id="squareLoss"></span></figcaption>
+            </figure>
+          </div>
+          <a href="#share-preview" class="panel-jump">SNS別のプレビューを見る ↓</a>
+        </div>
         <div id="ratioWarning" class="warning-msg is-hidden" role="alert"></div>
+        <p class="app-desc">横長の制作例は1200×630pxです。公開URLやOGタグの取得・検証は行いません。</p>
+        <details class="check-scope">
+          <summary>画像の確認範囲と入力データの扱い</summary>
+          <p class="app-desc">画像形式・容量（10MiB以下）と読込可否、横長カード用の比率の目安を確認します。画像の必要解像度、SNS別の受付条件、キャッシュは検査しません。入力はこのページ内だけで扱い、再読み込みやリセットで消えます。</p>
+        </details>
       </div>
 
       <div class="input-group">
@@ -293,7 +315,7 @@
 
   <article class="article-content">
     <h2>OGPシミュレーターの使い方と推奨サイズ</h2>
-    <p>作成者: かたかた / 更新日: 2026年11月28日</p>
+    <p>作成者: かたかた / 更新日: 2026年12月18日</p>
     <p>公開前に、手入力したタイトル・説明・画像がシェアカード風の枠でどう見えるかを確認するツールです。URLからの自動取得は行わず、画像はサーバーへ送信せずブラウザ内だけで処理します。</p>
 
     <div class="feature-box">
@@ -431,7 +453,7 @@
       "price": "0",
       "priceCurrency": "JPY"
     },
-    "description": "手入力した画像と文章をX・Facebook・LINE風のモックで比較するツール。明暗テーマ付き。公式表示や公開URLは検証しません。"
+    "description": "OGP画像のサイズと縦横比を確認し、横長と正方形でどこが切れるかを比較できます。X・LINE・Facebook風のプレビューに対応。画像を外部送信しない無料ツールです。公開URLからの自動取得は行いません。"
   },
   {
     "@context": "https://schema.org",
