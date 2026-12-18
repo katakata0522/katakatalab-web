@@ -20,8 +20,10 @@
   const state = {
     activeId: lib.CASES[0].id,
     entries: new Map(lib.CASES.map(item => [item.id, newEntry()])),
-    solved: readSolved()
+    solved: readSolved() ?? new Set()
   };
+  let savedSolved = new Set(state.solved);
+  const pendingSolved = new Set();
   const OPTION_LETTERS = ['A', 'B', 'C'];
   const CHAPTERS = Object.freeze([
     { id: 'intro', label: 'はじめの事件', range: '01–03' },
@@ -34,14 +36,39 @@
   let lastRenderedSceneKey = '';
   function readSolved() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      if (!Array.isArray(saved.completed)) return new Set();
-      return new Set(saved.completed.filter(id => !!lib.getCase(id)));
-    } catch (_) { return new Set(); }
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw === null) return new Set();
+      const saved = JSON.parse(raw);
+      if (!saved || Array.isArray(saved) || !Array.isArray(saved.completed)) return null;
+      if (saved.version !== undefined && saved.version !== 1) return null;
+      if (saved.completed.some(id => typeof id !== 'string' || !lib.getCase(id))) return null;
+      return new Set(saved.completed);
+    } catch (_) { return null; }
   }
-  function saveSolved() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, completed: [...state.solved] })); }
-    catch (_) { /* No tracking, and storage is optional. */ }
+  function saveSolved(completed) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, completed: [...completed] }));
+      return true;
+    } catch (_) { return false; }
+  }
+  function recordSolved(caseId) {
+    pendingSolved.add(caseId);
+    state.solved.add(caseId);
+    const latest = readSolved();
+    // 読めないときは、他のタブの記録を消さずにこの画面で調査を続ける。
+    if (!latest) return;
+    if ([...savedSolved].some(id => !latest.has(id))) {
+      // 他のタブで消した記録を復活させない。今解決した事件だけ新たに追加する。
+      pendingSolved.clear();
+      pendingSolved.add(caseId);
+    }
+    const completed = new Set([...latest, ...pendingSolved]);
+    state.solved = completed;
+    savedSolved = latest;
+    if (saveSolved(completed)) {
+      pendingSolved.clear();
+      savedSolved = new Set(completed);
+    }
   }
   let activeChapter = 'intro';
 
@@ -225,8 +252,7 @@
     if (progress.accepted) {
       if (progress.index === item.steps.length - 1) {
         progress.finished = true;
-        state.solved.add(item.id);
-        saveSolved();
+        recordSolved(item.id);
         render();
         $('completionPanel').focus({ preventScroll: true });
       } else {
@@ -321,9 +347,16 @@
   $('helpDialog').addEventListener('click', event => { if (event.target === $('helpDialog')) closeHelp(); });
   $('clearProgress').addEventListener('click', () => {
     if (!window.confirm('この端末の解決済み記録を消して、すべて最初から調査しますか？')) return;
-    state.solved.clear();
+    const cleared = new Set();
+    if (!saveSolved(cleared)) {
+      const stored = readSolved();
+      if (!stored || stored.size > 0) return;
+    }
+    state.solved = cleared;
     state.entries = new Map(lib.CASES.map(item => [item.id, newEntry()]));
-    saveSolved(); closeHelp(); goToCase(lib.CASES[0].id);
+    pendingSolved.clear();
+    savedSolved = new Set();
+    closeHelp(); goToCase(lib.CASES[0].id);
   });
   render();
 
