@@ -26,6 +26,12 @@
       "url": "https://katakatalab.com/emphasis-lines/css/phosphor/regular/Phosphor.woff2"
     },
     {
+      "path": "emphasis-lines/icons/icon.svg",
+      "sha256": "2a5565546c789bb90cde869d3cb5d27764faad90f1bc8fac78f607be1f537e06",
+      "bytes": 2068,
+      "url": "https://katakatalab.com/emphasis-lines/icons/icon.svg"
+    },
+    {
       "path": "emphasis-lines/og-image.png",
       "sha256": "d2a9c97708eb18362550c73ebf9b3a15454bf0f81d674814b5302371af47f6ff",
       "bytes": 147536,
@@ -38,6 +44,92 @@
       "url": "https://katakatalab.com/favicon.ico"
     },
     {
+      "path": "favicon.svg",
+      "sha256": "4b61cd4866ba04cb74aa0c998201402f9c23e27fe5a2f21ece06ceb050c876d7",
+      "bytes": 828,
+      "url": "https://katakatalab.com/favicon.svg"
+    },
+    {
+      "path": "guides/assets/font-lab-comparison.png",
+      "sha256": "9fd17d5ef2bdc42835b5d903d990979655e2edb3fe59fbf1049a0cc81899e64b",
+      "bytes": 349555,
+      "ci_fixture": {
+        "format": "png",
+        "width": 1200,
+        "height": 720
+      }
+    },
+    {
+      "path": "guides/assets/it-basics-redesign-screen.png",
+      "sha256": "b10a8dbf35fc7ef185d491617f3f577ba86c738a23894f931426a6a60a688f01",
+      "bytes": 105430,
+      "ci_fixture": {
+        "format": "png",
+        "width": 1200,
+        "height": 720
+      }
+    },
+    {
+      "path": "guides/assets/ogp-simulator-preview.png",
+      "sha256": "b42b384fe842a8961b672188c6925f19ee49a27c9eb310361838a3dabcc646ab",
+      "bytes": 99034,
+      "ci_fixture": {
+        "format": "png",
+        "width": 1200,
+        "height": 720
+      }
+    },
+    {
+      "path": "guides/assets/password-generator-screen.png",
+      "sha256": "827812fa9afdf07b749cc45b5c7f9172a4b53007efa276d482d11b30553ba2b8",
+      "bytes": 125072,
+      "ci_fixture": {
+        "format": "png",
+        "width": 1200,
+        "height": 720
+      }
+    },
+    {
+      "path": "guides/assets/px-rem-converter-screen.png",
+      "sha256": "ba93e4471da5564b491bb23c8f6cf0e2fa63415341d33a01d8e60e8e03451698",
+      "bytes": 46296,
+      "ci_fixture": {
+        "format": "png",
+        "width": 1200,
+        "height": 720
+      }
+    },
+    {
+      "path": "guides/assets/qrcode-maker-screen.png",
+      "sha256": "0655549a6d16189407074e56602adf9b8df8c31201eccb7c464635860c136097",
+      "bytes": 219023,
+      "ci_fixture": {
+        "format": "png",
+        "width": 1200,
+        "height": 720
+      }
+    },
+    {
+      "path": "guides/assets/screenshot-crop-screen.png",
+      "sha256": "d3bd0da00c40eef6e763b87b1ea3abc2acbe0a42587ec6fd2d533f634aa8251c",
+      "bytes": 75774,
+      "ci_fixture": {
+        "format": "png",
+        "width": 1200,
+        "height": 720
+      }
+    },
+    {
+      "path": "guides/assets/text-diff-screen.png",
+      "sha256": "d5d7ccc1ce4013c66945b4039163674b4b41b0f2cfacc9f324cf110d41d1bdbb",
+      "bytes": 41093,
+      "ci_fixture": {
+        "format": "png",
+        "width": 1200,
+        "height": 720
+      }
+    },
+    {
       "path": "icon-192.png",
       "sha256": "3c050189473a7c285802e35f0931bcdcbc70c9b89704ff1d775f638a91d428ca",
       "bytes": 7703,
@@ -48,6 +140,18 @@
       "sha256": "9d44a3bdd0915775c778a6a89e4046d9b9748465e72fc02742c40983836f9610",
       "bytes": 24857,
       "url": "https://katakatalab.com/icon-512.png"
+    },
+    {
+      "path": "icon.svg",
+      "sha256": "4b61cd4866ba04cb74aa0c998201402f9c23e27fe5a2f21ece06ceb050c876d7",
+      "bytes": 828,
+      "url": "https://katakatalab.com/icon.svg"
+    },
+    {
+      "path": "lab-tools/gravity-todo/icon.svg",
+      "sha256": "0acec10b6efed30583b32684430bfe7702dcbd695334433f68ee3bb8d381cea8",
+      "bytes": 340,
+      "url": "https://katakatalab.com/lab-tools/gravity-todo/icon.svg"
     },
     {
       "path": "lab-tools/gravity-todo/og-image.png",
@@ -90,6 +194,12 @@
       "sha256": "9beab93219a6a18539a33a9ce0030946f7c68c78d781081d24dae58bbf5ec13f",
       "bytes": 550168,
       "url": "https://katakatalab.com/ogp.png"
+    },
+    {
+      "path": "ogp.svg",
+      "sha256": "5ceb37bea792de2be6a6b9dca75574248f043f424ef06b35d57689d635232aab",
+      "bytes": 1736,
+      "url": "https://katakatalab.com/ogp.svg"
     },
     {
       "path": "password-generator/icon-192.png",
@@ -693,6 +803,18 @@
       "fallback_url": "https://katakatalab.com/pikalab/code-studio/index.html"
     },
     {
+      "path": "pikalab/.kotoba/favicon.svg",
+      "sha256": "ceeac38434be7a3b4d0f68b8cd8aa2b9ae78c260d6343087c6e095f8031ce4ff",
+      "bytes": 9523,
+      "url": "https://katakatalab.com/pikalab/kotoba/favicon.svg"
+    },
+    {
+      "path": "pikalab/.kotoba/icons.svg",
+      "sha256": "b45fa506195cfcdef406ba9f0c77b36ddc1a7c224040926ec70abc2fdea7b93a",
+      "bytes": 5031,
+      "url": "https://katakatalab.com/pikalab/kotoba/icons.svg"
+    },
+    {
       "path": "pikalab/.kotoba/ogp.png",
       "sha256": "e1d1b1c6372172c3480fe7ba292fd6f19256733a9c575734d4725cfc1f60047d",
       "bytes": 713934,
@@ -723,6 +845,12 @@
       "sha256": "0b5a6e0c0b064316d2a0edea2459966988afb5665110d9024b3234d0eab8151b",
       "bytes": 350347,
       "url": "https://katakatalab.com/pikalab/focus_studio/favicon.png"
+    },
+    {
+      "path": "pikalab/icon.svg",
+      "sha256": "4b61cd4866ba04cb74aa0c998201402f9c23e27fe5a2f21ece06ceb050c876d7",
+      "bytes": 828,
+      "url": "https://katakatalab.com/pikalab/icon.svg"
     },
     {
       "path": "pikalab/kanji_lab/assets/og-image.png",
@@ -925,6 +1053,12 @@
       "sha256": "9d44a3bdd0915775c778a6a89e4046d9b9748465e72fc02742c40983836f9610",
       "bytes": 24857,
       "url": "https://katakatalab.com/pikalab/icon-512.png"
+    },
+    {
+      "path": "pikalab/public/icon.svg",
+      "sha256": "4b61cd4866ba04cb74aa0c998201402f9c23e27fe5a2f21ece06ceb050c876d7",
+      "bytes": 828,
+      "url": "https://katakatalab.com/pikalab/icon.svg"
     },
     {
       "path": "pikalab/public/portal-art/atom_craft_lab-384.826d31928e0e.webp",
@@ -1437,6 +1571,16 @@
       }
     },
     {
+      "path": "pikalab/quest_board/ogp-quest-board.svg",
+      "sha256": "4f9550648a180e1f1cab966c9f6d9a7d4fc5308bbb6c71476dfa29f86ddb692c",
+      "bytes": 1934,
+      "ci_fixture": {
+        "format": "svg",
+        "width": 1200,
+        "height": 630
+      }
+    },
+    {
       "path": "pikalab/rhythm_lab/ogp.png",
       "sha256": "5204c64dda7aca7e940dba9d4ae8b59eff339cca73d3de04057b1ace3bfcc1ec",
       "bytes": 389590,
@@ -1529,11 +1673,37 @@
       }
     },
     {
+      "path": "pikalab/speed_reader/icon.svg",
+      "sha256": "fad3a8f4cb9f2ac55b014c4fb4a3462d3ab73ed6bd68bff68b754b1bf94b9dfd",
+      "bytes": 439,
+      "url": "https://katakatalab.com/pikalab/assets/icon-Cf71Sov5.svg"
+    },
+    {
+      "path": "pikalab/speed_reader/ogp.svg",
+      "sha256": "a8b2f91ea6971fd5f07a0164fdee96ea5f891edb658ebdd4998d2f2b7310d417",
+      "bytes": 985,
+      "ci_fixture": {
+        "format": "svg",
+        "width": 1200,
+        "height": 630
+      }
+    },
+    {
       "path": "pikalab/typing_dojo/ogp-typing-dojo.png",
       "sha256": "c11c79010da9e5e6d5623a3732514be775f6eba39db66dab100eaa6b6bcf8f57",
       "bytes": 484890,
       "ci_fixture": {
         "format": "png",
+        "width": 1200,
+        "height": 630
+      }
+    },
+    {
+      "path": "pikalab/typing_dojo/ogp-typing-dojo.svg",
+      "sha256": "f8cd515974de6bfcb07872e1360f5d54038e0d50b223b0e5e5ceeba35c007382",
+      "bytes": 3015,
+      "ci_fixture": {
+        "format": "svg",
         "width": 1200,
         "height": 630
       }
@@ -1561,96 +1731,6 @@
       "sha256": "fe1120e9acbd9fcea8ef10a641d6cca9770f089900e7bdacffad9c3b41928945",
       "bytes": 591176,
       "url": "https://katakatalab.com/qrcode/ogp.png"
-    },
-    {
-      "path": "emphasis-lines/icons/icon.svg",
-      "sha256": "2a5565546c789bb90cde869d3cb5d27764faad90f1bc8fac78f607be1f537e06",
-      "bytes": 2068,
-      "url": "https://katakatalab.com/emphasis-lines/icons/icon.svg"
-    },
-    {
-      "path": "favicon.svg",
-      "sha256": "4b61cd4866ba04cb74aa0c998201402f9c23e27fe5a2f21ece06ceb050c876d7",
-      "bytes": 828,
-      "url": "https://katakatalab.com/favicon.svg"
-    },
-    {
-      "path": "icon.svg",
-      "sha256": "4b61cd4866ba04cb74aa0c998201402f9c23e27fe5a2f21ece06ceb050c876d7",
-      "bytes": 828,
-      "url": "https://katakatalab.com/icon.svg"
-    },
-    {
-      "path": "lab-tools/gravity-todo/icon.svg",
-      "sha256": "0acec10b6efed30583b32684430bfe7702dcbd695334433f68ee3bb8d381cea8",
-      "bytes": 340,
-      "url": "https://katakatalab.com/lab-tools/gravity-todo/icon.svg"
-    },
-    {
-      "path": "ogp.svg",
-      "sha256": "5ceb37bea792de2be6a6b9dca75574248f043f424ef06b35d57689d635232aab",
-      "bytes": 1736,
-      "url": "https://katakatalab.com/ogp.svg"
-    },
-    {
-      "path": "pikalab/.kotoba/favicon.svg",
-      "sha256": "ceeac38434be7a3b4d0f68b8cd8aa2b9ae78c260d6343087c6e095f8031ce4ff",
-      "bytes": 9523,
-      "url": "https://katakatalab.com/pikalab/kotoba/favicon.svg"
-    },
-    {
-      "path": "pikalab/.kotoba/icons.svg",
-      "sha256": "b45fa506195cfcdef406ba9f0c77b36ddc1a7c224040926ec70abc2fdea7b93a",
-      "bytes": 5031,
-      "url": "https://katakatalab.com/pikalab/kotoba/icons.svg"
-    },
-    {
-      "path": "pikalab/icon.svg",
-      "sha256": "4b61cd4866ba04cb74aa0c998201402f9c23e27fe5a2f21ece06ceb050c876d7",
-      "bytes": 828,
-      "url": "https://katakatalab.com/pikalab/icon.svg"
-    },
-    {
-      "path": "pikalab/public/icon.svg",
-      "sha256": "4b61cd4866ba04cb74aa0c998201402f9c23e27fe5a2f21ece06ceb050c876d7",
-      "bytes": 828,
-      "url": "https://katakatalab.com/pikalab/icon.svg"
-    },
-    {
-      "path": "pikalab/quest_board/ogp-quest-board.svg",
-      "sha256": "4f9550648a180e1f1cab966c9f6d9a7d4fc5308bbb6c71476dfa29f86ddb692c",
-      "bytes": 1934,
-      "ci_fixture": {
-        "format": "svg",
-        "width": 1200,
-        "height": 630
-      }
-    },
-    {
-      "path": "pikalab/speed_reader/icon.svg",
-      "sha256": "fad3a8f4cb9f2ac55b014c4fb4a3462d3ab73ed6bd68bff68b754b1bf94b9dfd",
-      "bytes": 439,
-      "url": "https://katakatalab.com/pikalab/assets/icon-Cf71Sov5.svg"
-    },
-    {
-      "path": "pikalab/speed_reader/ogp.svg",
-      "sha256": "a8b2f91ea6971fd5f07a0164fdee96ea5f891edb658ebdd4998d2f2b7310d417",
-      "bytes": 985,
-      "ci_fixture": {
-        "format": "svg",
-        "width": 1200,
-        "height": 630
-      }
-    },
-    {
-      "path": "pikalab/typing_dojo/ogp-typing-dojo.svg",
-      "sha256": "f8cd515974de6bfcb07872e1360f5d54038e0d50b223b0e5e5ceeba35c007382",
-      "bytes": 3015,
-      "ci_fixture": {
-        "format": "svg",
-        "width": 1200,
-        "height": 630
-      }
     },
     {
       "path": "screenshot-crop/pwa-icon.svg",

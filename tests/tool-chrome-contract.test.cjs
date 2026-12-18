@@ -29,7 +29,7 @@ test('トップのカードは projects.json の生成結果と一致する', ()
     assert.equal(cardBlock(html, group), generated);
   }
   const other = projects.filter(project => project.group === 'other');
-  assert.deepEqual(other.map(project => project.id).sort(), ['aspect-ratio', 'gravity-todo', 'ogp-simulator', 'px-rem', 'seireki', 'word-changer']);
+  assert.deepEqual(other.map(project => project.id).sort(), ['asobi-pocket', 'code-studio', 'discount-calc', 'emphasis-lines', 'gravity-todo', 'higedanfan', 'note', 'playpoint', 'seireki', 'word-changer']);
   assert.equal(cardBlock(read('other-projects.html').replace(/\r\n/g, '\n'), 'other'), other.map(renderOtherProject).join('\n                    '));
   assert.match(html, /href="other-projects\.html">ほかの作品を見る/);
   assert.doesNotMatch(html, /data-id="kids-smile-land"/);

@@ -12,6 +12,7 @@ const AD_ENABLED_PATHS = new Set([
   '/guides/tool-selection-guide.html',
   '/guides/case-studies.html',
   '/guides/aspect-ratio-guide.html',
+  '/guides/qr-guide.html',
   '/guides/px-rem-guide.html',
   '/guides/password-guide.html',
   '/guides/ogp-sns-verification.html',
@@ -19,6 +20,9 @@ const AD_ENABLED_PATHS = new Set([
   '/guides/client-side-tool-architecture.html',
   '/guides/japanese-webfont-cls-guide.html',
   '/guides/responsive-layout-troubleshooting.html',
+  '/guides/qr-print-and-margin-guide.html',
+  '/guides/text-diff-review-workflow.html',
+  '/guides/screenshot-privacy-trimming-guide.html',
 ]);
 
 const AD_FREE_PATHS = [
@@ -31,7 +35,7 @@ const AD_FREE_PATHS = [
   /^\/guides\/en(?:\/|$)/,
   /^\/guides\/it-basics(?:\/|$)/,
   /^\/(?:who-is-katakata|about-katakatalab)\.html$/,
-  /^\/guides\/(?:sns-image-size-guide|password-storage-guide|css-size-scale-guide|qr-guide|discount-guide|codestudio-guide|playpoint-guide)\.html$/,
+  /^\/guides\/(?:sns-image-size-guide|password-storage-guide|css-size-scale-guide|discount-guide|codestudio-guide|playpoint-guide)\.html$/,
   /^\/emphasis-lines\/guide\.html$/,
   /^\/qrcode\/guides\.html$/,
   /^\/(?:404\.html|contact\.html|privacy\.html|terms\.html|sitemap\.html|offline\.html|ambition\.html|note-selection\.html|updates\.html)$/,

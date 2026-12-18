@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="日本語Webフォントを導入すると文字数ゆえに表示が重くなりやすい理由と、本文システムフォント併用・太さ削減・遅延読込・フォールバック比較の現実的な基準をまとめました。">
     <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:site" content="@Katakata_toybox">
-    <link rel="stylesheet" href="../style.css?v=20260824-responsive">
+    <link rel="stylesheet" href="../style.css?v=20261218-guides">
     <link rel="icon" href="../icon.svg" type="image/svg+xml">
     <script type="application/ld+json">
     {
@@ -32,7 +32,7 @@
       "headline": "日本語Webフォント読み込みの重さとレイアウトずれを抑える実践チェック",
       "description": "日本語Webフォントを導入すると文字数ゆえに表示が重くなりやすい理由と、本文システムフォント併用・太さ削減・遅延読込・フォールバック比較の現実的な基準をまとめました。",
       "datePublished": "2026-12-17",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-18",
       "author": {
         "@type": "Person",
         "name": "かたかた",
@@ -102,7 +102,7 @@
                     <span class="guide-chip">太さ(ウェイト)削減</span>
                     <span class="guide-chip">ガタつき防止</span>
                 </div>
-                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月17日</p>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月18日</p>
                 <div class="guide-actions">
                     <a href="../font-lab/" class="btn btn-primary">Font-Labで文字を比較する</a>
                     <a href="px-rem-guide.html" class="btn btn-secondary">px / rem の基準を見る</a>
@@ -177,6 +177,14 @@
                     <li><strong><code>font-display: swap</code> の前提を理解しておく:</strong> フォント取得を待って文字を透明に隠すより、まず端末フォントで読める状態を出してから切り替える方が、訪問者がすぐ読み始められます。</li>
                 </ul>
                 <div class="guide-callout"><strong>選定前に手元で並べて確かめる:</strong> 雰囲気だけでフォントを決める前に、<a href="../font-lab/">Katakata Font-Lab</a> へ実際の見出し文言を入れてスマホ幅で並べてみると、「太字が潰れないか」「数字と和文の並びが揃うか」をコードを書く前に判断できます。</div>
+                <pre class="guide-code-block"><code>&lt;link rel="preconnect" href="https://fonts.googleapis.com"&gt;
+&lt;link rel="preconnect" href="https://fonts.gstatic.com" crossorigin&gt;
+&lt;link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700&amp;display=swap"
+      rel="stylesheet" media="print" onload="this.media='all'"&gt;</code></pre>
+                <figure class="guide-screenshot">
+                    <img src="assets/font-lab-comparison.png" alt="Katakata Font-Labで日本語Webフォントの太さ・文字間隔・見栄えを並べて比較している画面" width="1200" height="720" loading="lazy">
+                    <figcaption>Katakata Font-Lab の実画面。導入前に見出し・本文のペアリングやスマホ表示時の視認性を手元で確かめられます</figcaption>
+                </figure>
             </div>
 
             <div class="guide-section-card">

@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="1200×630pxで作ったOGP画像がX・LINE・Facebook・Slackでどう切り抜かれるかを比較し、中央セーフゾーンと公開前チェック手順をまとめました。">
     <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:site" content="@Katakata_toybox">
-    <link rel="stylesheet" href="../style.css?v=20260824-responsive">
+    <link rel="stylesheet" href="../style.css?v=20261218-guides">
     <link rel="icon" href="../icon.svg" type="image/svg+xml">
     <script type="application/ld+json">
     {
@@ -32,7 +32,7 @@
       "headline": "OGP画像の切り抜き位置をSNS別に確認して見えた設計基準",
       "description": "1200×630pxで作ったOGP画像がX・LINE・Facebook・Slackでどう切り抜かれるかを比較し、中央セーフゾーンと公開前チェック手順をまとめました。",
       "datePublished": "2026-12-17",
-      "dateModified": "2026-12-17",
+      "dateModified": "2026-12-18",
       "author": {
         "@type": "Person",
         "name": "かたかた",
@@ -102,7 +102,7 @@
                     <span class="guide-chip">中央1:1セーフゾーン</span>
                     <span class="guide-chip">公開前チェック</span>
                 </div>
-                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月17日</p>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月18日</p>
                 <div class="guide-actions">
                     <a href="../ogp-simulator/" class="btn btn-primary">OGPシミュレーターで確認する</a>
                     <a href="aspect-ratio-guide.html" class="btn btn-secondary">縦横比の基本を見る</a>
@@ -185,6 +185,12 @@
                     <li><strong>ファイル容量が重すぎる:</strong> 数MBある巨大な PNG は読み込み制限やタイムアウトにかかりやすくなります。写真主体なら JPEG または WebP の比較、イラストやUI図解なら減色した軽量 PNG にして数百KB以内へ収めると安定します。</li>
                 </ul>
                 <div class="guide-callout"><strong>手元での素早い検証方法:</strong> 画像を用意したら、シークレットウィンドウで <code>og:image</code> の URL を直接開き、認証なしで HTTP 200 としてすぐ開くかを最初に確かめておくと切り分けが楽になります。</div>
+                <pre class="guide-code-block"><code>&lt;meta property="og:title" content="ページタイトル | KatakataLab"&gt;
+&lt;meta property="og:description" content="ページの内容を表す説明文"&gt;
+&lt;meta property="og:type" content="article"&gt;
+&lt;meta property="og:url" content="https://katakatalab.com/guides/ogp-sns-verification.html"&gt;
+&lt;meta property="og:image" content="https://katakatalab.com/ogp.png"&gt;
+&lt;meta name="twitter:card" content="summary_large_image"&gt;</code></pre>
             </div>
 
             <div class="guide-section-card">
@@ -197,6 +203,10 @@
                     <li><strong>メタタグの一致確認:</strong> <code>&lt;title&gt;</code>・<code>og:title</code>・<code>twitter:title</code> と <code>description</code> 系の文言がページ内容と食い違っていないか照合します。</li>
                     <li><strong>公開直後のリンク再確認:</strong> 既存画像を上書き更新したときは、SNS 側の保存画像が切り替わらない場合があるため、緊急時は <code>ogp-v2.png</code> のようにファイル名を変更して確実に新画像を参照させます。</li>
                 </ol>
+                <figure class="guide-screenshot">
+                    <img src="assets/ogp-simulator-preview.png" alt="KatakataLabのOGPシミュレーターでSNSカード表示と中央1:1セーフゾーンを確認する画面" width="1200" height="720" loading="lazy">
+                    <figcaption>自作の OGPシミュレーター画面。X（Large/Small）・Facebook・LINEの見た目と中央1:1の安全枠を公開前に確認できます</figcaption>
+                </figure>
             </div>
 
             <div class="guide-section-card">

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-FYFPS7L9X9"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-FYFPS7L9X9', { 'anonymize_ip': true });
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ブログ・SNSに載せるスクリーンショットから余計な情報を省く端カット＆公開前チェック | KatakataLab</title>
+    <meta name="description" content="スマホやPCのスクリーンショットを解説記事やSNSへ載せる前に、上下のステータスバー・時刻・通知・ブラウザの余計なタブをサーバー送信ゼロで切り落とす手順と確認ポイントをまとめました。">
+    <link rel="canonical" href="https://katakatalab.com/guides/screenshot-privacy-trimming-guide.html">
+    <meta property="og:title" content="ブログ・SNSに載せるスクリーンショットから余計な情報を省く端カット＆公開前チェック | KatakataLab">
+    <meta property="og:description" content="スマホやPCのスクリーンショットを解説記事やSNSへ載せる前に、上下のステータスバー・時刻・通知・ブラウザの余計なタブをサーバー送信ゼロで切り落とす手順と確認ポイントをまとめました。">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://katakatalab.com/guides/screenshot-privacy-trimming-guide.html">
+    <meta property="og:image" content="https://katakatalab.com/ogp.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ブログ・SNSに載せるスクリーンショットから余計な情報を省く端カット＆公開前チェック | KatakataLab">
+    <meta name="twitter:description" content="スマホやPCのスクリーンショットを解説記事やSNSへ載せる前に、上下のステータスバー・時刻・通知・ブラウザの余計なタブをサーバー送信ゼロで切り落とす手順と確認ポイントをまとめました。">
+    <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
+    <meta name="twitter:site" content="@Katakata_toybox">
+    <link rel="stylesheet" href="../style.css?v=20261218-guides">
+    <link rel="icon" href="../icon.svg" type="image/svg+xml">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "ブログ・SNSに載せるスクリーンショットから余計な情報を省く端カット＆公開前チェック",
+      "description": "スマホやPCのスクリーンショットを解説記事やSNSへ載せる前に、上下のステータスバー・時刻・通知・ブラウザの余計なタブをサーバー送信ゼロで切り落とす手順と確認ポイントをまとめました。",
+      "datePublished": "2026-12-18",
+      "dateModified": "2026-12-18",
+      "author": {
+        "@type": "Person",
+        "name": "かたかた",
+        "url": "https://katakatalab.com/who-is-katakata.html"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "KatakataLab",
+        "url": "https://katakatalab.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://katakatalab.com/ogp.png"
+        }
+      },
+      "mainEntityOfPage": "https://katakatalab.com/guides/screenshot-privacy-trimming-guide.html"
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "KatakataLab", "item": "https://katakatalab.com/" },
+        { "@type": "ListItem", "position": 2, "name": "実用ガイド", "item": "https://katakatalab.com/guides/tool-selection-guide.html" },
+        { "@type": "ListItem", "position": 3, "name": "ブログ・SNSに載せるスクリーンショットから余計な情報を省く端カット＆公開前チェック", "item": "https://katakatalab.com/guides/screenshot-privacy-trimming-guide.html" }
+      ]
+    }
+    </script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3845885843809455" crossorigin="anonymous"></script>
+</head>
+<body>
+    <script>try{if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark-mode');}catch(e){}</script>
+    <header class="header">
+        <div class="container header-container">
+            <a href="../#home" class="logo">
+                <span class="logo-icon">🧪</span>
+                <span class="logo-text">KatakataLab</span>
+            </a>
+            <nav class="nav" aria-label="主要ナビゲーション">
+                <ul class="nav-list">
+                    <li><a href="../#projects" class="nav-link">ツール</a></li>
+                    <li><a href="../guides/it-basics/" class="nav-link">IT用語</a></li>
+                    <li><a href="../who-is-katakata.html" class="nav-link">運営者</a></li>
+                    <li><a href="../contact.html" class="nav-link">お問い合わせ</a></li>
+                </ul>
+            </nav>
+            <div class="header-actions">
+                <button type="button" id="theme-toggle" class="theme-btn" aria-label="テーマ切り替え">
+                    <svg viewBox="0 0 24 24" class="svg-icon svg-moon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    <svg viewBox="0 0 24 24" class="svg-icon svg-sun" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41-1.41"/></svg>
+                </button>
+                <button type="button" class="menu-toggle" aria-label="メニューを開く">
+                    <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="guide-page">
+        <section class="section">
+            <div class="guide-hero-card">
+                <span class="guide-kicker">SCREENSHOT TRIMMING & PRIVACY</span>
+                <h1>ブログ・SNSに載せるスクリーンショットから余計な情報を省く端カット＆公開前チェック</h1>
+                <p class="guide-intro">解説記事や開発報告でスクリーンショットを貼ろうとすると、上の時刻・バッテリー残量・通知バナー・ブラウザのブックマークバーや別タブのタイトルなど、載せたくない端の情報がそのまま写り込みがちです。見栄えとプライバシーの両方を守るための切り落とし基準と、ローカル処理での整え方をまとめました。</p>
+                <div class="guide-summary">
+                    <span class="guide-chip">上下端のトリミング</span>
+                    <span class="guide-chip">Canvas再描画で軽量化</span>
+                    <span class="guide-chip">公開前の写り込み確認</span>
+                </div>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月18日</p>
+                <div class="guide-actions">
+                    <a href="../screenshot-crop/" class="btn btn-primary">スクショ端カットを開く</a>
+                    <a href="client-side-tool-architecture.html" class="btn btn-secondary">ローカル処理の設計を読む</a>
+                </div>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>スクショの「端っこ」に意外と写り込みやすい情報</h2>
+                <p>撮った直後のスクリーンショットをそのまま記事へ載せてしまうと、見る側にとっても余計な視線散らしになり、撮った本人にとっても生活感や管理画面のヒントが残るリスクがあります。</p>
+                <figure class="guide-diagram" style="margin: 1.5rem 0;">
+                    <svg viewBox="0 0 640 200" width="100%" role="img" aria-label="スマートフォンやブラウザ画面の上端と下端に写り込みやすい情報と、切り落とした後の清潔な領域を示す図解">
+                        <rect x="40" y="20" width="240" height="160" rx="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-opacity="0.45"/>
+                        <rect x="40" y="20" width="240" height="32" rx="6" fill="#dc2626" fill-opacity="0.14"/>
+                        <text x="160" y="40" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">上端：時刻・電池・通知・別タブ名</text>
+                        <text x="160" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor">記事で見せたい本題エリア</text>
+                        <rect x="40" y="150" width="240" height="30" rx="6" fill="#dc2626" fill-opacity="0.14"/>
+                        <text x="160" y="169" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b91c1c">下端：ホームバー・タスクバー・時刻</text>
+
+                        <rect x="348" y="40" width="252" height="120" rx="10" fill="#0f766e" fill-opacity="0.08" stroke="#0f766e" stroke-width="1.8"/>
+                        <text x="474" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">端カット後（主役だけ残る）</text>
+                        <text x="474" y="112" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.82">記事内で画像も大きくすっきり読める</text>
+                        <text x="474" y="130" text-anchor="middle" font-size="10" fill="currentColor" opacity="0.72">縦幅が縮まりスクロール量も減らせる</text>
+                    </svg>
+                </figure>
+                <p>特にブログやマニュアルでスマートフォン画面を何枚も並べる場合、上下の不要帯を数%ずつ落とすだけでも 1 枚あたりの高さがスッキリし、記事全体の読みやすさが大きく変わります。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>用途別のトリミング基準と切り落とし方</h2>
+                <div class="responsive-table-container"><table class="guide-table">
+                    <thead>
+                        <tr>
+                            <th>元の画像タイプ</th>
+                            <th>写り込みやすい箇所</th>
+                            <th>端カットの目安</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>スマホ縦長スクリーンショット</td>
+                            <td>上部のステータスバー・ノッチ周辺、下部のナビバー</td>
+                            <td>上端・下端を必要な割合だけ均一にカットし、ツール画面だけ残す</td>
+                        </tr>
+                        <tr>
+                            <td>PC ブラウザ全画面スクショ</td>
+                            <td>別タブのタイトル、ブックマークバー、OSタスクバーの時刻</td>
+                            <td>アドレスバーより上とタスクバーを切り落とし、Webページ領域だけに絞る</td>
+                        </tr>
+                        <tr>
+                            <td>複数枚の比較用アプリ画面</td>
+                            <td>端末ごとにわずかに違う上下余白</td>
+                            <td>同じ切り幅プリセットを複数画像へまとめて適用し、縦の揃いを統一する</td>
+                        </tr>
+                    </tbody>
+                </table></div>
+                <pre class="guide-code-block"><code>// Canvasへ必要な矩形だけ描き出して新しいPNGを生成する仕組み
+ctx.drawImage(
+  sourceImage,
+  cropX, cropY, cropWidth, cropHeight, // 元画像の切り抜き範囲
+  0, 0, cropWidth, cropHeight          // 新しいCanvasへの出力範囲
+);</code></pre>
+                <p>HTML5 の Canvas へ切り抜き後の範囲だけを描き出して保存すると、切り落とした端の部分は画像データそのものから物理的に消えるうえ、元の画像ファイルに付随していた付帯情報が新しく描き直された PNG には引き継がれにくくなります。</p>
+                <figure class="guide-screenshot">
+                    <img src="assets/screenshot-crop-screen.png" alt="KatakataLab スクショ端カットで画像の四辺をブラウザ内だけでトリミングする画面" width="1200" height="720" loading="lazy">
+                    <figcaption>自作の スクショ端カット 画面。上下左右のカット量をスライダーやプリセットで調整し、そのまま一括保存できます</figcaption>
+                </figure>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>端カット「だけ」では足りない写り込み対策の注意</h2>
+                <p>上下左右を切り落とす操作は、画面の縁にある時刻・タブ・通知を外すには非常に有効ですが、<strong>画像の中央付近に写り込んだ個人情報までは消せません</strong>。公開前の最終確認では、次の点もあわせて見ています。</p>
+                <ul>
+                    <li><strong>メールアドレス・本名・ユーザーIDの残存:</strong> ログイン中のヘッダーやテスト入力欄に、自分の本名や確認用メールアドレスが入ったままになっていないか拡大して見ます。</li>
+                    <li><strong>管理画面や一時URLのトークン文字列:</strong> アドレスバーのクエリに一時的な認証パラメータや管理用パスが写っている場合は、隠すか切り落とします。</li>
+                    <li><strong>半透明のぼかし・塗りつぶしの甘さ:</strong> 中央の文字を隠すときは、薄いモザイクや半透明マーカーではなく、背景と完全に同化した不透明な矩形で覆うか、最初からサンプル文字列を入れて撮り直す方が確実です。</li>
+                </ul>
+                <div class="guide-callout"><strong>一番確実な予防法:</strong> 記事や SNS へ載せる用のスクリーンショットを撮るときは、専用のシークレットウィンドウやテスト用の入力データを開いてから撮影すると、トリミングの手間も隠し忘れも最初から減らせます。</div>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>記事へ画像を貼る前の 4 ステップ最終点検</h2>
+                <ol>
+                    <li><strong>目的のUI以外は落とす:</strong> <a href="../screenshot-crop/">スクショ端カット</a> で上端のステータス帯と下端の余白を落とし、読者に見てほしい部分だけを残します。</li>
+                    <li><strong>記事本文の横幅と解像度を合わせる:</strong> 横 4000px 近い高解像度スクショをそのまま貼ると読み込みが重くなるため、記事の最大幅に合わせた実用サイズへ整えます。</li>
+                    <li><strong>PNG と JPEG / WebP を用途で分ける:</strong> UI 文字・線画くっきりのスクショは PNG（または劣化のない圧縮）、写真の割合が高い画像は軽量な形式にしてページ速度を保ちます。</li>
+                    <li><strong>alt 属性に「その画像で伝えたい事実」を書く:</strong> 装飾用ではなく説明図として貼る場合は、何が操作されている画面なのかを <code>alt</code> とキャプションへ簡潔に書きます。</li>
+                </ol>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>よくある疑問と、運用でよくある迷い</h2>
+                <h3>Q. スマホの画面全体を載せたいときもステータスバーは切った方がよいですか？</h3>
+                <p>端末のサイズ感や画面外 UI の存在を説明したい場合を除けば、時刻や通知が並んだ最上段は切り落としておく方が、記事を読む人が画面の内容へ集中しやすくなります。</p>
+                <h3>Q. 何十枚もの同じ画面を記事や資料向けに一気に整えることはできますか？</h3>
+                <p>同じ端末・同じウィンドウ幅で連続撮影した画像であれば、カット割合の設定を記憶したまま複数枚まとめて同じ幅で切り出し、一括保存や ZIP 出力で揃えるやり方が時短になります。</p>
+                <h3>Q. OGP カード用画像としてもスクショを使えますか？</h3>
+                <p>そのままでは 16:9 や縦長のまま切り抜かれて端の文字が欠けやすいため、記事のサムネイル（OGP）へ流用するときは <code>1200×630px</code> の中央セーフゾーン内に主役が入るよう調整してから使うのが安全です。</p>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>こちらの記事もおすすめ</h2>
+                <ul>
+                    <li><a href="ogp-sns-verification.html">OGP画像の切り抜き位置をSNS別に確認して見えた設計基準</a></li>
+                    <li><a href="client-side-tool-architecture.html">サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと</a></li>
+                    <li><a href="aspect-ratio-guide.html">アスペクト比の使い方ガイド｜SNS・動画・記事画像の比率選び</a></li>
+                </ul>
+            </div>
+
+            <div class="guide-section-card">
+                <h2>運営者・この記事について</h2>
+                <p>この記事は、<a href="../who-is-katakata.html">KatakataLab 運営者「かたかた」</a> が自作のブラウザ完結画像トリミングツールを設計・実運用する中でまとめた公開前チェックの基準です。端末の画面設定や圧縮ツールによって出力ファイル特性は変わるため、必要に応じて記事反映前のプレビューでも見栄えをご確認のうえご活用ください。</p>
+            </div>
+        </section>
+    </main>
+
+    <div class="menu-overlay" id="menu-overlay" aria-hidden="true"></div>
+    <div class="mobile-menu drawer-menu" aria-hidden="true">
+        <div class="mobile-menu-inner">
+            <nav class="mobile-nav" aria-label="モバイルナビゲーション">
+                <ul class="mobile-nav-list">
+                    <li><a href="../#projects" class="mobile-nav-link">🧰 ツール一覧</a></li>
+                    <li><a href="../guides/it-basics/" class="mobile-nav-link">📓 IT用語ノート</a></li>
+                    <li><a href="../who-is-katakata.html" class="mobile-nav-link">🧑‍💻 かたかたって誰？</a></li>
+                    <li><a href="../contact.html" class="mobile-nav-link">✉️ お問い合わせ</a></li>
+                    <li class="mobile-nav-sep"></li>
+                    <li><a href="../terms.html" class="mobile-nav-link">📄 利用規約</a></li>
+                    <li><a href="../privacy.html" class="mobile-nav-link">🔒 プライバシーポリシー</a></li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-links">
+                <a href="../contact.html">お問い合わせ</a>
+                <a href="../who-is-katakata.html">運営者情報</a>
+                <a href="../terms.html" target="_blank" rel="noopener noreferrer">利用規約</a>
+                <a href="../privacy.html" target="_blank" rel="noopener noreferrer">プライバシーポリシー</a>
+                <a href="../sitemap.html">サイトマップ</a>
+            </div>
+            <p>&copy; 2024-2026 KatakataLab. All Rights Reserved.</p>
+        </div>
+    </footer>
+    <script src="../script.js"></script>
+</body>
+</html>
