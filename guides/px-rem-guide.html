@@ -23,7 +23,7 @@
     <meta name="twitter:description" content="文字サイズ、余白、レスポンシブ設計で px と rem をどう使い分けるかをまとめたガイドです。">
     <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:site" content="@Katakata_toybox">
-    <link rel="stylesheet" href="../style.css?v=20260824-responsive">
+    <link rel="stylesheet" href="../style.css?v=20261218-guides">
     <link rel="icon" href="../icon.svg" type="image/svg+xml">
     <script type="application/ld+json">
     {
@@ -32,7 +32,7 @@
       "headline": "px / rem の使い方ガイド | 変換の考え方と実務の基準",
       "description": "px と rem の違い、root の font-size と rem の関係、文字サイズと余白の考え方を実例で整理したガイドです。",
       "datePublished": "2026-05-25",
-      "dateModified": "2026-11-28",
+      "dateModified": "2026-12-18",
       "author": {
         "@type": "Person",
         "name": "かたかた"
@@ -95,10 +95,10 @@
                     <span class="guide-chip">余白スケール</span>
                     <span class="guide-chip">アクセシビリティ</span>
                 </div>
-                <p class="guide-note" style="margin-top: 1rem;">作成者: かたかた / 更新日: 2026年11月28日</p>
+                <p class="guide-note" style="margin-top: 1rem;">作成者: かたかた / 更新日: 2026年12月18日</p>
                 <div class="guide-actions">
                     <a href="../px-rem-converter/" class="btn btn-primary">変換ツールを開く</a>
-                    <a href="../#featured-guides" class="btn btn-secondary">他のガイドも読む</a>
+                    <a href="../#featured-articles" class="btn btn-secondary">実践ノートを読む</a>
                 </div>
             </div>
         </section>
@@ -203,8 +203,13 @@
                 </div>
                 <h3 style="margin-top: 1.5rem;">🙌 こんな人に特におすすめです！</h3>
                 <p>「CSSコーディングをする際に、ピクセル数からremへの計算が面倒でついつい暗算や電卓で時間を取られているコーダー・開発者の方」に最適です。ブックマークに登録しておくだけで、日々のコーディング速度がぐっと上がりますよ！</p>
+                <figure class="guide-screenshot">
+                    <img src="assets/px-rem-converter-screen.png" alt="px / rem 変換ツールとフォントサイズ段階早見表の画面" width="1200" height="720" loading="lazy" decoding="async">
+                    <figcaption>基準サイズ（16px / 10px 等）を明示しながら双方向変換とサイズプレビュー・コード出力を行えます</figcaption>
+                </figure>
                 <div class="guide-actions" style="margin-top: 1.5rem;">
                     <a href="../px-rem-converter/" class="btn btn-primary">px ⇔ rem 変換ツールを使ってみる</a>
+                    <a href="responsive-layout-troubleshooting.html" class="btn btn-secondary">崩れやすいCSSレイアウトの直し方を見る</a>
                 </div>
             </div>
 
@@ -243,7 +248,7 @@
                 <h3>Q. デザインがpx指定なのに実装はrem。どう付き合う？</h3>
                 <p>A. まず基準（多くの場合16）を合意し、変換表で往復できるようにします。レビュー時は「この24pxは1.5remか」をツールで確認し、感覚のズレを減らします。</p>
                 <p class="guide-note">参考: <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/length" target="_blank" rel="noopener noreferrer">MDN &lt;length&gt; — rem</a>（remはrootのfont-sizeに対する相対値。16pxは一般的なブラウザ初期値で、ユーザー設定により変わり得ます。）</p>
-                <p class="guide-note">更新日: 2026年11月28日 / 作成者: <a href="../who-is-katakata.html">かたかた</a></p>
+                <p class="guide-note">更新日: 2026年12月18日 / 作成者: <a href="../who-is-katakata.html">かたかた</a></p>
             </div>
 
             <div class="guide-section-card">
