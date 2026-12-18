@@ -181,7 +181,7 @@ if (typeof document !== 'undefined') {
 
     let isUpdating = false;
     let currentDevice = 'monitor';
-    let isRatioLocked = true;
+    let isRatioLocked = window.location.hash !== '#detect';
     let resizeTimer = 0;
     let copyGeneration = 0;
     let copyTimer = 0;
