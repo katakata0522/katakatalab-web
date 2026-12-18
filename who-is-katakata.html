@@ -19,35 +19,11 @@
     <meta name="theme-color" content="#FF7675">
 
     <style>
-        /* 隠しスイッチ（絵文字） */
-        #secret-switch {
-            cursor: pointer;
-            display: inline-block;
-            transition: transform 0.1s;
-            margin-left: 10px;
-            user-select: none;
+        .profile-updated-note {
+            margin-top: 0.75rem;
+            font-size: 0.9rem;
+            color: var(--c-text-light);
         }
-        #secret-switch:hover { transform: scale(1.2); }
-        #secret-switch:active { transform: scale(0.9); }
-
-        /* 震えるアニメーション */
-        .shake { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
-        @keyframes shake {
-            10%, 90% { transform: translate3d(-1px, 0, 0); }
-            20%, 80% { transform: translate3d(2px, 0, 0); }
-            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
-            40%, 60% { transform: translate3d(4px, 0, 0); }
-        }
-
-        /* ハッキング画面 */
-        .glitch-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: #000; z-index: 9999;
-            display: none; flex-direction: column;
-            align-items: center; justify-content: center;
-            color: #0f0; font-family: monospace; font-size: 1.5rem; text-align: center;
-        }
-        .glitch-text { margin-bottom: 1rem; text-shadow: 0 0 5px #0f0; }
     </style>
 
   <link rel="canonical" href="https://katakatalab.com/who-is-katakata.html">
@@ -139,7 +115,6 @@
             <div class="container">
                 <h1 class="section-title section-title-left">
                     かたかたって誰？
-                    <span id="secret-switch" role="button" aria-label="秘密のスイッチ">😊</span>
                 </h1>
 
                 <div class="hero-lead">
@@ -292,20 +267,9 @@
                         来年こそは優勝するぞファイターズ！！
                     </p>
 
-                    <h2 class="gear-heading-spaced" style="color: var(--c-primary); font-size: 1.3rem;">■おわりに</h2>
-                    <p>
-                        ここまで長いプロフィールを読んでくださった、ちょっと物好きで、すごく優しいあなた！<br>
-                        本当にありがとうございます！<br>
-                        若輩者ではありますが！<br>
-                        これからどうぞ、末永く、よろしくお願いします！！🙏
-                    </p>
-
-                    <p style="margin-top: 3rem; font-size: 0.9rem; color: #888; line-height: 1.8;">
-                        P.S.<br>
-                        かなり気づきにくいけどこのページにも遊び心が。<br>
-                        おもしろいと思ってくれたら嬉しいな。<br>
-                        もし見つけたらみんなにも教えてあげて。<br>
-                        じゃあまたその仕掛けの先で会おうね。
+                    <p style="margin-top: 2rem;">
+                        ここまでプロフィールを読んでくださり、ありがとうございます。<br>
+                        日常やWeb制作で感じた小さな不便を一つずつ解消できるよう、これからも少しずつ手を動かしていきます。今後ともよろしくお願いします。
                     </p>
 
                     <h2 class="gear-heading-spaced" style="color: var(--c-primary); font-size: 1.3rem;">■こんな方に使ってもらえると嬉しい</h2>
@@ -331,6 +295,7 @@
                         <a href="./#projects" class="guide-link">ツール一覧を見る →</a>
                         <a href="contact.html" class="guide-link">お問い合わせ →</a>
                     </div>
+                    <p class="profile-updated-note">作成者: かたかた / 更新日: 2026年12月18日</p>
                 </div>
             </div>
         </section>
@@ -349,47 +314,6 @@
         </div>
     </footer>
 
-    <div class="glitch-overlay" id="glitch-overlay">
-        <div class="glitch-text">ACCESS GRANTED...</div>
-        <div class="glitch-text">CONNECTING TO SECRET BASE...</div>
-        <div class="glitch-text" style="color: #ff00ff;">WELCOME, EXPLORER.</div>
-    </div>
-
     <script src="script.js?v=20260610"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const emojiEl = document.getElementById('secret-switch');
-            const overlay = document.getElementById('glitch-overlay');
-            let clickCount = 0;
-
-            if (emojiEl) {
-                emojiEl.addEventListener('click', () => {
-                    clickCount++;
-                    emojiEl.classList.remove('shake');
-                    void emojiEl.offsetWidth;
-                    emojiEl.classList.add('shake');
-
-                    if (clickCount >= 5 && clickCount < 8) {
-                        emojiEl.textContent = '🤔';
-                    } else if (clickCount >= 8 && clickCount < 10) {
-                        emojiEl.textContent = '🤫';
-                    } else if (clickCount >= 10) {
-                        emojiEl.textContent = '👾';
-                        startHackingSequence();
-                    }
-                });
-            }
-
-            function startHackingSequence() {
-                document.body.style.overflow = 'hidden';
-                overlay.style.display = 'flex';
-                setTimeout(() => {
-                    // 未公開のリンクは運営案内へ戻す
-                    // window.location.href = 'himitsukichi/index.html';
-                    window.location.href = 'about-katakatalab.html';
-                }, 1500);
-            }
-        });
-    </script>
 </body>
 </html>
