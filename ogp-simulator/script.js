@@ -50,9 +50,13 @@ document.addEventListener('DOMContentLoaded', () => {
   
   let currentImageData = PLACEHOLDER_IMG;
   let imageGeneration = 0;
+  const sampleButton = document.getElementById('sampleImageBtn');
+  const cropReport = document.getElementById('cropReport');
+  const samplePath = 'ogp.png';
   let imagePending = false;
   function setImagePending(pending) {
     imagePending = pending;
+    if (sampleButton) sampleButton.disabled = pending;
     els.dropZone.setAttribute('aria-busy', String(pending));
     const status = document.getElementById('imageLoadStatus');
     if (status) status.textContent = pending ? t('画像を確認中です。確認が終わるまで直前のプレビューを表示します。', 'Checking the image. The previous preview remains until it is ready.') : '';
@@ -69,6 +73,17 @@ document.addEventListener('DOMContentLoaded', () => {
       if(e.target.files.length) handleFile(e.target.files[0]);
     });
     
+    if (sampleButton) sampleButton.addEventListener('click', () => {
+      if (imagePending || currentImageData !== PLACEHOLDER_IMG) return;
+      const generation = ++imageGeneration;
+      setImagePending(true);
+      decodeImage(samplePath, generation, () => {
+        if (generation !== imageGeneration) return;
+        setImagePending(false);
+        alert('サンプル画像を読み込めませんでした。');
+      });
+    });
+
     // Drop Zone Events
     els.dropZone.addEventListener('dragover', (e) => {
       e.preventDefault();
@@ -143,7 +158,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     els.resetBtn.addEventListener('click', () => {
-      if ((els.ogTitle.value || els.ogDesc.value || els.siteName.value || imagePending || currentImageData !== PLACEHOLDER_IMG)
+      if ((els.ogTitle.value || els.ogDesc.value || els.siteName.value || imagePending || (currentImageData !== PLACEHOLDER_IMG && currentImageData !== samplePath))
         && !window.confirm(t('入力した内容と選択した画像をすべて消去しますか？', 'Clear all entered text and the selected image?'))) return;
       els.ogTitle.value = '';
       els.ogDesc.value = '';
@@ -272,33 +287,58 @@ document.addEventListener('DOMContentLoaded', () => {
       if (generation !== imageGeneration) return;
       const dataUrl = e.target.result;
       if (typeof dataUrl !== 'string') { fail(); return; }
-      const img = new Image();
-      img.onload = () => {
-        if (generation !== imageGeneration) return;
-        const width = img.naturalWidth || img.width;
-        const height = img.naturalHeight || img.height;
-        const ratio = width / height;
-        if (!Number.isFinite(ratio) || ratio <= 0 || width <= 0 || height <= 0) { fail(); return; }
-        setImagePending(false);
-        currentImageData = dataUrl;
-        showImagePreview(true);
-        updatePreviewImages();
-        if (ratio < CONFIG.RATIO_TOLERANCE_MIN || ratio > CONFIG.RATIO_TOLERANCE_MAX) {
-          els.ratioWarning.style.display = 'block';
-          els.ratioWarning.textContent = t(
-            `画像比率は ${ratio.toFixed(2)}:1 です。このモックの横長カードは約1.91:1で中央を残して切り抜きます。実際のSNS表示はサービス側で確認してください。`,
-            `The image ratio is ${ratio.toFixed(2)}:1. This mock's wide cards use an approximately 1.91:1 centered crop. Check the actual display on the service.`
-          );
-        } else {
-          els.ratioWarning.style.display = 'none';
-        }
-      };
-      img.onerror = fail;
-      try { img.src = dataUrl; } catch (_) { fail(); }
+      decodeImage(dataUrl, generation, fail);
     };
     reader.onerror = fail;
     reader.onabort = fail;
     try { reader.readAsDataURL(file); } catch (_) { fail(); }
+  }
+
+  function decodeImage(dataUrl, generation, fail) {
+    const img = new Image();
+    img.onload = () => {
+      if (generation !== imageGeneration) return;
+      const width = img.naturalWidth || img.width;
+      const height = img.naturalHeight || img.height;
+      const ratio = width / height;
+      if (!Number.isFinite(ratio) || ratio <= 0 || width <= 0 || height <= 0) { fail(); return; }
+      setImagePending(false);
+      currentImageData = dataUrl;
+      showImagePreview(true);
+      showCropReport(width, height);
+      updatePreviewImages();
+      if (ratio < CONFIG.RATIO_TOLERANCE_MIN || ratio > CONFIG.RATIO_TOLERANCE_MAX) {
+        els.ratioWarning.style.display = 'block';
+        els.ratioWarning.textContent = t(
+          `画像比率は ${ratio.toFixed(2)}:1 です。このモックの横長カードは約1.91:1で中央を残して切り抜きます。実際のSNS表示はサービス側で確認してください。`,
+          `The image ratio is ${ratio.toFixed(2)}:1. This mock's wide cards use an approximately 1.91:1 centered crop. Check the actual display on the service.`
+        );
+      } else {
+        els.ratioWarning.style.display = 'none';
+      }
+    };
+    img.onerror = fail;
+    try { img.src = dataUrl; } catch (_) { fail(); }
+  }
+
+  function cropNote(width, height, frameRatio) {
+    const wide = width / height > frameRatio;
+    const loss = wide ? width - height * frameRatio : height - width / frameRatio;
+    if (loss < 0.01) return '切り抜きなし';
+    const edge = wide ? '左右' : '上下';
+    const amount = loss < 2 ? '1px未満' : '約' + Math.round(loss / 2) + 'px';
+    return edge + ' 各' + amount;
+  }
+
+  function showCropReport(width, height) {
+    if (!cropReport) return;
+    cropReport.hidden = false;
+    document.getElementById('imageDimensions').textContent =
+      width + ' × ' + height + ' px　比率 ' + Number((width / height).toFixed(3)) + ':1';
+    for (const [shape, ratio] of [['wide', 1.91], ['square', 1]]) {
+      document.getElementById(shape + 'Crop').src = currentImageData;
+      document.getElementById(shape + 'Loss').textContent = cropNote(width, height, ratio);
+    }
   }
 
   function resetImage() {
@@ -306,12 +346,19 @@ document.addEventListener('DOMContentLoaded', () => {
     setImagePending(false);
     els.imageInput.value = '';
     currentImageData = PLACEHOLDER_IMG;
+    if (cropReport) {
+      cropReport.hidden = true;
+      for (const id of ['wideCrop', 'squareCrop']) document.getElementById(id).removeAttribute?.('src');
+      for (const id of ['imageDimensions', 'wideLoss', 'squareLoss']) document.getElementById(id).textContent = '';
+    }
+    els.imagePreviewThumb.removeAttribute?.('src');
     showImagePreview(false);
     updatePreviewImages();
     els.ratioWarning.style.display = 'none';
   }
 
   function showImagePreview(hasImage) {
+    if (sampleButton) sampleButton.hidden = hasImage;
     if (hasImage) {
       els.imagePreviewThumb.src = currentImageData;
       els.imagePreviewContainer.style.display = 'flex';
@@ -332,7 +379,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('beforeunload', (e) => {
     const hasTitle = els.ogTitle.value.trim() !== '';
     const hasDesc = els.ogDesc.value.trim() !== '';
-    const hasImage = currentImageData !== PLACEHOLDER_IMG;
+    const hasImage = currentImageData !== PLACEHOLDER_IMG && currentImageData !== samplePath;
     const hasDomain = els.siteName.value.trim() !== ''; 
     
     if (hasTitle || hasDesc || hasDomain || hasImage || imagePending) {
