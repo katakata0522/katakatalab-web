@@ -4,7 +4,6 @@
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
             http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
-<!-- 2026-08-04: 薄いページは noindex + 本sitemapから除外（AdSense審査向け品質集中） -->
 <url>
   <loc>https://katakatalab.com/</loc>
   <lastmod>2026-12-18T00:00:00+00:00</lastmod>
@@ -17,7 +16,7 @@
 </url>
 <url>
   <loc>https://katakatalab.com/about-katakatalab.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.90</priority>
 </url>
 <url>
@@ -32,32 +31,32 @@
 </url>
 <url>
   <loc>https://katakatalab.com/guides/tool-selection-guide.html</loc>
-  <lastmod>2026-11-30T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.95</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/case-studies.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.95</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/aspect-ratio-guide.html</loc>
-  <lastmod>2026-12-06T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.92</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/qr-guide.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.92</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/px-rem-guide.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.92</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/password-guide.html</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.92</priority>
 </url>
 <url>
@@ -257,12 +256,12 @@
 </url>
 <url>
   <loc>https://katakatalab.com/password-generator/</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.88</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/qrcode/</loc>
-  <lastmod>2026-12-03T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.92</priority>
 </url>
 <url>
@@ -272,12 +271,12 @@
 </url>
 <url>
   <loc>https://katakatalab.com/screenshot-crop/</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.88</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/px-rem-converter/</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.86</priority>
 </url>
 <url>
@@ -287,27 +286,27 @@
 </url>
 <url>
   <loc>https://katakatalab.com/text-diff/</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.84</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/ogp-simulator/</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.84</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/font-lab/</loc>
-  <lastmod>2026-11-28T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.86</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/motion-atlas/</loc>
-  <lastmod>2026-12-03T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.86</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/en/</loc>
-  <lastmod>2026-10-01T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.78</priority>
 </url>
 <url>
