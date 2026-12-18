@@ -327,7 +327,7 @@
                         <span class="highlight">KatakataLab.</span>
                     </h1>
                     <p class="hero-subtitle" id="hero-subtitle">
-                        個人クリエイター「かたかた」の実験場。Web制作・個人開発の実践ノートと自作ブラウザツールを公開しています。
+                        個人クリエイター「かたかた」の実験場。Web制作・個人開発の自作ブラウザツールと実践ノートを公開しています。
                     </p>
                 </div>
                 <div class="hero-visual">
@@ -388,77 +388,8 @@
                   </details>
                 </div>
 
-                <section class="home-editorial" id="featured-articles" aria-labelledby="home-editorial-title">
-                    <div class="home-editorial__head">
-                        <h2 class="home-editorial__title" id="home-editorial-title">Web制作・個人開発の実践記事・検証ノート</h2>
-                        <p class="home-editorial__lead">実際に作って検証した設計メモ・チェック手順から読めます。各記事から関連ツールもそのまま試せます。</p>
-                    </div>
-                    <div class="home-editorial__grid">
-                        <a class="home-editorial__card" href="guides/ogp-sns-verification.html">
-                            <span class="home-editorial__meta">OGP設計・SNS検証</span>
-                            <h3>OGP画像の切り抜き位置をSNS別に確認して見えた設計基準</h3>
-                            <p>1200×630pxと中央1:1セーフゾーンの寸法ルール、相対パスミスや差し替え時の確認手順を整理。</p>
-                            <span class="home-editorial__cta">記事を読む →</span>
-                        </a>
-                        <a class="home-editorial__card" href="guides/static-site-deploy-cache.html">
-                            <span class="home-editorial__meta">デプロイ・運用設計</span>
-                            <h3>静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ</h3>
-                            <p>CSS更新のバージョン自動付与、配信境界の保護、本番の版確認まで5分で切り分ける方法。</p>
-                            <span class="home-editorial__cta">記事を読む →</span>
-                        </a>
-                        <a class="home-editorial__card" href="guides/client-side-tool-architecture.html">
-                            <span class="home-editorial__meta">設計・セキュリティ</span>
-                            <h3>サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと</h3>
-                            <p>偏りのない乱数生成、Canvasローカル画像処理、入力文を保存・出力するときの安全設計。</p>
-                            <span class="home-editorial__cta">記事を読む →</span>
-                        </a>
-                        <a class="home-editorial__card" href="guides/japanese-webfont-cls-guide.html">
-                            <span class="home-editorial__meta">フォント・表示速度</span>
-                            <h3>日本語Webフォント読み込みの重さとレイアウトずれを抑える実践チェック</h3>
-                            <p>見出しと本文の役割分担、太さ削減、読み込み前後のガタつきを防ぐチェック基準。</p>
-                            <span class="home-editorial__cta">記事を読む →</span>
-                        </a>
-                        <a class="home-editorial__card" href="guides/responsive-layout-troubleshooting.html">
-                            <span class="home-editorial__meta">CSS・レスポンシブ実装</span>
-                            <h3>スマホ幅320px〜PC幅で崩れやすいWebレイアウトの原因と直し方実例</h3>
-                            <p>表の横はみ出し防止、単語途中の折り返し制御、clamp()とダークモード確認のポイント。</p>
-                            <span class="home-editorial__cta">記事を読む →</span>
-                        </a>
-                        <a class="home-editorial__card" href="guides/qr-print-and-margin-guide.html">
-                            <span class="home-editorial__meta">印刷・QR設計</span>
-                            <h3>印刷物・店頭掲示で読み取れるQRコードの余白と誤り訂正の実践基準</h3>
-                            <p>クワイエットゾーン（4モジュール余白）、誤り訂正レベルM/Q/Hの選び方、コントラスト基準を解説。</p>
-                            <span class="home-editorial__cta">記事を読む →</span>
-                        </a>
-                        <a class="home-editorial__card" href="guides/text-diff-review-workflow.html">
-                            <span class="home-editorial__meta">記事推敲・設定レビュー</span>
-                            <h3>公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順</h3>
-                            <p>メタタグ直し漏れ、CRLF/LF混在、全角・半角スペースの違いを公開前に素早く切り分ける方法。</p>
-                            <span class="home-editorial__cta">記事を読む →</span>
-                        </a>
-                        <a class="home-editorial__card" href="guides/screenshot-privacy-trimming-guide.html">
-                            <span class="home-editorial__meta">画像加工・プライバシー</span>
-                            <h3>ブログ・SNSに載せるスクリーンショットから余計な情報を省く端カット手順</h3>
-                            <p>上下ステータスバーやタブの映り込みをブラウザ内Canvas処理だけで安全に切り落とすコツ。</p>
-                            <span class="home-editorial__cta">記事を読む →</span>
-                        </a>
-                    </div>
-                    <nav class="home-editorial__more" aria-label="実用ガイド・実例集・IT用語ノート">
-                        <span class="home-editorial__more-label">基礎ガイド・実例・用語</span>
-                        <ul class="home-editorial__more-list">
-                            <li><a class="home-editorial__more-link" href="guides/case-studies.html">ツール活用実例集</a></li>
-                            <li><a class="home-editorial__more-link" href="guides/tool-selection-guide.html">用途からツールを選ぶ</a></li>
-                            <li><a class="home-editorial__more-link" href="guides/password-guide.html">安全なパスワードの考え方</a></li>
-                            <li><a class="home-editorial__more-link" href="guides/aspect-ratio-guide.html">SNS・動画の縦横比ガイド</a></li>
-                            <li><a class="home-editorial__more-link" href="guides/px-rem-guide.html">px / rem の使い分け</a></li>
-                            <li><a class="home-editorial__more-link" href="guides/qr-guide.html">QRコード活用ガイド</a></li>
-                            <li><a class="home-editorial__more-link" href="guides/it-basics/">IT用語ノート（全30語）</a></li>
-                        </ul>
-                    </nav>
-                </section>
-
                 <section class="recommended-projects" id="recommended-projects" aria-labelledby="recommended-projects-title">
-                    <h3 class="recommended-projects-title" id="recommended-projects-title">記事と連動してすぐ使える自作ブラウザツール</h3>
+                    <h3 class="recommended-projects-title" id="recommended-projects-title">おすすめ！</h3>
                     <div class="projects-grid projects-grid--recommended" id="recommended-projects-grid">
                     <!-- PROJECT_CARDS_RECOMMENDED_START -->
                     <article class="card"
@@ -802,6 +733,97 @@
                 </div>
                 <p class="other-projects-entry"><a class="btn btn-secondary" href="other-projects.html">ほかの作品を見る <span aria-hidden="true">→</span></a></p>
 
+                <section class="home-editorial" id="featured-articles" aria-labelledby="home-editorial-title">
+                    <div class="home-editorial__head">
+                        <h3 class="projects-subhead home-editorial__title" id="home-editorial-title">制作ノート・実践記事</h3>
+                        <p class="home-editorial__lead">ツール開発やサイト運用の中で検証した設計メモ・チェック手順をまとめました。</p>
+                    </div>
+                    <div class="home-editorial__featured">
+                        <a class="home-editorial__pick" href="guides/ogp-sns-verification.html">
+                            <div class="home-editorial__thumb-wrap">
+                                <img class="home-editorial__thumb" src="guides/assets/ogp-simulator-preview.png" alt="OGPシミュレーターのSNS表示プレビュー画面" width="1200" height="720" loading="lazy" decoding="async">
+                            </div>
+                            <div class="home-editorial__pick-body">
+                                <span class="home-editorial__meta">OGP設計・SNS検証</span>
+                                <h4>OGP画像の切り抜き位置をSNS別に確認して見えた設計基準</h4>
+                                <p>1200×630pxと中央1:1セーフゾーンの寸法ルールや差し替え時の確認手順。</p>
+                                <span class="home-editorial__cta">記事を読む →</span>
+                            </div>
+                        </a>
+                        <a class="home-editorial__pick" href="guides/qr-print-and-margin-guide.html">
+                            <div class="home-editorial__thumb-wrap">
+                                <img class="home-editorial__thumb" src="guides/assets/qrcode-maker-screen.png" alt="QR Maker Labの作成・誤り訂正設定画面" width="1200" height="720" loading="lazy" decoding="async">
+                            </div>
+                            <div class="home-editorial__pick-body">
+                                <span class="home-editorial__meta">印刷・QR設計</span>
+                                <h4>印刷物・店頭掲示で読み取れるQRコードの余白と誤り訂正の実践基準</h4>
+                                <p>クワイエットゾーン4モジュールと誤り訂正レベルM/Q/Hの選び方を整理。</p>
+                                <span class="home-editorial__cta">記事を読む →</span>
+                            </div>
+                        </a>
+                        <a class="home-editorial__pick" href="guides/japanese-webfont-cls-guide.html">
+                            <div class="home-editorial__thumb-wrap">
+                                <img class="home-editorial__thumb" src="guides/assets/font-lab-comparison.png" alt="Font Labの日本語Webフォント比較画面" width="1200" height="720" loading="lazy" decoding="async">
+                            </div>
+                            <div class="home-editorial__pick-body">
+                                <span class="home-editorial__meta">フォント・表示速度</span>
+                                <h4>日本語Webフォント読み込みの重さとレイアウトずれを抑える実践チェック</h4>
+                                <p>見出し・本文の書体分担とウェイト削減で初期表示のガタつきを抑える手順。</p>
+                                <span class="home-editorial__cta">記事を読む →</span>
+                            </div>
+                        </a>
+                    </div>
+                    <ul class="home-editorial__list">
+                        <li>
+                            <a class="home-editorial__row" href="guides/static-site-deploy-cache.html">
+                                <span class="home-editorial__row-tag">デプロイ・運用</span>
+                                <span class="home-editorial__row-title">静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ</span>
+                                <span class="home-editorial__row-arrow" aria-hidden="true">→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="home-editorial__row" href="guides/client-side-tool-architecture.html">
+                                <span class="home-editorial__row-tag">設計・セキュリティ</span>
+                                <span class="home-editorial__row-title">サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと</span>
+                                <span class="home-editorial__row-arrow" aria-hidden="true">→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="home-editorial__row" href="guides/responsive-layout-troubleshooting.html">
+                                <span class="home-editorial__row-tag">CSS・レスポンシブ</span>
+                                <span class="home-editorial__row-title">スマホ幅320px〜PC幅で崩れやすいWebレイアウトの原因と直し方実例</span>
+                                <span class="home-editorial__row-arrow" aria-hidden="true">→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="home-editorial__row" href="guides/text-diff-review-workflow.html">
+                                <span class="home-editorial__row-tag">推敲・レビュー</span>
+                                <span class="home-editorial__row-title">公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順</span>
+                                <span class="home-editorial__row-arrow" aria-hidden="true">→</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="home-editorial__row" href="guides/screenshot-privacy-trimming-guide.html">
+                                <span class="home-editorial__row-tag">画像・プライバシー</span>
+                                <span class="home-editorial__row-title">ブログ・SNSに載せるスクリーンショットから余計な情報を省く端カット手順</span>
+                                <span class="home-editorial__row-arrow" aria-hidden="true">→</span>
+                            </a>
+                        </li>
+                    </ul>
+                    <nav class="home-editorial__more" aria-label="実用ガイド・実例集・IT用語ノート">
+                        <span class="home-editorial__more-label">基礎ガイド・実例・用語</span>
+                        <ul class="home-editorial__more-list">
+                            <li><a class="home-editorial__more-link" href="guides/case-studies.html">ツール活用実例集</a></li>
+                            <li><a class="home-editorial__more-link" href="guides/tool-selection-guide.html">用途からツールを選ぶ</a></li>
+                            <li><a class="home-editorial__more-link" href="guides/password-guide.html">安全なパスワードの考え方</a></li>
+                            <li><a class="home-editorial__more-link" href="guides/aspect-ratio-guide.html">SNS・動画の縦横比ガイド</a></li>
+                            <li><a class="home-editorial__more-link" href="guides/px-rem-guide.html">px / rem の使い分け</a></li>
+                            <li><a class="home-editorial__more-link" href="guides/qr-guide.html">QRコード活用ガイド</a></li>
+                            <li><a class="home-editorial__more-link" href="guides/it-basics/">IT用語ノート（全30語）</a></li>
+                        </ul>
+                    </nav>
+                </section>
+
                 <div class="secondary-projects" id="secondary-projects">
                     <h3 class="projects-subhead projects-subhead--other" id="secondary-projects-heading">ほかのプロジェクト・学習ラボ・読みもの</h3>
                     <p class="section-desc" style="margin-bottom: 1.25rem; font-size: 0.92rem; color: var(--c-text-light);">子ども向け学習や制作記録など、実用ツールとは目的が違うものです。好奇心から生まれた実験場としてお楽しみください。</p>
@@ -860,7 +882,7 @@
 
           <div class="card-actions">
             <a href="guides/it-basics/" class="card-link">
-              <span class="card-action-label">用語ノートを読む →</span>
+              <span class="card-action-label">図鑑を見る →</span>
             </a>
             <button type="button" class="card-detail-btn">詳しく見る</button>
           </div>

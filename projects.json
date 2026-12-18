@@ -39,7 +39,7 @@
     "text": "HTTP・DNS・CORS・Git・build・OGPなど、制作やデプロイでよく出会う30語を図解つきで読めます。",
     "aliases": ["IT用語", "図解", "Web制作", "HTML", "OGP", "キャッシュ", "初心者向け"],
     "actions": {
-      "mainText": "用語ノートを読む →",
+      "mainText": "図鑑を見る →",
       "detail": true
     }
   },
