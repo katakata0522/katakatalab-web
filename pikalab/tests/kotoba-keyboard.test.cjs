@@ -115,3 +115,94 @@ test('保存領域の取得自体が拒否されても実バンドルは起動�
     assert.equal(vm.runInContext('e.bestScore', scope), 500);
     assert.equal(Object.getOwnPropertyDescriptor(scope, 'localStorage').get, getter, 'ブラウザ組み込みのgetterを書き換えない');
 });
+
+function loadGame() {
+    class Element extends EventTarget {
+        style = {};
+        dataset = {};
+        relList = { supports: () => true };
+        classList = { add() {}, remove() {} };
+        appendChild() {}
+        focus() { document.activeElement = this; }
+        click() { this.dispatchEvent(new Event('click')); }
+    }
+    const elements = new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => [id, new Element()]));
+    const element = id => elements.get(id);
+    element('solve-modal-overlay').style.display = 'none';
+    const document = Object.assign(new EventTarget(), {
+        createElement: () => new Element(),
+        getElementById: element,
+        querySelectorAll: () => [],
+        body: new Element()
+    });
+    const saved = new Map();
+    const events = new EventTarget();
+    const scope = {
+        document,
+        localStorage: { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, String(value)) },
+        setTimeout(callback) { callback(); },
+        addEventListener: events.addEventListener.bind(events),
+        dispatchEvent: events.dispatchEvent.bind(events),
+        CustomEvent
+    };
+    scope.window = scope;
+    vm.createContext(scope);
+    vm.runInContext('Math.random = () => 0', scope);
+    // HTMLに記載されたスクリプト（変更なしの実配信バンドルも含む）を読み、実際のクリック処理を通す。
+    for (const [, src] of html.matchAll(/<script\b[^>]*\bsrc="(\.\/[^"]+)"/g)) {
+        vm.runInContext(fs.readFileSync(path.resolve(root, src), 'utf8'), scope);
+    }
+    document.dispatchEvent(new Event('DOMContentLoaded'));
+    const input = element('solve-input');
+    return {
+        element, input, saved,
+        enter(properties = {}) {
+            const event = Object.assign(new Event('keydown', { cancelable: true }), { key: 'Enter', ...properties });
+            input.dispatchEvent(event);
+            return event.defaultPrevented;
+        },
+        open() {
+            element('solve-button').click();
+            assert.equal(document.activeElement, input);
+        }
+    };
+}
+
+test('答えの入力欄でEnterを押すと既存の正解判定が一度だけ走る', () => {
+    const game = loadGame();
+    game.open();
+    game.input.value = ' にんじん ';
+    assert.equal(game.enter(), true);
+    assert.equal(game.element('solve-modal-overlay').style.display, 'none');
+    assert.match(game.element('message-display').textContent, /^一発大正解/);
+    assert.equal(game.element('score-info').textContent, 'スコア: 1000');
+    assert.equal(game.saved.get('kotoba_bestScore'), '1000');
+    assert.equal(game.enter({ repeat: true }), false);
+    assert.equal(game.element('score-info').textContent, 'スコア: 1000');
+});
+
+test('IME確定・修飾キー・長押しでは送信せず、不正解はボタンと同じ判定を行う', () => {
+    const game = loadGame();
+    game.open();
+    game.input.value = 'べつのこたえ';
+    game.input.dispatchEvent(new Event('compositionstart'));
+    assert.equal(game.enter(), false);
+    game.input.dispatchEvent(new Event('compositionend'));
+    for (const ignored of [{ isComposing: true }, { keyCode: 229 }, { repeat: true },
+        { ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true }, { key: 'Tab' }]) {
+        assert.equal(game.enter(ignored), false);
+    }
+    assert.equal(game.element('solve-modal-overlay').style.display, 'flex');
+    assert.equal(game.element('life-info').textContent, '💖💖💖💖💖');
+    assert.equal(game.enter(), true);
+    assert.match(game.element('message-display').textContent, /ちがうみたい/);
+    assert.equal(game.element('life-info').textContent, '💖💖💖💖💔');
+    assert.equal(game.enter(), false, '閉じた解答欄からは、同じ入力を送信しない');
+
+    const clickGame = loadGame();
+    clickGame.open();
+    clickGame.input.value = game.input.value;
+    clickGame.element('modal-submit').click();
+    assert.equal(clickGame.element('life-info').textContent, game.element('life-info').textContent);
+    assert.equal(clickGame.element('message-display').textContent, game.element('message-display').textContent);
+});
