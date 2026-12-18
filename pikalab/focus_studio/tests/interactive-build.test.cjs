@@ -246,6 +246,22 @@ async function verifySpeedReader(page, baseUrl) {
     await page.clock.runFor(1800);
     assert.equal(await page.locator('#speed-reader-comprehension-modal[open]').count(), 1, '通常完了では既存の内容チェックを開く');
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('pikalab_speed_reader_history')).readCount), 1);
+
+
+    // 読了済みで結果表示を待っている間に、本物のページ再読み込みを行う。
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.locator('#tab-input').click();
+    await page.locator('#custom-text').fill('one');
+    await page.locator('[data-action="prepare-custom"]').click();
+    await page.locator('#main-play-btn').click();
+    await page.clock.runFor(1450);
+    const readCount = () => page.evaluate(() => JSON.parse(localStorage.getItem('pikalab_speed_reader_history') || '{}').readCount || 0);
+    assert.equal(await readCount(), 1, '結果の表示待ちではまだ履歴を加えない');
+    assert.equal(await page.locator('#speed-reader-comprehension-modal[open]').count(), 0, '離脱前はまだ結果表示待ち');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.clock.runFor(500);
+    assert.equal(await readCount(), 2, '再読み込みで読了履歴を一度だけ確定する');
+    assert.equal(await page.locator('#speed-reader-comprehension-modal[open]').count(), 0, '再読込後に旧結果は開かない');
 }
 
 test('公開ビルドの非同期リセット・モーダル再開・惑星本文幅を検証する', { timeout: 55000 }, async () => {

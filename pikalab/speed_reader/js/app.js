@@ -492,7 +492,7 @@ class SpeedReaderApp {
     setupVisibilityChangeHandler() {
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
-                this.pauseReader();
+                this.pauseReader({ preserveCompleted: true });
             }
         });
     }
@@ -881,7 +881,7 @@ class SpeedReaderApp {
     setupCleanup() {
         // ページ離脱時にタイマーをクリーンアップ
         const stop = () => {
-            this.pauseReader();
+            this.pauseReader({ preserveCompleted: true });
             this.cancelFileRead();
         };
         window.addEventListener('pagehide', stop);
@@ -1350,12 +1350,14 @@ class SpeedReaderApp {
         this.state.timer = setTimeout(tick, firstInterval);
     }
 
-    pauseReader() {
+    pauseReader({ preserveCompleted = false } = {}) {
         const wasCountingDown = this.state.isCountingDown;
         // 次の教材やリセット後へ、前の読書の完了処理を持ち越さない。
         if (this.state.completionTimer != null) {
             clearTimeout(this.state.completionTimer);
             this.state.completionTimer = null;
+            // 離席やページ離脱では読了済みだけ保存。明示的なやり直しは保存しない。
+            if (preserveCompleted && this.state.completed) this.recordReadingCompletion();
         }
         if (this.state.timer != null) {
             clearTimeout(this.state.timer);
@@ -1417,7 +1419,7 @@ class SpeedReaderApp {
         return { elapsedSeconds, wordCount, actualWpm: calculateEffectiveWpm(wordCount, elapsedSeconds) };
     }
 
-    showCompletionFeedback({ showLegacy = true } = {}) {
+    recordReadingCompletion() {
         if (this.state.completionRecorded) return false;
         this.state.completionRecorded = true;
         // 別タブで完了した履歴を読み込み、今回の1回だけ加える。保存不可時は画面内の履歴を保つ。
@@ -1464,7 +1466,14 @@ class SpeedReaderApp {
         // 新しいバッジの獲得判定
         const newlyUnlocked = this.checkAndUnlockBadges(actualWpm);
         this.saveHistoryData();
+        return { elapsedSeconds, actualWpm, targetWpm, ratio, newlyUnlocked };
+    }
+
+    showCompletionFeedback({ showLegacy = true } = {}) {
+        const result = this.recordReadingCompletion();
+        if (!result) return false;
         if (!showLegacy) return true;
+        const { elapsedSeconds, actualWpm, targetWpm, ratio, newlyUnlocked } = result;
 
         let rank = 'C';
         let title = '🌱 ナイスチャレンジ！';
