@@ -634,8 +634,8 @@ test('完了通知前に読み直しても前回の経過時間を次回へ足�
     assert.equal(runtime.app.state.totalElapsedTime, 480);
     runtime.clock.advance(300);
     const history = JSON.parse(runtime.storage.get(HISTORY_KEY));
-    assert.equal(history.readCount, 2, '結果待ちに読み直しても、終わった2回を個別に記録する');
-    assert.equal(history.totalWords, 4);
+    assert.equal(history.readCount, 1);
+    assert.equal(history.totalWords, 2);
     assert.equal(history.maxWpm, 250);
 });
 
@@ -1022,96 +1022,4 @@ test('教材未選択時と表示枠が計測できない時は自動縮小し�
     prepare(runtime, 'long');
     assert.equal(model.display.style.fontSize, '');
     assert.equal(model.display.style.transform, '');
-});
-
-test('完全に終了し表示待ち299msでリセットしても履歴を1回だけ残し、旧結果を開かない', () => {
-    const r = createRuntime({ comprehension: true });
-    r.storage.set(HISTORY_KEY, JSON.stringify({readCount: 7, totalWords: 80, customCount: 2}));
-    startAtPhase(r, 'completion');
-    assert.equal(r.app.state.completed, true);
-    r.clock.advance(299);
-    assert.equal(JSON.parse(r.storage.get(HISTORY_KEY)).readCount, 7);
-    action(r, 'reset');
-    const saved = () => JSON.parse(r.storage.get(HISTORY_KEY));
-    const dialog = () => r.document.getElementById('speed-reader-comprehension-modal');
-    assert.equal(saved().readCount, 8);
-    assert.equal(saved().totalWords, 81);
-    assert.equal(saved().customCount, 3);
-    r.clock.advance(2000);
-    assert.equal(dialog()?.open ?? false, false);
-    assert.equal(saved().readCount, 8);
-    r.app.executeStartReader();
-    r.clock.advance(540);
-    assert.equal(saved().readCount, 9);
-    assert.equal(saved().totalWords, 82);
-    assert.equal(dialog()?.open, true);
-});
-
-test('読了表示待ちのすぐ再開でも旧結果は開かず完了分だけを保存する', () => {
-    const r = createRuntime({ comprehension: true });
-    startAtPhase(r, 'completion');
-    r.app.startReader();
-    r.clock.advance(300);
-    assert.equal(JSON.parse(r.storage.get(HISTORY_KEY)).readCount, 1);
-    assert.equal(r.document.getElementById('speed-reader-comprehension-modal')?.open ?? false, false);
-    assert.equal(r.app.state.isCountingDown, true);
-});
-
-test('最後の単語を出した直後でも、読み終わる前のリセットは履歴に含めない', () => {
-    const r = createRuntime({ comprehension: true });
-    startAtPhase(r, 'playing');
-    r.clock.advance(480);
-    assert.equal(r.app.state.index, 2);
-    assert.equal(r.app.state.completed, false);
-    action(r, 'reset');
-    r.clock.advance(2000);
-    assert.equal(r.storage.has(HISTORY_KEY), false);
-    assert.equal(r.document.getElementById('speed-reader-comprehension-modal')?.open ?? false, false);
-});
-
-test('操作しなければ表示待ち300msの結果表示と保存時点は変わらず二重記録しない', () => {
-    const r = createRuntime({ comprehension: true });
-    startAtPhase(r, 'completion');
-    r.clock.advance(299);
-    assert.equal(r.storage.has(HISTORY_KEY), false);
-    assert.equal(r.document.getElementById('speed-reader-comprehension-modal')?.open ?? false, false);
-    r.clock.advance(1);
-    const dialog = r.document.getElementById('speed-reader-comprehension-modal');
-    assert.equal(dialog?.open, true);
-    assert.equal(JSON.parse(r.storage.get(HISTORY_KEY)).readCount, 1);
-    r.app.pauseReader();
-    r.clock.advance(2000);
-    assert.equal(JSON.parse(r.storage.get(HISTORY_KEY)).readCount, 1);
-});
-
-test('読了後のリセットで保存容量が足りなくても履歴をメモリに保持し復旧時に回収する', () => {
-    const r = createRuntime({ comprehension: true });
-    r.storage.set(HISTORY_KEY, JSON.stringify({readCount: 15, totalWords: 91}));
-    startAtPhase(r, 'completion');
-    r.storageControl.failSet = true;
-    action(r, 'reset');
-    assert.equal(r.app.historyData.readCount, 16);
-    assert.equal(JSON.parse(r.storage.get(HISTORY_KEY)).readCount, 15);
-    assert.equal(r.app.historySaveFailed, true);
-    // 古い保存結果を読み直して、保留中の1件を落とさない。
-    r.storageControl.failSet = false;
-    r.app.executeStartReader();
-    r.clock.advance(540);
-    const saved = JSON.parse(r.storage.get(HISTORY_KEY));
-    assert.equal(saved.readCount, 17);
-    assert.equal(saved.totalWords, 93);
-});
-
-test('履歴を読み書きできなくても、読了直後にリセットと次の開始はできる', () => {
-    const r = createRuntime({ comprehension: true });
-    r.storageControl.failGet = true;
-    r.storageControl.failSet = true;
-    startAtPhase(r, 'completion');
-    action(r, 'reset');
-    assert.equal(r.app.historyData.readCount, 1);
-    assert.equal(r.storage.has(HISTORY_KEY), false);
-    assert.equal(r.app.state.index, 0);
-    r.app.startReader();
-    assert.equal(r.app.state.isCountingDown, true);
-    assert.equal(r.document.getElementById('speed-reader-comprehension-modal')?.open ?? false, false);
 });

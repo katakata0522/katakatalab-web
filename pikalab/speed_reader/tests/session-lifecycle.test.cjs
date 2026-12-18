@@ -20,7 +20,6 @@ function createReader() {
     app.els = {};
     app.updatePlayButtonUI = app.updateWpmUI = app.renderWord = app.updateProgress = () => {};
     app.showCompletionFeedback = () => { completions += 1; };
-    app.recordReadingCompletion = () => false; // このフィクスチャは通知タイマーだけを担当。
     return {
         app, pending, completions: () => completions,
         flush() { const callbacks = [...pending.values()]; pending.clear(); callbacks.forEach(callback => callback()); }

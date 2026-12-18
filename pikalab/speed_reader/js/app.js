@@ -1356,8 +1356,6 @@ class SpeedReaderApp {
         if (this.state.completionTimer != null) {
             clearTimeout(this.state.completionTimer);
             this.state.completionTimer = null;
-            // 読み終わった分だけ保存し、次の画面への古い結果表示は止める。
-            if (this.state.completed) this.recordReadingCompletion();
         }
         if (this.state.timer != null) {
             clearTimeout(this.state.timer);
@@ -1419,7 +1417,7 @@ class SpeedReaderApp {
         return { elapsedSeconds, wordCount, actualWpm: calculateEffectiveWpm(wordCount, elapsedSeconds) };
     }
 
-    recordReadingCompletion() {
+    showCompletionFeedback({ showLegacy = true } = {}) {
         if (this.state.completionRecorded) return false;
         this.state.completionRecorded = true;
         // 別タブで完了した履歴を読み込み、今回の1回だけ加える。保存不可時は画面内の履歴を保つ。
@@ -1466,14 +1464,7 @@ class SpeedReaderApp {
         // 新しいバッジの獲得判定
         const newlyUnlocked = this.checkAndUnlockBadges(actualWpm);
         this.saveHistoryData();
-        return { elapsedSeconds, actualWpm, targetWpm, ratio, newlyUnlocked };
-    }
-
-    showCompletionFeedback({ showLegacy = true } = {}) {
-        const result = this.recordReadingCompletion();
-        if (!result) return false;
         if (!showLegacy) return true;
-        const { elapsedSeconds, actualWpm, targetWpm, ratio, newlyUnlocked } = result;
 
         let rank = 'C';
         let title = '🌱 ナイスチャレンジ！';
