@@ -1023,3 +1023,53 @@ test('教材未選択時と表示枠が計測できない時は自動縮小し�
     assert.equal(model.display.style.fontSize, '');
     assert.equal(model.display.style.transform, '');
 });
+
+for (const event of ['visibilitychange', 'pagehide', 'beforeunload']) {
+    test(`${event}: 読了済みの表示待ちだけを1度保存し、旧結果を開かない`, () => {
+        const r = createRuntime({ comprehension: true });
+        startAtPhase(r, 'completion');
+        const saved = () => JSON.parse(r.storage.get(HISTORY_KEY) || '{}').readCount || 0;
+        assert.equal(saved(), 0);
+        const interrupt = () => {
+            if (event === 'visibilitychange') {
+                r.document.hidden = true;
+                r.document.dispatchEvent({ type: event });
+            } else {
+                r.window.dispatchEvent({ type: event });
+            }
+        };
+        interrupt();
+        interrupt();
+        r.window.dispatchEvent({ type: 'pagehide' });
+        r.clock.advance(2000);
+        assert.equal(saved(), 1);
+        assert.equal(r.document.getElementById('speed-reader-comprehension-modal')?.open ?? false, false);
+        r.document.hidden = false;
+        r.document.dispatchEvent({ type: 'visibilitychange' });
+        r.clock.advance(500);
+        assert.equal(saved(), 1);
+        assert.equal(r.document.getElementById('speed-reader-comprehension-modal')?.open ?? false, false);
+    });
+}
+
+test('結果前の明示的なリセットは従来どおり保存せず、次の読了だけを保存する', () => {
+    const r = createRuntime({ comprehension: true });
+    const saved = () => JSON.parse(r.storage.get(HISTORY_KEY) || '{}').readCount || 0;
+    startAtPhase(r, 'completion');
+    action(r, 'reset');
+    r.clock.advance(500);
+    assert.equal(saved(), 0);
+    assert.equal(r.document.getElementById('speed-reader-comprehension-modal')?.open ?? false, false);
+    r.app.executeStartReader();
+    r.clock.advance(600);
+    assert.equal(saved(), 1);
+    assert.equal(r.document.getElementById('speed-reader-comprehension-modal')?.open, true);
+});
+
+test('読み始めたが読了前のページ離脱を履歴へ加えない', () => {
+    const r = createRuntime({ comprehension: true });
+    startAtPhase(r, 'playing');
+    r.window.dispatchEvent({ type: 'pagehide' });
+    r.clock.advance(2000);
+    assert.equal(JSON.parse(r.storage.get(HISTORY_KEY) || '{}').readCount || 0, 0);
+});
