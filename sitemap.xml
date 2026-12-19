@@ -6,7 +6,7 @@
             http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
 <url>
   <loc>https://katakatalab.com/</loc>
-  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-19T00:00:00+00:00</lastmod>
   <priority>1.00</priority>
 </url>
 <url>
@@ -26,7 +26,7 @@
 </url>
 <url>
   <loc>https://katakatalab.com/updates.html</loc>
-  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-19T00:00:00+00:00</lastmod>
   <priority>0.80</priority>
 </url>
 <url>
@@ -61,42 +61,42 @@
 </url>
 <url>
   <loc>https://katakatalab.com/guides/ogp-sns-verification.html</loc>
-  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-19T00:00:00+00:00</lastmod>
   <priority>0.93</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/static-site-deploy-cache.html</loc>
-  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-19T00:00:00+00:00</lastmod>
   <priority>0.93</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/client-side-tool-architecture.html</loc>
-  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-19T00:00:00+00:00</lastmod>
   <priority>0.93</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/japanese-webfont-cls-guide.html</loc>
-  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-19T00:00:00+00:00</lastmod>
   <priority>0.93</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/responsive-layout-troubleshooting.html</loc>
-  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-19T00:00:00+00:00</lastmod>
   <priority>0.93</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/qr-print-and-margin-guide.html</loc>
-  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-19T00:00:00+00:00</lastmod>
   <priority>0.93</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/text-diff-review-workflow.html</loc>
-  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-19T00:00:00+00:00</lastmod>
   <priority>0.93</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/guides/screenshot-privacy-trimming-guide.html</loc>
-  <lastmod>2026-12-18T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-19T00:00:00+00:00</lastmod>
   <priority>0.93</priority>
 </url>
 <url>
@@ -278,11 +278,6 @@
   <loc>https://katakatalab.com/px-rem-converter/</loc>
   <lastmod>2026-12-18T00:00:00+00:00</lastmod>
   <priority>0.86</priority>
-</url>
-<url>
-  <loc>https://katakatalab.com/doujin-calc/</loc>
-  <lastmod>2026-12-03T00:00:00+00:00</lastmod>
-  <priority>0.9</priority>
 </url>
 <url>
   <loc>https://katakatalab.com/text-diff/</loc>

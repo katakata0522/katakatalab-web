@@ -1,7 +1,7 @@
 [
-{
+  {
     "id": "pikalab",
-    "group": "secondary",
+    "group": "other",
     "category": "education",
     "shelf": "learning",
     "featured": false,
@@ -16,7 +16,14 @@
     "shortText": "親子で漢字やリズムのゲームを楽しむ。",
     "mobileAction": "PikaLabを開く",
     "text": "親子で漢字やリズムを楽しむ子ども向けの研究室。深海生物の探検や色まぜにも、広告なしで取り組めます。",
-    "aliases": ["PikaLab", "ピカラボ", "子ども向け", "学習ゲーム", "ミニゲーム", "教育"],
+    "aliases": [
+      "PikaLab",
+      "ピカラボ",
+      "子ども向け",
+      "学習ゲーム",
+      "ミニゲーム",
+      "教育"
+    ],
     "actions": {
       "mainText": "研究室へ行く →",
       "detail": true
@@ -37,7 +44,15 @@
     "shortText": "Web制作と個人開発の基本用語を30語で整理。",
     "mobileAction": "図鑑を開く",
     "text": "HTTP・DNS・CORS・Git・build・OGPなど、制作やデプロイでよく出会う30語を図解つきで読めます。",
-    "aliases": ["IT用語", "図解", "Web制作", "HTML", "OGP", "キャッシュ", "初心者向け"],
+    "aliases": [
+      "IT用語",
+      "図解",
+      "Web制作",
+      "HTML",
+      "OGP",
+      "キャッシュ",
+      "初心者向け"
+    ],
     "actions": {
       "mainText": "図鑑を見る →",
       "detail": true
@@ -48,7 +63,7 @@
     "group": "primary",
     "category": "tool",
     "shelf": "tool",
-    "recommendationOrder": 5,
+    "recommendationOrder": 4,
     "featured": false,
     "url": "motion-atlas/",
     "detail": "WebアニメーションやUIの置き方・動きの仕組みを全100パターン収録。再生・スロー再生・種明かし図解で確認し、AIへの指示文やHTML+CSS／Tailwindコードをそのままコピーして使える図鑑。",
@@ -59,9 +74,21 @@
     "title": "動きの仕組み図鑑",
     "shortText": "ボタンやメニューの動きをスロー再生。",
     "mobileAction": "図鑑を開く",
-    "mobileNote": ["100種類の作例を見比べ、", "気に入った動きのコードをコピー。"],
+    "mobileNote": [
+      "100種類の作例を見比べ、",
+      "気に入った動きのコードをコピー。"
+    ],
     "text": "UIの動き方・作り方を100種収録。スロー再生・図解とAI指示・コードをコピペ可能！",
-    "aliases": ["動きの仕組み図鑑", "Motion Atlas", "アニメーション", "CSSアニメーション", "Tailwind", "UIモーション", "トランジション", "AIプロンプト"],
+    "aliases": [
+      "動きの仕組み図鑑",
+      "Motion Atlas",
+      "アニメーション",
+      "CSSアニメーション",
+      "Tailwind",
+      "UIモーション",
+      "トランジション",
+      "AIプロンプト"
+    ],
     "actions": {
       "mainText": "開く →",
       "detail": true
@@ -69,10 +96,9 @@
   },
   {
     "id": "doujin-calc",
-    "group": "primary",
+    "group": "other",
     "category": "tool",
     "shelf": "tool",
-    "recommendationOrder": 4,
     "featured": false,
     "url": "doujin-calc/",
     "detail": "部数と印刷費から、黒字になる部数と当日の釣銭枚数を出します。見本を除いた販売数、締切の目安、メロンとBOOTHの手取りも計算します。",
@@ -83,9 +109,19 @@
     "title": "同人の価格と釣銭",
     "shortText": "頒布価格と当日の釣銭を計算する。",
     "mobileAction": "計算ページへ",
-    "mobileNote": ["印刷費から黒字部数と釣銭を試算。"],
+    "mobileNote": [
+      "印刷費から黒字部数と釣銭を試算。"
+    ],
     "text": "頒布価格、黒字になる部数、当日の千円札と硬貨の枚数をブラウザで計算。",
-    "aliases": ["同人", "コミケ", "頒布価格", "釣銭", "損益分岐", "同人誌", "即売会"],
+    "aliases": [
+      "同人",
+      "コミケ",
+      "頒布価格",
+      "釣銭",
+      "損益分岐",
+      "同人誌",
+      "即売会"
+    ],
     "actions": {
       "mainText": "計算する →",
       "detail": true
@@ -108,14 +144,35 @@
     "title": "QRコードを作る",
     "shortText": "URLやWi-Fiの接続情報をQRコードに。",
     "mobileAction": "作成ページへ",
-    "mobileNote": ["ブラウザで作って、画像で保存。"],
+    "mobileNote": [
+      "ブラウザで作って、画像で保存。"
+    ],
     "text": "ブラウザ完結でQRコードを作成。用途別の解説ページも用意しています。",
-    "aliases": ["QR", "QR code", "QRコード", "二次元コード", "QR作成", "QR Maker Lab"],
+    "aliases": [
+      "QR",
+      "QR code",
+      "QRコード",
+      "二次元コード",
+      "QR作成",
+      "QR Maker Lab"
+    ],
     "guideLinks": [
-      { "text": "Wi-Fi", "url": "https://katakatalab.com/qrcode/guide-wifi.html" },
-      { "text": "LINE", "url": "https://katakatalab.com/qrcode/guide-line.html" },
-      { "text": "連絡先", "url": "https://katakatalab.com/qrcode/guide-vcard.html" },
-      { "text": "メール", "url": "https://katakatalab.com/qrcode/guide-mail.html" }
+      {
+        "text": "Wi-Fi",
+        "url": "https://katakatalab.com/qrcode/guide-wifi.html"
+      },
+      {
+        "text": "LINE",
+        "url": "https://katakatalab.com/qrcode/guide-line.html"
+      },
+      {
+        "text": "連絡先",
+        "url": "https://katakatalab.com/qrcode/guide-vcard.html"
+      },
+      {
+        "text": "メール",
+        "url": "https://katakatalab.com/qrcode/guide-mail.html"
+      }
     ],
     "actions": {
       "mainText": "使う →",
@@ -138,9 +195,17 @@
     "title": "安全なパスワードを作る",
     "shortText": "文字数や記号の有無を選べます。",
     "mobileAction": "生成ページへ",
-    "mobileNote": ["用途に合わせて文字数や記号を設定。"],
+    "mobileNote": [
+      "用途に合わせて文字数や記号を設定。"
+    ],
     "text": "推測されにくいランダムパスワードを作成。文字種や長さを用途に合わせて設定できます。",
-    "aliases": ["パスワード", "password", "password generator", "パスワードジェネレーター", "暗号化保管"],
+    "aliases": [
+      "パスワード",
+      "password",
+      "password generator",
+      "パスワードジェネレーター",
+      "暗号化保管"
+    ],
     "actions": {
       "mainText": "使う →",
       "detail": true
@@ -162,9 +227,17 @@
     "title": "Webフォントを比較する",
     "shortText": "同じ文章を複数の書体で見比べる。",
     "mobileAction": "比較ページへ",
-    "mobileNote": ["同じ文章で日本語フォントを比較。"],
+    "mobileNote": [
+      "同じ文章で日本語フォントを比較。"
+    ],
     "text": "日本語Webフォントをリアルタイム比較。表示確認と軽量化の考え方を一か所にまとめました。",
-    "aliases": ["font", "フォント", "Webフォント", "文字フォント", "Katakata Font Lab"],
+    "aliases": [
+      "font",
+      "フォント",
+      "Webフォント",
+      "文字フォント",
+      "Katakata Font Lab"
+    ],
     "actions": {
       "mainText": "使う →",
       "detail": true
@@ -185,7 +258,13 @@
     "shortText": "2つの文章の変更箇所を色で見る。",
     "mobileAction": "比較ページへ",
     "text": "文章やコードの変更箇所を色分けして視覚的に比較。登録不要・ブラウザ完結。",
-    "aliases": ["diff", "text diff", "テキスト比較", "文章比較", "差分"],
+    "aliases": [
+      "diff",
+      "text diff",
+      "テキスト比較",
+      "文章比較",
+      "差分"
+    ],
     "actions": {
       "mainText": "使う →",
       "detail": true
@@ -239,7 +318,13 @@
     "title": "OGPシミュレーター",
     "shortText": "SNSでシェアしたときの見え方を確認",
     "text": "SNSでシェアした際の見え方を事前に確認。画像比率チェックやダークモード対応。",
-    "aliases": ["OGP", "OGP preview", "SNS画像", "シェア画像", "social image"],
+    "aliases": [
+      "OGP",
+      "OGP preview",
+      "SNS画像",
+      "シェア画像",
+      "social image"
+    ],
     "actions": {
       "mainText": "使う →",
       "detail": true
@@ -260,7 +345,12 @@
     "title": "縦横比を計算する",
     "shortText": "画像の幅と高さから比率を出す",
     "text": "16:9などの比率と画像サイズをすぐ計算。画像リサイズや動画編集に役立ちます。",
-    "aliases": ["アスペクト比", "縦横比", "aspect ratio", "aspect-ratio"],
+    "aliases": [
+      "アスペクト比",
+      "縦横比",
+      "aspect ratio",
+      "aspect-ratio"
+    ],
     "actions": {
       "mainText": "使う →",
       "detail": true
@@ -281,7 +371,13 @@
     "title": "px / rem 変換",
     "shortText": "文字サイズをpxとremで換算する",
     "text": "CSSのサイズ設計に役立つ、ピクセルとremの相互変換ツール。",
-    "aliases": ["px rem", "px/rem", "ピクセル レム", "CSS単位", "pixel rem"],
+    "aliases": [
+      "px rem",
+      "px/rem",
+      "ピクセル レム",
+      "CSS単位",
+      "pixel rem"
+    ],
     "actions": {
       "mainText": "使う →",
       "detail": true
@@ -301,7 +397,14 @@
     "title": "年齢・和暦・西暦早見表",
     "shortText": "生まれ年から和暦と年齢を調べる",
     "text": "西暦と和暦（令和・平成・昭和など）の相互変換と、今年迎える年齢を一覧表示。",
-    "aliases": ["西暦", "和暦", "年齢計算", "元号", "年齢", "早見表"],
+    "aliases": [
+      "西暦",
+      "和暦",
+      "年齢計算",
+      "元号",
+      "年齢",
+      "早見表"
+    ],
     "actions": {
       "mainText": "使う →",
       "detail": true
@@ -323,7 +426,13 @@
     "mobileAction": "計算ページへ",
     "mobileOrder": 5,
     "text": "セールの「◯％オフ」「◯割引き」を税込で一覧表示。レジ落ちの重ね割引にも対応。",
-    "aliases": ["割引", "値引き", "セール計算", "discount", "◯％オフ"],
+    "aliases": [
+      "割引",
+      "値引き",
+      "セール計算",
+      "discount",
+      "◯％オフ"
+    ],
     "actions": {
       "mainText": "使う →",
       "detail": true
@@ -345,7 +454,13 @@
     "shortText": "短いタスクを積んで片づける。",
     "mobileAction": "タスク帳を開く",
     "text": "積み上がる短いタスクを爆破演出で片づける、実験用Todo。",
-    "aliases": ["Gravity Todo", "Todo", "タスク", "タスク管理", "やることリスト"],
+    "aliases": [
+      "Gravity Todo",
+      "Todo",
+      "タスク",
+      "タスク管理",
+      "やることリスト"
+    ],
     "actions": {
       "mainText": "使う →",
       "detail": true
@@ -365,7 +480,17 @@
     "shortText": "全角・半角やかなをそろえる。逆さ文字も作れる。",
     "mobileAction": "文字を変換する",
     "text": "英数字やかなの表記をそろえたり、文章を逆さ文字にしたり。19種類の変換をブラウザ内で使えます。",
-    "aliases": ["文字変換", "全角", "半角", "ひらがな", "カタカナ", "半角カナ", "逆さ文字", "濁点", "Word-changer"],
+    "aliases": [
+      "文字変換",
+      "全角",
+      "半角",
+      "ひらがな",
+      "カタカナ",
+      "半角カナ",
+      "逆さ文字",
+      "濁点",
+      "Word-changer"
+    ],
     "actions": {
       "mainText": "文字を変換する →",
       "detail": true
@@ -388,7 +513,13 @@
     "shortText": "漫画風の集中線を画像に重ねる。",
     "mobileAction": "作成ページへ",
     "text": "漫画風の集中線や放射線をブラウザで手軽に作成。YouTubeのサムネ作りに。",
-    "aliases": ["集中線", "放射線", "emphasis lines", "サムネイル", "漫画"],
+    "aliases": [
+      "集中線",
+      "放射線",
+      "emphasis lines",
+      "サムネイル",
+      "漫画"
+    ],
     "actions": {
       "mainText": "使う →",
       "detail": true
@@ -411,7 +542,14 @@
     "shortText": "コードを貼ってブラウザで動かす。",
     "mobileAction": "編集ページへ",
     "text": "AIが出力したコードもまとめて貼り付け、ブラウザで動作を確認できるWebプレイグラウンド。",
-    "aliases": ["CodeStudio", "Code Studio", "web playground", "Webプレイグラウンド", "AIコード", "Vibe Coding"],
+    "aliases": [
+      "CodeStudio",
+      "Code Studio",
+      "web playground",
+      "Webプレイグラウンド",
+      "AIコード",
+      "Vibe Coding"
+    ],
     "actions": {
       "mainText": "使う →",
       "detail": true
@@ -432,7 +570,14 @@
     "shortText": "制作の裏話や日々の発見を読む。",
     "mobileAction": "記事を選ぶ",
     "text": "制作途中で考えたことや日々の発見を、雑多に置いていく場所。",
-    "aliases": ["note", "ブログ", "制作話", "読みもの", "かたかたらぼ", "KatakataLab"],
+    "aliases": [
+      "note",
+      "ブログ",
+      "制作話",
+      "読みもの",
+      "かたかたらぼ",
+      "KatakataLab"
+    ],
     "actions": {
       "mainText": "読みものを見る →",
       "detail": true
@@ -454,7 +599,13 @@
     "shortText": "次のランクまでの購入額を計算する。",
     "mobileAction": "計算機を開く",
     "text": "次のステータスまでに必要な金額や、得られるポイントをさっと試算できます。",
-    "aliases": ["Google Play", "Google Playポイント", "ポイント計算", "課金計算", "ステータス"],
+    "aliases": [
+      "Google Play",
+      "Google Playポイント",
+      "ポイント計算",
+      "課金計算",
+      "ステータス"
+    ],
     "actions": {
       "mainText": "計算機を開く →",
       "detail": true
@@ -476,7 +627,14 @@
     "shortText": "スマホ1台でみんなで遊ぶ。",
     "mobileAction": "遊びを選ぶ",
     "text": "スマホ1台・道具なしで、待ち時間や飲み会ですぐ遊べるパーティーゲームと進行ツール集。",
-    "aliases": ["あそびポケット", "Asobi Pocket", "パーティーゲーム", "暇つぶし", "飲み会ゲーム", "スマホゲーム"],
+    "aliases": [
+      "あそびポケット",
+      "Asobi Pocket",
+      "パーティーゲーム",
+      "暇つぶし",
+      "飲み会ゲーム",
+      "スマホゲーム"
+    ],
     "actions": {
       "mainText": "使う →",
       "detail": true

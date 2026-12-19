@@ -1349,4 +1349,44 @@ document.addEventListener('DOMContentLoaded', () => {
         setInstallPromptVisible(false);
     });
 
+
+    // --- 13. Engineering Notes Blog Category Filter ---
+    const blogFilterButtons = document.querySelectorAll('[data-blog-filter]');
+    const blogSideFilters = document.querySelectorAll('[data-side-filter], [data-purpose-filter]');
+    const blogPosts = document.querySelectorAll('[data-blog-category]');
+    const blogFilterStatus = document.getElementById('blog-filter-status');
+    const blogEmptyState = document.getElementById('blog-empty-state');
+
+    if (blogFilterButtons.length > 0 && blogPosts.length > 0) {
+        function applyBlogFilter(category, options = {}) {
+            let visibleCount = 0;
+            blogPosts.forEach(post => {
+                const match = category === 'all' || post.dataset.blogCategory === category;
+                post.hidden = !match;
+                if (match) visibleCount += 1;
+            });
+            blogFilterButtons.forEach(btn => {
+                btn.setAttribute('aria-pressed', btn.dataset.blogFilter === category ? 'true' : 'false');
+            });
+            if (blogFilterStatus) {
+                blogFilterStatus.textContent = category === 'all'
+                    ? `全${visibleCount}件`
+                    : `${visibleCount}件を表示`;
+            }
+            if (blogEmptyState) {
+                blogEmptyState.hidden = visibleCount > 0;
+            }
+            if (options.scroll) {
+                const target = document.getElementById('notes') || document.getElementById('latest');
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        blogFilterButtons.forEach(btn => {
+            btn.addEventListener('click', () => applyBlogFilter(btn.dataset.blogFilter || 'all'));
+        });
+        blogSideFilters.forEach(btn => {
+            btn.addEventListener('click', () => applyBlogFilter(btn.dataset.sideFilter || btn.dataset.purposeFilter || 'all', { scroll: true }));
+        });
+    }
 });

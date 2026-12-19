@@ -28,19 +28,19 @@ test('独立した価値ページが6本そろっている', () => {
 
 
 
-test('トップは静的作品棚と補足導線を操作可能な形でまとめる', () => {
+test('トップはコンパクトな制作ノート構成で、目的バー・特集・2列一覧・図鑑・IT用語へ移動できる', () => {
   const html = readFile('index.html');
   const css = readFile('style.css');
   const script = readFile('script.js');
 
   assert.match(html, /href="style\.css\?v=[0-9A-Za-z._-]+"/);
   assert.match(html, /src="script\.js\?v=[0-9A-Za-z._-]+"/);
-  assert.match(html, /class="projects-grid"/);
-  assert.match(html, /data-project-card="static"/);
-  assert.match(html, /id="secondary-projects-grid"/);
-  assert.match(html, /data-shelf="learning"/);
-  assert.match(html, /data-shelf="tool"/);
-  assert.match(html, /data-shelf="story"/);
+  assert.match(html, /class="compact-purpose"/);
+  assert.match(html, /class="compact-spotlight"/);
+  assert.match(html, /class="compact-grid"/);
+  assert.match(html, /class="compact-card"/);
+  assert.match(html, /href="motion-atlas\/"/);
+  assert.match(html, /href="guides\/it-basics\/"/);
   assert.match(html, /href="other-projects\.html"/);
   assert.match(html, /href="aspect-ratio-calc\/"/);
   assert.match(readFile('other-projects.html'), /href="seireki\/"/);
@@ -48,7 +48,7 @@ test('トップは静的作品棚と補足導線を操作可能な形でまと�
   const aspectRatio = JSON.parse(readFile('projects.json')).find(project => project.id === 'aspect-ratio');
   assert.equal(aspectRatio.group, 'primary');
   assert.equal(aspectRatio.guide, 'guides/aspect-ratio-guide.html');
-  assert.match(html, /data-guide="guides\/password-guide\.html"/);
+  assert.match(html, /href="guides\/password-guide\.html"/);
   assert.match(html, /class="btn btn-secondary modal-guide-link modal-action-link"/);
   assert.match(html, /使い方・Q&amp;A/);
   assert.match(html, /開発秘話/);
@@ -325,21 +325,17 @@ test('追加コンテンツは具体性と更新責任を示す', () => {
   assert.doesNotMatch(sitemapHtml, /全ページ一覧/);
 });
 
-test('おすすめは実用ツールを中心に置き、PikaLabは下の棚で見つけられ学習ラボに属する', () => {
+test('トップは制作ノート主軸に統一し、PikaLabと同人計算機は別一覧へ収める', () => {
   const html = readFile('index.html');
+  const otherHtml = readFile('other-projects.html');
 
-  const recommendedIndex = html.indexOf('id="recommended-projects"');
-  const primaryTitleIndex = html.indexOf('id="primary-projects-title"');
-  const secondaryGridIndex = html.indexOf('id="secondary-projects-grid"');
-  const pikalabIndex = html.indexOf('data-id="pikalab"');
-  const recommendedSection = html.slice(recommendedIndex, primaryTitleIndex);
-
-  assert.match(recommendedSection, /data-id="qrcode"/);
-  assert.match(recommendedSection, /data-id="password-generator"/);
-  assert.match(recommendedSection, /data-id="font-lab"/);
-  assert.ok(recommendedIndex >= 0 && primaryTitleIndex > recommendedIndex && secondaryGridIndex > primaryTitleIndex && pikalabIndex > secondaryGridIndex);
-  assert.match(html, /data-id="pikalab"\s+data-group="secondary"\s+data-category="education"\s+data-shelf="learning"/);
-  assert.match(html, /実用ツールとは目的が違うものです/);
+  assert.match(html, /href="guides\/qr-print-and-margin-guide\.html"/);
+  assert.match(html, /href="motion-atlas\/"/);
+  assert.match(html, /href="guides\/it-basics\/"/);
+  assert.doesNotMatch(html, /href="pikalab\/"/);
+  assert.doesNotMatch(html, /href="doujin-calc\/"/);
+  assert.match(otherHtml, /href="pikalab\/"/);
+  assert.match(otherHtml, /href="doujin-calc\/"/);
   assert.doesNotMatch(html, /ひみつきち|ゲーム遊び場|きらりん/);
 });
 
