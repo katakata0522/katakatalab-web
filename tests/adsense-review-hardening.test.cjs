@@ -13,14 +13,14 @@ test('トップは初期HTMLだけでも主題と主要ツールを説明でき�
   const html = read('index.html');
 
   assert.match(html, /登録不要/);
-  assert.match(html, /ブラウザ(?:内で|で)?完結/);
+  assert.match(html, /ブラウザ(?:内で|ひとつで|で)?完結|ブラウザひとつで/);
   assert.match(html, /個人開発/);
-  assert.match(html, /data-project-card="static"/);
-  assert.match(html, /QRコード/);
+  assert.match(html, /class="blog-featured"/);
+  assert.match(html, /QR/);
   assert.match(html, /パスワード/);
-  assert.match(html, /href="guides\/tool-selection-guide\.html" class="nav-link"/);
-  assert.match(html, /IT入門/);
-  assert.match(html, /実用ツールとは目的が違うものです/);
+  assert.match(html, /href="guides\/tool-selection-guide\.html"/);
+  assert.match(html, /IT用語/);
+  assert.match(html, /href="motion-atlas\/"/);
 });
 
 test('主要6ページは用途・仕組み・注意点を本文で説明できる', () => {
@@ -305,23 +305,23 @@ test('主要5ツールは入力・結果・確認範囲をページ内に記録�
   }
 });
 
-test('トップではおすすめを実用ツールの上に置き、ガイドのメニューを使える', () => {
+test('トップは制作ノート・一覧・サイドバーの順で並び、図鑑・IT用語・ガイドへ移動できる', () => {
   const homepage = read('index.html');
   const guide = read('guides/tool-selection-guide.html');
 
-  assert.match(homepage, /<section id="projects"[^>]*>/);
-  assert.match(homepage, /id="recommended-projects"[\s\S]*id="primary-projects-title"/);
-  assert.doesNotMatch(homepage, /id="recommended-guides"/);
-  assert.match(homepage, /href="guides\/tool-selection-guide\.html" class="nav-link">ガイド</);
+  const featuredIdx = homepage.indexOf('class="blog-featured"');
+  const listIdx = homepage.indexOf('class="blog-post-list"');
+  const sidebarIdx = homepage.indexOf('class="blog-sidebar"');
+  assert.ok(featuredIdx >= 0 && listIdx > featuredIdx && sidebarIdx > listIdx, 'featured → list → sidebar の順で並ぶ必要があります');
+  assert.match(homepage, /class="blog-layout"/);
+  assert.match(homepage, /data-blog-filter="all"/);
   assert.match(homepage, /guides\/case-studies\.html/);
   assert.match(homepage, /guides\/tool-selection-guide\.html/);
+  assert.match(homepage, /href="guides\/it-basics\/"/);
+  assert.match(homepage, /href="motion-atlas\/"/);
   assert.match(guide, /href="(?:\.\.\/guides\/)?it-basics\/"/);
-  assert.match(homepage, /id="secondary-projects-grid"/);
-  assert.match(homepage, /data-id="pikalab"/);
-  assert.match(homepage, /data-shelf="learning"/);
-  assert.match(homepage, /aria-label="ツールの種類で絞り込む"/);
-  assert.match(homepage, />🌐 すべて</);
-  assert.match(homepage, /実用ツールとは目的が違うものです/);
+  assert.doesNotMatch(homepage, /href="pikalab\/"/);
+  assert.doesNotMatch(homepage, /href="doujin-calc\/"/);
 
   const projects = JSON.parse(read('projects.json'));
   assert.ok(projects.filter((project) => project.group === 'primary').every((project) => project.shelf === 'tool'));

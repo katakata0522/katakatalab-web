@@ -227,7 +227,10 @@ function buildProjectCards() {
   if (!primary || !secondary) throw new Error('primary と secondary の両方に作品が必要です');
 
   const other = projects.filter((project) => project.group === 'other').map(renderOtherProject).join('\n                    ');
-  writeGeneratedBlocks(indexPath, [['RECOMMENDED', recommended], ['PRIMARY', primary], ['SECONDARY', secondary]]);
+  const indexSource = fs.readFileSync(indexPath, 'utf8');
+  if (indexSource.includes('<!-- PROJECT_CARDS_RECOMMENDED_START -->')) {
+    writeGeneratedBlocks(indexPath, [['RECOMMENDED', recommended], ['PRIMARY', primary], ['SECONDARY', secondary]]);
+  }
   writeGeneratedBlocks(path.join(rootDir, 'other-projects.html'), [['OTHER', other]]);
 }
 

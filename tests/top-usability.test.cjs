@@ -9,15 +9,18 @@ function read(relativePath) {
   return fs.readFileSync(path.join(repositoryRoot, relativePath), 'utf8');
 }
 
-test('トップページに検索補助、最近使ったもの、安全な共有導線がある', () => {
+test('トップページにカテゴリ絞り込み、制作ノート一覧、サイドバー導線がある', () => {
   const html = read('index.html');
   const script = read('script.js');
 
-  assert.match(html, /id="search-suggestions"/);
-  assert.match(html, /id="recent-projects"/);
-  assert.match(html, /id="project-share-row"/);
-  assert.match(html, /aria-keyshortcuts="\/"/);
-  assert.match(html, /project-history\.js/);
+  assert.match(html, /data-blog-filter="all"/);
+  assert.match(html, /id="blog-filter-status"/);
+  assert.match(html, /class="blog-featured"/);
+  assert.match(html, /class="blog-post-list"/);
+  assert.match(html, /class="blog-sidebar"/);
+  assert.match(html, /href="motion-atlas\/"/);
+  assert.match(html, /href="guides\/it-basics\/"/);
+  assert.match(script, /applyBlogFilter/);
   assert.match(script, /getProjectSearchSuggestions/);
   assert.match(script, /recordRecentProject/);
   assert.match(script, /navigator\.clipboard/);

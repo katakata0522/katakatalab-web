@@ -10,16 +10,16 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ | KatakataLab</title>
+    <title>更新したデザインが反映されないのを防ぐ、個人サイトの公開とキャッシュ管理の記録 | KatakataLab</title>
     <meta name="description" content="GitHub Actionsからレンタルサーバーへ静的サイトを配信するときに起きやすい古いCSS・HTML残りや削除漏れを防ぐ、バージョン付与と切り分け手順の実録です。">
     <link rel="canonical" href="https://katakatalab.com/guides/static-site-deploy-cache.html">
-    <meta property="og:title" content="静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ | KatakataLab">
+    <meta property="og:title" content="更新したデザインが反映されないのを防ぐ、個人サイトの公開とキャッシュ管理の記録 | KatakataLab">
     <meta property="og:description" content="GitHub Actionsからレンタルサーバーへ静的サイトを配信するときに起きやすい古いCSS・HTML残りや削除漏れを防ぐ、バージョン付与と切り分け手順の実録です。">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://katakatalab.com/guides/static-site-deploy-cache.html">
     <meta property="og:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ | KatakataLab">
+    <meta name="twitter:title" content="更新したデザインが反映されないのを防ぐ、個人サイトの公開とキャッシュ管理の記録 | KatakataLab">
     <meta name="twitter:description" content="GitHub Actionsからレンタルサーバーへ静的サイトを配信するときに起きやすい古いCSS・HTML残りや削除漏れを防ぐ、バージョン付与と切り分け手順の実録です。">
     <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:site" content="@Katakata_toybox">
@@ -29,10 +29,10 @@
     {
       "@context": "https://schema.org",
       "@type": "Article",
-      "headline": "静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ",
+      "headline": "更新したデザインが反映されないのを防ぐ、個人サイトの公開とキャッシュ管理の記録",
       "description": "GitHub Actionsからレンタルサーバーへ静的サイトを配信するときに起きやすい古いCSS・HTML残りや削除漏れを防ぐ、バージョン付与と切り分け手順の実録です。",
       "datePublished": "2026-12-17",
-      "dateModified": "2026-12-18",
+      "dateModified": "2026-12-19",
       "author": {
         "@type": "Person",
         "name": "かたかた",
@@ -57,7 +57,7 @@
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "KatakataLab", "item": "https://katakatalab.com/" },
         { "@type": "ListItem", "position": 2, "name": "実用ガイド", "item": "https://katakatalab.com/guides/tool-selection-guide.html" },
-        { "@type": "ListItem", "position": 3, "name": "静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ", "item": "https://katakatalab.com/guides/static-site-deploy-cache.html" }
+        { "@type": "ListItem", "position": 3, "name": "更新したデザインが反映されないのを防ぐ、個人サイトの公開とキャッシュ管理の記録", "item": "https://katakatalab.com/guides/static-site-deploy-cache.html" }
       ]
     }
     </script>
@@ -95,14 +95,14 @@
         <section class="section">
             <div class="guide-hero-card">
                 <span class="guide-kicker">DEPLOY & CACHE OPERATIONS</span>
-                <h1>静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ</h1>
-                <p class="guide-intro">「手元のブラウザでは直っているのに、本番URLを開くとレイアウトが崩れたまま」「CSSだけ古い版が読まれている」。個人開発で静的HTMLサイトを運用していると、公開作業の直後にこうしたすれ違いが起きがちです。KatakataLabの配信パイプラインで採り入れた、事故を防ぐための仕組みと切り分けの順番をまとめました。</p>
+                <h1>更新したデザインが反映されないのを防ぐ、個人サイトの公開とキャッシュ管理の記録</h1>
+                <p class="guide-intro">手元では直っているのに本番URLで古いCSSが残ってしまうすれ違いを防ぐため、KatakataLabの公開手順に組み込んだ工夫と切り分けの順番をまとめました。</p>
                 <div class="guide-summary">
                     <span class="guide-chip">自動配信の流れ</span>
                     <span class="guide-chip">キャッシュバスティング</span>
                     <span class="guide-chip">公開後の版確認</span>
                 </div>
-                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月18日</p>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月19日</p>
                 <div class="guide-actions">
                     <a href="it-basics/deploy.html" class="btn btn-primary">デプロイの基本を見る</a>
                     <a href="it-basics/cache.html" class="btn btn-secondary">キャッシュの仕組みを読む</a>

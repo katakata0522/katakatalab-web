@@ -10,16 +10,16 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順 | KatakataLab</title>
+    <title>公開前の文章や設定の変更を色で見比べる、ブラウザ完結の差分チェック活用メモ | KatakataLab</title>
     <meta name="description" content="記事の推敲前後、HTMLメタタグの直し漏れ、改行コード（CRLF/LF）混在によるノイズなど、個人開発の公開前に差分（diff）で確認すると見落としを大きく減らせるポイントをまとめました。">
     <link rel="canonical" href="https://katakatalab.com/guides/text-diff-review-workflow.html">
-    <meta property="og:title" content="公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順 | KatakataLab">
+    <meta property="og:title" content="公開前の文章や設定の変更を色で見比べる、ブラウザ完結の差分チェック活用メモ | KatakataLab">
     <meta property="og:description" content="記事の推敲前後、HTMLメタタグの直し漏れ、改行コード（CRLF/LF）混在によるノイズなど、個人開発の公開前に差分（diff）で確認すると見落としを大きく減らせるポイントをまとめました。">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://katakatalab.com/guides/text-diff-review-workflow.html">
     <meta property="og:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順 | KatakataLab">
+    <meta name="twitter:title" content="公開前の文章や設定の変更を色で見比べる、ブラウザ完結の差分チェック活用メモ | KatakataLab">
     <meta name="twitter:description" content="記事の推敲前後、HTMLメタタグの直し漏れ、改行コード（CRLF/LF）混在によるノイズなど、個人開発の公開前に差分（diff）で確認すると見落としを大きく減らせるポイントをまとめました。">
     <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:site" content="@Katakata_toybox">
@@ -29,10 +29,10 @@
     {
       "@context": "https://schema.org",
       "@type": "Article",
-      "headline": "公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順",
+      "headline": "公開前の文章や設定の変更を色で見比べる、ブラウザ完結の差分チェック活用メモ",
       "description": "記事の推敲前後、HTMLメタタグの直し漏れ、改行コード（CRLF/LF）混在によるノイズなど、個人開発の公開前に差分（diff）で確認すると見落としを大きく減らせるポイントをまとめました。",
       "datePublished": "2026-12-18",
-      "dateModified": "2026-12-18",
+      "dateModified": "2026-12-19",
       "author": {
         "@type": "Person",
         "name": "かたかた",
@@ -57,7 +57,7 @@
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "KatakataLab", "item": "https://katakatalab.com/" },
         { "@type": "ListItem", "position": 2, "name": "実用ガイド", "item": "https://katakatalab.com/guides/tool-selection-guide.html" },
-        { "@type": "ListItem", "position": 3, "name": "公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順", "item": "https://katakatalab.com/guides/text-diff-review-workflow.html" }
+        { "@type": "ListItem", "position": 3, "name": "公開前の文章や設定の変更を色で見比べる、ブラウザ完結の差分チェック活用メモ", "item": "https://katakatalab.com/guides/text-diff-review-workflow.html" }
       ]
     }
     </script>
@@ -95,14 +95,14 @@
         <section class="section">
             <div class="guide-hero-card">
                 <span class="guide-kicker">DIFF REVIEW WORKFLOW</span>
-                <h1>公開前の文章・設定ミスを差分チェックで見抜く個人開発のレビュー手順</h1>
-                <p class="guide-intro">長文記事の価格表を1か所だけ直したつもりが別の段落が消えていたり、設定ファイルを書き換えたつもりが <code>CRLF/LF</code> の改行差分でファイル全体が変更扱いになっていたり——。一人開発でレビュー相手がいないときほど、「変更前と変更後の差分（diff）だけを並べて読む」習慣が大きな事故を防いでくれます。</p>
+                <h1>公開前の文章や設定の変更を色で見比べる、ブラウザ完結の差分チェック活用メモ</h1>
+                <p class="guide-intro">文章や設定ファイルを書き換えたあと、外部に送らずブラウザ上で変更箇所だけを色分け確認できる差分チェックツールの使いどころと確認習慣をまとめました。</p>
                 <div class="guide-summary">
                     <span class="guide-chip">行単位と文字単位の使い分け</span>
                     <span class="guide-chip">改行・空白ノイズ除去</span>
                     <span class="guide-chip">公開前のピンポイント点検</span>
                 </div>
-                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月18日</p>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月19日</p>
                 <div class="guide-actions">
                     <a href="../text-diff/" class="btn btn-primary">テキスト差分チェックを使う</a>
                     <a href="it-basics/git.html" class="btn btn-secondary">Gitの仕組みを読む</a>
@@ -205,7 +205,7 @@ function normalizeForCompare(text, ignoreWhitespace) {
             <div class="guide-section-card">
                 <h2>こちらの記事もおすすめ</h2>
                 <ul>
-                    <li><a href="static-site-deploy-cache.html">静的サイトの自動デプロイとキャッシュ更新漏れを防ぐ構成メモ</a></li>
+                    <li><a href="static-site-deploy-cache.html">更新したデザインが反映されないのを防ぐ、個人サイトの公開とキャッシュ管理の記録</a></li>
                     <li><a href="it-basics/git.html">IT用語ノート：Git（ギット）とは？変更履歴を残す仕組み</a></li>
                     <li><a href="it-basics/encoding-newline.html">IT用語ノート：文字コードと改行コードの違い</a></li>
                 </ul>

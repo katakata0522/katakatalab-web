@@ -10,16 +10,16 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと | KatakataLab</title>
+    <title>入力データを外へ送らないパスワード生成ツールを作るときにこだわった5つの裏側 | KatakataLab</title>
     <meta name="description" content="パスワード生成、QRコード作成、画像切り抜き、文章比較をサーバーへ入力を送らずブラウザ内だけで動かすときに意識した乱数・保存・安全表示の設計ポイントです。">
     <link rel="canonical" href="https://katakatalab.com/guides/client-side-tool-architecture.html">
-    <meta property="og:title" content="サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと | KatakataLab">
+    <meta property="og:title" content="入力データを外へ送らないパスワード生成ツールを作るときにこだわった5つの裏側 | KatakataLab">
     <meta property="og:description" content="パスワード生成、QRコード作成、画像切り抜き、文章比較をサーバーへ入力を送らずブラウザ内だけで動かすときに意識した乱数・保存・安全表示の設計ポイントです。">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://katakatalab.com/guides/client-side-tool-architecture.html">
     <meta property="og:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと | KatakataLab">
+    <meta name="twitter:title" content="入力データを外へ送らないパスワード生成ツールを作るときにこだわった5つの裏側 | KatakataLab">
     <meta name="twitter:description" content="パスワード生成、QRコード作成、画像切り抜き、文章比較をサーバーへ入力を送らずブラウザ内だけで動かすときに意識した乱数・保存・安全表示の設計ポイントです。">
     <meta name="twitter:image" content="https://katakatalab.com/ogp.png">
     <meta name="twitter:site" content="@Katakata_toybox">
@@ -29,10 +29,10 @@
     {
       "@context": "https://schema.org",
       "@type": "Article",
-      "headline": "サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと",
+      "headline": "入力データを外へ送らないパスワード生成ツールを作るときにこだわった5つの裏側",
       "description": "パスワード生成、QRコード作成、画像切り抜き、文章比較をサーバーへ入力を送らずブラウザ内だけで動かすときに意識した乱数・保存・安全表示の設計ポイントです。",
       "datePublished": "2026-12-17",
-      "dateModified": "2026-12-18",
+      "dateModified": "2026-12-19",
       "author": {
         "@type": "Person",
         "name": "かたかた",
@@ -57,7 +57,7 @@
       "itemListElement": [
         { "@type": "ListItem", "position": 1, "name": "KatakataLab", "item": "https://katakatalab.com/" },
         { "@type": "ListItem", "position": 2, "name": "実用ガイド", "item": "https://katakatalab.com/guides/tool-selection-guide.html" },
-        { "@type": "ListItem", "position": 3, "name": "サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと", "item": "https://katakatalab.com/guides/client-side-tool-architecture.html" }
+        { "@type": "ListItem", "position": 3, "name": "入力データを外へ送らないパスワード生成ツールを作るときにこだわった5つの裏側", "item": "https://katakatalab.com/guides/client-side-tool-architecture.html" }
       ]
     }
     </script>
@@ -95,14 +95,14 @@
         <section class="section">
             <div class="guide-hero-card">
                 <span class="guide-kicker">CLIENT-SIDE ARCHITECTURE</span>
-                <h1>サーバー送信ゼロのブラウザ完結ツールを設計するときに気をつけた5つのこと</h1>
-                <p class="guide-intro">パスワード生成や文章の差分比較、スクリーンショットの切り抜きなど、「できれば外部へ送りたくないデータ」を扱うツールほど、手元のブラウザだけで処理が完結すると気楽に使えます。KatakataLabのツール群を作るときに決めた、ローカル完結の設計ルールと実装上の注意点を整理しました。</p>
+                <h1>入力データを外へ送らないパスワード生成ツールを作るときにこだわった5つの裏側</h1>
+                <p class="guide-intro">パスワード生成や文章比較など手元だけで完結させたいツールを作るときに決めた、入力を外へ送らない5つの設計の工夫をまとめました。</p>
                 <div class="guide-summary">
                     <span class="guide-chip">Web Crypto乱数</span>
                     <span class="guide-chip">ローカル画像・文字処理</span>
                     <span class="guide-chip">DOM安全出力</span>
                 </div>
-                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月18日</p>
+                <p class="guide-note">作成者: <a href="../who-is-katakata.html">かたかた</a> / 更新日: 2026年12月19日</p>
                 <div class="guide-actions">
                     <a href="../password-generator/" class="btn btn-primary">パスワード生成を試す</a>
                     <a href="password-guide.html" class="btn btn-secondary">パスワード設計ガイドを読む</a>
