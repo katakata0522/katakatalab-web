@@ -28,17 +28,17 @@ test('独立した価値ページが6本そろっている', () => {
 
 
 
-test('トップは制作ノート中心の2カラム構成で、図鑑・IT用語・自作ツールへ移動できる', () => {
+test('トップはコンパクトな制作ノート構成で、目的バー・特集・2列一覧・図鑑・IT用語へ移動できる', () => {
   const html = readFile('index.html');
   const css = readFile('style.css');
   const script = readFile('script.js');
 
   assert.match(html, /href="style\.css\?v=[0-9A-Za-z._-]+"/);
   assert.match(html, /src="script\.js\?v=[0-9A-Za-z._-]+"/);
-  assert.match(html, /class="blog-layout"/);
-  assert.match(html, /class="blog-featured"/);
-  assert.match(html, /class="blog-post-card"/);
-  assert.match(html, /class="blog-sidebar"/);
+  assert.match(html, /class="compact-purpose"/);
+  assert.match(html, /class="compact-spotlight"/);
+  assert.match(html, /class="compact-grid"/);
+  assert.match(html, /class="compact-card"/);
   assert.match(html, /href="motion-atlas\/"/);
   assert.match(html, /href="guides\/it-basics\/"/);
   assert.match(html, /href="other-projects\.html"/);

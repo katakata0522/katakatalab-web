@@ -839,19 +839,25 @@ analyticsPage.on('response', r => { if (r.status() >= 400 && r.url().startsWith(
 for (const [width, height] of [[320, 667], [390, 844], [1440, 900]]) {
   await analyticsPage.setViewportSize({width, height});
   const layout = await analyticsPage.evaluate(() => {
-    const title = document.querySelector('.blog-masthead__title')?.getBoundingClientRect();
-    const featured = document.querySelector('.blog-featured')?.getBoundingClientRect();
+    const title = document.querySelector('.compact-head__title')?.getBoundingClientRect();
+    const purpose = document.querySelector('.compact-purpose')?.getBoundingClientRect();
+    const spotlight = document.querySelector('.compact-spotlight')?.getBoundingClientRect();
+    const firstCard = document.querySelector('.compact-card')?.getBoundingClientRect();
     return {
       overflow: document.documentElement.scrollWidth > window.innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
       titleVisible: Boolean(title && title.height > 0 && title.bottom <= window.innerHeight),
-      featuredTopInFold: Boolean(featured && featured.top < window.innerHeight),
+      purposeVisible: Boolean(purpose && purpose.bottom <= window.innerHeight),
+      spotlightVisible: Boolean(spotlight && spotlight.top < window.innerHeight),
+      cardInFold: Boolean(firstCard && firstCard.top < window.innerHeight),
     };
   });
   assert.equal(layout.overflow, false, `横はみ出しなし (${width}x${height}: ${layout.scrollWidth} <= ${layout.innerWidth})`);
   assert.equal(layout.titleVisible, true, `見出しが初期画面内に収まる (${width}x${height})`);
-  assert.equal(layout.featuredTopInFold, true, `最新ピックアップ記事が初期画面から見える (${width}x${height})`);
+  assert.equal(layout.purposeVisible, true, `目的バーが初期画面内に収まる (${width}x${height})`);
+  assert.equal(layout.spotlightVisible, true, `特集スポットライトが初期画面から見える (${width}x${height})`);
+  if (width >= 390) assert.equal(layout.cardInFold, true, `制作ノートカードが初期画面から見える (${width}x${height})`);
 }
 await analyticsPage.setViewportSize({width: 390, height: 850});
 const mobileMenu = analyticsPage.getByRole('dialog', { name: 'サイトメニュー' });
@@ -863,7 +869,7 @@ await analyticsPage.keyboard.press('Escape');
 assert.equal(await mobileMenu.isVisible(), false);
 assert.equal(await analyticsPage.locator('main').evaluate(main => main.inert), false);
 assert.equal(await analyticsPage.locator('.menu-toggle').evaluate(button => button === document.activeElement), true);
-assert.equal(await analyticsPage.locator('#faq').evaluate(item => !item.open), true);
+assert.equal(await analyticsPage.locator('#updates, #faq').evaluateAll(items => items.every(item => !item.open)), true);
 const faq = analyticsPage.locator('#faq');
 await faq.locator('summary').click();
 await faq.locator('.faq-question').first().waitFor({ state: 'visible' });
@@ -872,10 +878,10 @@ await faq.locator('summary').click();
 await analyticsPage.waitForFunction(() => !document.getElementById('faq').open);
 assert.equal(await analyticsPage.locator('a[href="pikalab/"], a[href="doujin-calc/"]').count(), 0);
 assert.equal(await analyticsPage.locator('[data-blog-category]').count(), 12);
-await analyticsPage.locator('[data-blog-filter="check"]').click();
+await analyticsPage.locator('[data-purpose-filter="check"]').click();
 assert.equal(await analyticsPage.locator('[data-blog-filter="check"]').getAttribute('aria-pressed'), 'true');
 assert.equal(await analyticsPage.locator('[data-blog-category]:not([hidden])').count(), 4);
-assert.match(await analyticsPage.locator('#blog-filter-status').textContent(), /4件を表示中/);
+assert.match(await analyticsPage.locator('#blog-filter-status').textContent(), /4件を表示/);
 await analyticsPage.locator('[data-blog-filter="all"]').click();
 assert.equal(await analyticsPage.locator('[data-blog-category]:not([hidden])').count(), 12);
 assert.deepEqual(homeErrors, []);

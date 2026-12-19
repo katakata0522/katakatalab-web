@@ -9,15 +9,16 @@ function read(relativePath) {
   return fs.readFileSync(path.join(repositoryRoot, relativePath), 'utf8');
 }
 
-test('トップページにカテゴリ絞り込み、制作ノート一覧、サイドバー導線がある', () => {
+test('トップページに目的バー、カテゴリ絞り込み、制作ノート2列一覧がある', () => {
   const html = read('index.html');
   const script = read('script.js');
 
+  assert.match(html, /class="compact-purpose"/);
+  assert.match(html, /data-purpose-filter="check"/);
   assert.match(html, /data-blog-filter="all"/);
   assert.match(html, /id="blog-filter-status"/);
-  assert.match(html, /class="blog-featured"/);
-  assert.match(html, /class="blog-post-list"/);
-  assert.match(html, /class="blog-sidebar"/);
+  assert.match(html, /class="compact-spotlight"/);
+  assert.match(html, /class="compact-grid"/);
   assert.match(html, /href="motion-atlas\/"/);
   assert.match(html, /href="guides\/it-basics\/"/);
   assert.match(script, /applyBlogFilter/);

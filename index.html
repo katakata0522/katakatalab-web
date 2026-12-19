@@ -1,5 +1,5 @@
 <!-- index.html -->
-<!-- SITE_FACE: blog-first。AI時代・Web制作・個人開発の制作ノートを主役に据え、図鑑・IT用語ノート・自作ツールを並走させる2カラム構成。 -->
+<!-- SITE_FACE: compact-notes。PlayPoint式の目的バー・スポットライト・2列コンパクトカードで制作ノートと自作道具を収まりよく整理。 -->
 <!DOCTYPE html>
 <html lang="ja">
 
@@ -7,7 +7,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KatakataLab | Web制作・個人開発の制作ノートと自作ツール</title>
-    <meta name="description" content="日常の小さな不便をブラウザひとつで解消するツールを作りながら、開発でこだわった工夫や試して分かったことをまとめた個人開発ノート。主要ツールの基本機能は登録不要ですぐ試せます。">
+    <meta name="description" content="日常の小さな不便をブラウザひとつで解消するツールと、開発で試して分かった工夫をコンパクトにまとめた制作ノート。主要ツールの基本機能は登録不要ですぐ試せます。">
     <meta name="author" content="かたかた">
     <meta name="google-adsense-account" content="ca-pub-3845885843809455">
     <link rel="canonical" href="https://katakatalab.com/">
@@ -161,7 +161,7 @@
     </noscript>
 
     <link rel="icon" href="icon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="style.css?v=20261219-blog-home">
+    <link rel="stylesheet" href="style.css?v=20261219-compact-home">
 
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#FF7675">
@@ -210,7 +210,7 @@
             <details class="noscript-details">
                 <summary class="noscript-summary">📂 代替ナビゲーション（各コンテンツへのリンク）を表示する</summary>
                 <ul class="noscript-links">
-                    <li><a href="#latest">制作ノート一覧</a></li>
+                    <li><a href="#notes">制作ノート一覧</a></li>
                     <li><a href="motion-atlas/">動きの仕組み図鑑</a></li>
                     <li><a href="guides/it-basics/">Web制作のIT用語ノート（全30語）</a></li>
                     <li><a href="qrcode/">QR Maker Lab</a></li>
@@ -236,17 +236,21 @@
     </noscript>
 
     <a class="home-skip-link" href="#main-content">本文へ移動</a>
-    <header class="header header--blog">
+    <header class="header header--compact">
         <div class="container header-container">
             <a href="#home" class="logo">
-                <span class="logo-icon" aria-hidden="true">🧪</span>
+                <svg class="logo-svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 3h6"/>
+                    <path d="M10 3v6l-5 9a2 2 0 0 0 1.75 3h10.5A2 2 0 0 0 19 18l-5-9V3"/>
+                    <path d="M7.5 15h9"/>
+                </svg>
                 <span class="logo-text">KatakataLab</span>
             </a>
 
             <nav class="nav" aria-label="主要ナビ">
                 <ul class="nav-list">
-                    <li><a href="#latest" class="nav-link">制作ノート</a></li>
-                    <li><a href="#reference" class="nav-link">図鑑・用語</a></li>
+                    <li><a href="#notes" class="nav-link">制作ノート</a></li>
+                    <li><a href="#ref" class="nav-link">図鑑・IT用語</a></li>
                     <li><a href="#tools" class="nav-link">自作道具</a></li>
                     <li><a href="#about" class="nav-link">ラボについて</a></li>
                     <li><a href="contact.html" class="nav-link">お問い合わせ</a></li>
@@ -279,13 +283,13 @@
             <nav class="mobile-nav" aria-label="メニュー">
                 <ul class="mobile-nav-list">
                     <li class="mobile-nav-group-label">読む・調べる</li>
-                    <li><a href="#latest" class="mobile-nav-link">📝 制作ノート</a></li>
+                    <li><a href="#notes" class="mobile-nav-link">📝 制作ノート</a></li>
                     <li><a href="motion-atlas/" class="mobile-nav-link">🎞️ 動きの仕組み図鑑</a></li>
                     <li><a href="guides/it-basics/" class="mobile-nav-link">📘 IT用語ノート（全30語）</a></li>
                     <li><a href="guides/tool-selection-guide.html" class="mobile-nav-link">🧭 用途から選ぶガイド</a></li>
                     <li class="mobile-nav-sep"></li>
                     <li class="mobile-nav-group-label">自作道具・ラボ</li>
-                    <li><a href="#tools" class="mobile-nav-link">🧰 検証で使う自作道具</a></li>
+                    <li><a href="#tools" class="mobile-nav-link">🧰 自作道具一覧</a></li>
                     <li><a href="other-projects.html" class="mobile-nav-link">🧪 ほかの作品・実験</a></li>
                     <li><a href="who-is-katakata.html" class="mobile-nav-link">🧑‍💻 かたかたって誰？</a></li>
                     <li><a href="about-katakatalab.html" class="mobile-nav-link">🏛️ KatakataLabについて</a></li>
@@ -305,314 +309,283 @@
     </div>
 
     <main id="main-content" tabindex="-1">
-        <section id="home" class="blog-masthead">
-            <div class="blog-masthead__inner">
-                <div class="blog-masthead__kicker"><span aria-hidden="true">🧪</span> KatakataLab</div>
-                <h1 class="blog-masthead__title">Web制作・個人開発の<span class="blog-masthead__nowrap">制作ノート</span></h1>
-                <p class="blog-masthead__lead">日常の小さな不便をブラウザひとつで解消するツールを作りながら、開発でこだわった工夫や試して分かったことをまとめています。</p>
-            </div>
-        </section>
+        <div class="compact-wrap" id="home">
+            <section class="compact-head">
+                <h1 class="compact-head__title">Web制作・個人開発の制作ノート</h1>
+                <p class="compact-head__lead">日常の小さな不便をブラウザひとつで解消するツールと、開発で試して分かった工夫の記録です。</p>
+            </section>
 
-        <div class="blog-layout">
-            <div class="blog-main" id="latest">
-                <a class="blog-featured" href="guides/qr-print-and-margin-guide.html" data-blog-category="qr">
-                    <div class="blog-featured__media">
-                        <img src="guides/assets/qrcode-maker-screen.png" alt="QR Maker Labの作成・誤り訂正設定画面" width="1200" height="720" loading="eager" decoding="async">
-                    </div>
-                    <div class="blog-featured__body">
-                        <span class="blog-featured__label">最新ピックアップ</span>
-                        <div class="blog-post-meta">
-                            <span class="blog-post-date">2026.12.19</span>
-                            <span class="blog-post-cat">QR・道具づくり</span>
-                        </div>
-                        <h2 class="blog-featured__title">サイトやWi-FiをすぐQR化できるツールを作るときに整えた、余白と読み取りやすさの工夫</h2>
-                        <p class="blog-featured__excerpt">URLやWi-Fiの接続情報をブラウザですぐQR化できる「QR Maker Lab」を作る中で、画面では読めるのに印刷すると読みにくくなる原因（余白・誤り訂正・明暗差）を確かめて整えた工夫をまとめました。</p>
-                    </div>
+            <nav class="compact-purpose" aria-label="目的から探す">
+                <button type="button" class="compact-purpose__item" data-purpose-filter="check">
+                    <span class="compact-purpose__left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m3 14 5-5 4 4 3-3 6 6"/></svg>
+                        <span>SNS・公開前</span>
+                    </span>
+                    <svg class="compact-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+                <button type="button" class="compact-purpose__item" data-purpose-filter="css">
+                    <span class="compact-purpose__left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                        <span>サイトづくり</span>
+                    </span>
+                    <svg class="compact-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+                <button type="button" class="compact-purpose__item" data-purpose-filter="dev">
+                    <span class="compact-purpose__left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span>開発の裏側</span>
+                    </span>
+                    <svg class="compact-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+                <a class="compact-purpose__item" href="#ref">
+                    <span class="compact-purpose__left">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                        <span>図鑑・IT用語</span>
+                    </span>
+                    <svg class="compact-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
                 </a>
+            </nav>
 
-                <div class="blog-section-head">
-                    <h2 class="blog-sec-heading">新着の制作ノート</h2>
-                    <p class="blog-filter-status" id="blog-filter-status" role="status" aria-live="polite">全12件を表示中</p>
-                </div>
-
-                <div class="blog-filter-bar" role="group" aria-label="制作ノートのカテゴリ絞り込み">
-                    <button type="button" class="blog-filter-btn" data-blog-filter="all" aria-pressed="true">すべて</button>
-                    <button type="button" class="blog-filter-btn" data-blog-filter="check" aria-pressed="false">SNS・公開前</button>
-                    <button type="button" class="blog-filter-btn" data-blog-filter="css" aria-pressed="false">サイトづくり・CSS</button>
-                    <button type="button" class="blog-filter-btn" data-blog-filter="dev" aria-pressed="false">開発の裏側</button>
-                    <button type="button" class="blog-filter-btn" data-blog-filter="qr" aria-pressed="false">QR・道具づくり</button>
-                </div>
-
-                <div class="blog-post-list">
-                    <a class="blog-post-card" href="guides/client-side-tool-architecture.html" data-blog-category="dev">
-                        <div class="blog-post-card__media">
-                            <img src="guides/assets/password-generator-screen.png" alt="パスワード生成ツールの設定画面" width="1200" height="720" loading="eager" decoding="async">
-                        </div>
-                        <div class="blog-post-card__body">
-                            <div class="blog-post-meta">
-                                <span class="blog-post-date">2026.12.19</span>
-                                <span class="blog-post-cat">開発の裏側</span>
-                            </div>
-                            <h3 class="blog-post-card__title">入力データを外へ送らないパスワード生成ツールを作るときにこだわった5つの裏側</h3>
-                            <p class="blog-post-excerpt">パスワード生成や文章比較など手元だけで完結させたいツールを作るときに決めた、入力を外へ送らない5つの設計の工夫。</p>
-                        </div>
-                    </a>
-
-                    <a class="blog-post-card" href="guides/ogp-sns-verification.html" data-blog-category="check">
-                        <div class="blog-post-card__media">
-                            <img src="guides/assets/ogp-simulator-preview.png" alt="OGPシミュレーターのSNS表示プレビュー画面" width="1200" height="720" loading="eager" decoding="async">
-                        </div>
-                        <div class="blog-post-card__body">
-                            <div class="blog-post-meta">
-                                <span class="blog-post-date">2026.12.19</span>
-                                <span class="blog-post-cat">SNS・公開前</span>
-                            </div>
-                            <h3 class="blog-post-card__title">SNSでシェアしたときの見え方を手元で試せる、OGP確認ツールを作って分かったサイズと余白</h3>
-                            <p class="blog-post-excerpt">画像をアップロードせずにX・LINE・Facebook・Slackの見え方を確かめられるツールを作りながら整理した、見切れを防ぐサイズと余白の目安。</p>
-                        </div>
-                    </a>
-
-                    <a class="blog-post-card" href="guides/screenshot-privacy-trimming-guide.html" data-blog-category="check">
-                        <div class="blog-post-card__media">
-                            <img src="guides/assets/screenshot-crop-screen.png" alt="スクショ端カットのトリミング画面" width="1200" height="720" loading="lazy" decoding="async">
-                        </div>
-                        <div class="blog-post-card__body">
-                            <div class="blog-post-meta">
-                                <span class="blog-post-date">2026.12.19</span>
-                                <span class="blog-post-cat">SNS・公開前</span>
-                            </div>
-                            <h3 class="blog-post-card__title">スクショの端をまとめて整えるツールを作った理由と、投稿前に見ているポイント</h3>
-                            <p class="blog-post-excerpt">時刻・通知・タブなど見せたくない画面端だけをブラウザ内でまとめて切り落とせるツールを作った背景と、投稿前の確認点。</p>
-                        </div>
-                    </a>
-
-                    <a class="blog-post-card" href="guides/japanese-webfont-cls-guide.html" data-blog-category="css">
-                        <div class="blog-post-card__media">
-                            <img src="guides/assets/font-lab-comparison.png" alt="Font Labの日本語Webフォント比較画面" width="1200" height="720" loading="lazy" decoding="async">
-                        </div>
-                        <div class="blog-post-card__body">
-                            <div class="blog-post-meta">
-                                <span class="blog-post-date">2026.12.19</span>
-                                <span class="blog-post-cat">サイトづくり・CSS</span>
-                            </div>
-                            <h3 class="blog-post-card__title">日本語Webフォントを見比べられるツールを作って分かった、見栄えと軽さのバランス</h3>
-                            <p class="blog-post-excerpt">好きな文章で日本語Webフォントを比べられる「Font-Lab」やサイト本体を作りながら見つけた、重さとガタつきを抑える工夫。</p>
-                        </div>
-                    </a>
-
-                    <a class="blog-post-card" href="guides/text-diff-review-workflow.html" data-blog-category="check">
-                        <div class="blog-post-card__media">
-                            <img src="guides/assets/text-diff-screen.png" alt="テキスト差分チェックツールの比較画面" width="1200" height="720" loading="lazy" decoding="async">
-                        </div>
-                        <div class="blog-post-card__body">
-                            <div class="blog-post-meta">
-                                <span class="blog-post-date">2026.12.19</span>
-                                <span class="blog-post-cat">SNS・公開前</span>
-                            </div>
-                            <h3 class="blog-post-card__title">公開前の文章や設定の変更を色で見比べる、ブラウザ完結の差分チェック活用メモ</h3>
-                            <p class="blog-post-excerpt">文章や設定ファイルを書き換えたあと、外部に送らずブラウザ上で変更箇所だけを色分け確認できる使いどころと習慣。</p>
-                        </div>
-                    </a>
-
-                    <a class="blog-post-card" href="guides/responsive-layout-troubleshooting.html" data-blog-category="css">
-                        <div class="blog-post-card__media">
-                            <img src="guides/assets/px-rem-converter-screen.png" alt="px / rem 変換ツールの画面" width="1200" height="720" loading="lazy" decoding="async">
-                        </div>
-                        <div class="blog-post-card__body">
-                            <div class="blog-post-meta">
-                                <span class="blog-post-date">2026.12.19</span>
-                                <span class="blog-post-cat">サイトづくり・CSS</span>
-                            </div>
-                            <h3 class="blog-post-card__title">スマホ幅で画面がはみ出さないように、KatakataLabの制作で直してきたレイアウトの記録</h3>
-                            <p class="blog-post-excerpt">PCでは綺麗に見えるのにスマホ幅（390pxや320px）で崩れた箇所を、制作の中で見つけて直してきた4パターンの記録。</p>
-                        </div>
-                    </a>
-
-                    <a class="blog-post-card" href="guides/static-site-deploy-cache.html" data-blog-category="dev">
-                        <div class="blog-post-card__media">
-                            <img src="guides/assets/it-basics-redesign-screen.png" alt="KatakataLab制作ノートの画面" width="1200" height="720" loading="lazy" decoding="async">
-                        </div>
-                        <div class="blog-post-card__body">
-                            <div class="blog-post-meta">
-                                <span class="blog-post-date">2026.12.19</span>
-                                <span class="blog-post-cat">開発の裏側</span>
-                            </div>
-                            <h3 class="blog-post-card__title">更新したデザインが反映されないのを防ぐ、個人サイトの公開とキャッシュ管理の記録</h3>
-                            <p class="blog-post-excerpt">手元では直っているのに本番URLで古いCSSが残るすれ違いを防ぐため、公開手順に組み込んだ工夫と切り分けの順番。</p>
-                        </div>
-                    </a>
-
-                    <a class="blog-post-card" href="guides/px-rem-guide.html" data-blog-category="css">
-                        <div class="blog-post-card__media">
-                            <img src="guides/assets/px-rem-converter-screen.png" alt="px / rem 相互変換スケール表の画面" width="1200" height="720" loading="lazy" decoding="async">
-                        </div>
-                        <div class="blog-post-card__body">
-                            <div class="blog-post-meta">
-                                <span class="blog-post-date">2026.12.18</span>
-                                <span class="blog-post-cat">サイトづくり・CSS</span>
-                            </div>
-                            <h3 class="blog-post-card__title">pxとrem、どっちで書けばいいの？──「なんとなく」使い分けていた私が調べた記録</h3>
-                            <p class="blog-post-excerpt">ブラウザの文字サイズ設定を壊さず、画面全体の余白や見出しを安定させる単位の選び方を整理しました。</p>
-                        </div>
-                    </a>
-
-                    <a class="blog-post-card" href="guides/password-guide.html" data-blog-category="dev">
-                        <div class="blog-post-card__media">
-                            <img src="guides/assets/password-generator-screen.png" alt="パスワード一括生成の画面" width="1200" height="720" loading="lazy" decoding="async">
-                        </div>
-                        <div class="blog-post-card__body">
-                            <div class="blog-post-meta">
-                                <span class="blog-post-date">2026.12.18</span>
-                                <span class="blog-post-cat">開発の裏側</span>
-                            </div>
-                            <h3 class="blog-post-card__title">パスワード、まだ全アカウント同じにしてない？──変えるきっかけになった話</h3>
-                            <p class="blog-post-excerpt">文字種より長さが効く理由や、管理ツールと組み合わせた無理のない使い分けを実体験からまとめました。</p>
-                        </div>
-                    </a>
-
-                    <a class="blog-post-card" href="guides/aspect-ratio-guide.html" data-blog-category="check">
-                        <div class="blog-post-card__media">
-                            <img src="guides/assets/ogp-simulator-preview.png" alt="SNS画像比率とOGPプレビューの画面" width="1200" height="720" loading="lazy" decoding="async">
-                        </div>
-                        <div class="blog-post-card__body">
-                            <div class="blog-post-meta">
-                                <span class="blog-post-date">2026.12.18</span>
-                                <span class="blog-post-cat">SNS・公開前</span>
-                            </div>
-                            <h3 class="blog-post-card__title">アスペクト比、結局どれを選ぶ？──使用先から決める比率の選び方</h3>
-                            <p class="blog-post-excerpt">16:9・4:3・1:1・9:16を掲載先から決める考え方と、リサイズ時の端切れを減らす計算手順。</p>
-                        </div>
-                    </a>
-
-                    <a class="blog-post-card" href="guides/qr-guide.html" data-blog-category="qr">
-                        <div class="blog-post-card__media">
-                            <img src="guides/assets/qrcode-maker-screen.png" alt="QRコード作成画面と印刷チェック" width="1200" height="720" loading="lazy" decoding="async">
-                        </div>
-                        <div class="blog-post-card__body">
-                            <div class="blog-post-meta">
-                                <span class="blog-post-date">2026.12.18</span>
-                                <span class="blog-post-cat">QR・道具づくり</span>
-                            </div>
-                            <h3 class="blog-post-card__title">QRにする前に、中身と紙の2つだけ決める</h3>
-                            <p class="blog-post-excerpt">URL・Wi-Fi・連絡先など種類ごとの入れ方と、配る前に確かめたい印刷サイズの目安をまとめました。</p>
-                        </div>
-                    </a>
-                </div>
-
-                <p class="blog-home-empty" id="blog-empty-state" hidden>該当する制作ノートがありませんでした。</p>
-
-                <nav class="blog-more-nav" aria-label="ガイド・サイトマップ">
-                    <a class="blog-text-link" href="guides/case-studies.html">実例集を読む →</a>
-                    <a class="blog-text-link" href="guides/tool-selection-guide.html">用途からツールを選ぶ →</a>
-                    <a class="blog-text-link" href="sitemap.html">サイトマップ →</a>
-                </nav>
-            </div>
-
-            <aside class="blog-sidebar" aria-label="サイドバー">
-                <section class="side-card">
-                    <h2 class="side-card__title">書いた人</h2>
-                    <div class="side-author-row">
-                        <div class="side-author-mark" aria-hidden="true">🧪</div>
-                        <div>
-                            <div class="side-author-name">かたかた</div>
-                            <div class="side-author-role">個人開発者・運営</div>
-                        </div>
+            <aside class="compact-spotlight" aria-label="最新ピックアップ">
+                <a class="compact-spotlight__thumb" href="guides/qr-print-and-margin-guide.html">
+                    <img src="guides/assets/qrcode-maker-screen.png" alt="QR Maker Labの画面" width="108" height="108" loading="eager" decoding="async">
+                </a>
+                <div class="compact-spotlight__body">
+                    <div class="compact-spotlight__kicker">PICKUP ・ 2026.12.19</div>
+                    <h2 class="compact-spotlight__title"><a href="guides/qr-print-and-margin-guide.html">URLやWi-FiをすぐQR化｜印刷でも読める余白の工夫</a></h2>
+                    <p class="compact-spotlight__desc">ブラウザでそのままQR化できる道具づくりで見直した、余白と誤り訂正の目安。</p>
+                    <div class="compact-spotlight__links">
+                        <a href="qrcode/">QRコード作成を開く →</a>
+                        <a href="guides/qr-guide.html">配る前の2チェック →</a>
+                        <a href="guides/tool-selection-guide.html">用途から選ぶ →</a>
                     </div>
-                    <p class="side-author-bio">KatakataLab を運営する個人開発者です。日常の小さな不便をブラウザひとつで解決する道具づくりと、試して分かった制作の記録をまとめています。</p>
-                    <div class="side-author-links">
+                </div>
+            </aside>
+
+            <section id="notes" aria-labelledby="notes-heading">
+                <div class="compact-notes-head">
+                    <div class="compact-notes-title-row">
+                        <h2 class="compact-sec-title" id="notes-heading">制作ノート一覧</h2>
+                        <p class="compact-filter-status" id="blog-filter-status" role="status" aria-live="polite">全12件</p>
+                    </div>
+                    <div class="compact-filter-bar" role="group" aria-label="制作ノートのカテゴリ絞り込み">
+                        <button type="button" class="compact-filter-btn" data-blog-filter="all" aria-pressed="true">すべて</button>
+                        <button type="button" class="compact-filter-btn" data-blog-filter="check" aria-pressed="false">SNS・公開前</button>
+                        <button type="button" class="compact-filter-btn" data-blog-filter="css" aria-pressed="false">サイトづくり</button>
+                        <button type="button" class="compact-filter-btn" data-blog-filter="dev" aria-pressed="false">開発の裏側</button>
+                        <button type="button" class="compact-filter-btn" data-blog-filter="qr" aria-pressed="false">QR・道具</button>
+                    </div>
+                </div>
+
+                <div class="compact-grid">
+                    <a class="compact-card" href="guides/client-side-tool-architecture.html" data-blog-category="dev">
+                        <div class="compact-card__thumb">
+                            <img src="guides/assets/password-generator-screen.png" alt="パスワード生成ツールの画面" width="86" height="86" loading="eager" decoding="async">
+                        </div>
+                        <div class="compact-card__body">
+                            <div class="compact-meta"><span class="compact-meta__cat">開発の裏側</span><span class="compact-meta__date">2026.12.19</span></div>
+                            <h3 class="compact-card__title">入力を外へ送らないパスワード生成｜ブラウザ完結の5つの工夫</h3>
+                            <p class="compact-card__desc">乱数の偏り防止やローカル処理など、手元だけで安全に動かすための設計メモ。</p>
+                        </div>
+                    </a>
+
+                    <a class="compact-card" href="guides/ogp-sns-verification.html" data-blog-category="check">
+                        <div class="compact-card__thumb">
+                            <img src="guides/assets/ogp-simulator-preview.png" alt="OGPシミュレーターの画面" width="86" height="86" loading="eager" decoding="async">
+                        </div>
+                        <div class="compact-card__body">
+                            <div class="compact-meta"><span class="compact-meta__cat">SNS・公開前</span><span class="compact-meta__date">2026.12.19</span></div>
+                            <h3 class="compact-card__title">SNSシェアの見切れを手元で確認｜OGPサイズと余白の目安</h3>
+                            <p class="compact-card__desc">X・LINE・Facebook・Slackで端が切れない中央セーフゾーンの整理。</p>
+                        </div>
+                    </a>
+
+                    <a class="compact-card" href="guides/screenshot-privacy-trimming-guide.html" data-blog-category="check">
+                        <div class="compact-card__thumb">
+                            <img src="guides/assets/screenshot-crop-screen.png" alt="スクショ端カットの画面" width="86" height="86" loading="eager" decoding="async">
+                        </div>
+                        <div class="compact-card__body">
+                            <div class="compact-meta"><span class="compact-meta__cat">SNS・公開前</span><span class="compact-meta__date">2026.12.19</span></div>
+                            <h3 class="compact-card__title">スクショの端をまとめて整える｜投稿前に隠したい写り込み</h3>
+                            <p class="compact-card__desc">時刻や通知・タブをブラウザ内で一気に切り落とす道具と公開前チェック。</p>
+                        </div>
+                    </a>
+
+                    <a class="compact-card" href="guides/japanese-webfont-cls-guide.html" data-blog-category="css">
+                        <div class="compact-card__thumb">
+                            <img src="guides/assets/font-lab-comparison.png" alt="Font Labの日本語フォント比較画面" width="86" height="86" loading="eager" decoding="async">
+                        </div>
+                        <div class="compact-card__body">
+                            <div class="compact-meta"><span class="compact-meta__cat">サイトづくり</span><span class="compact-meta__date">2026.12.19</span></div>
+                            <h3 class="compact-card__title">日本語Webフォントを見比べて分かった、見栄えと軽さの両立</h3>
+                            <p class="compact-card__desc">見出しと本文の書体分担とウェイト削減で、読み込みの重さとガタつきを抑えるコツ。</p>
+                        </div>
+                    </a>
+
+                    <a class="compact-card" href="guides/text-diff-review-workflow.html" data-blog-category="check">
+                        <div class="compact-card__thumb">
+                            <img src="guides/assets/text-diff-screen.png" alt="文章差分チェックの画面" width="86" height="86" loading="eager" decoding="async">
+                        </div>
+                        <div class="compact-card__body">
+                            <div class="compact-meta"><span class="compact-meta__cat">SNS・公開前</span><span class="compact-meta__date">2026.12.19</span></div>
+                            <h3 class="compact-card__title">文章や設定の変更を色で見比べる｜公開前の差分チェック手順</h3>
+                            <p class="compact-card__desc">改稿や設定変更の抜け漏れを、外部へ送らず手元で素早く拾う確認習慣。</p>
+                        </div>
+                    </a>
+
+                    <a class="compact-card" href="guides/responsive-layout-troubleshooting.html" data-blog-category="css">
+                        <div class="compact-card__thumb">
+                            <img src="guides/assets/px-rem-converter-screen.png" alt="px / rem 変換ツールの画面" width="86" height="86" loading="eager" decoding="async">
+                        </div>
+                        <div class="compact-card__body">
+                            <div class="compact-meta"><span class="compact-meta__cat">サイトづくり</span><span class="compact-meta__date">2026.12.19</span></div>
+                            <h3 class="compact-card__title">スマホ幅の横はみ出しを直す｜制作でつまずいた4つの崩れ</h3>
+                            <p class="compact-card__desc">320px〜390px幅で起きた表・ボタン・余白の崩れと最小CSSの修正記録。</p>
+                        </div>
+                    </a>
+
+                    <a class="compact-card" href="guides/static-site-deploy-cache.html" data-blog-category="dev">
+                        <div class="compact-card__thumb">
+                            <img src="guides/assets/it-basics-redesign-screen.png" alt="KatakataLab制作ノートの画面" width="86" height="86" loading="lazy" decoding="async">
+                        </div>
+                        <div class="compact-card__body">
+                            <div class="compact-meta"><span class="compact-meta__cat">開発の裏側</span><span class="compact-meta__date">2026.12.19</span></div>
+                            <h3 class="compact-card__title">更新が反映されないを防ぐ｜静的サイトの公開とキャッシュ管理</h3>
+                            <p class="compact-card__desc">本番URLで古いCSSが残る原因と、個人サイトで続けている切り分け手順。</p>
+                        </div>
+                    </a>
+
+                    <a class="compact-card" href="guides/px-rem-guide.html" data-blog-category="css">
+                        <div class="compact-card__thumb">
+                            <img src="guides/assets/px-rem-converter-screen.png" alt="px / rem 相互変換スケール表の画面" width="86" height="86" loading="lazy" decoding="async">
+                        </div>
+                        <div class="compact-card__body">
+                            <div class="compact-meta"><span class="compact-meta__cat">サイトづくり</span><span class="compact-meta__date">2026.12.18</span></div>
+                            <h3 class="compact-card__title">pxとrem、どっちで書く？｜「なんとなく」を卒業した記録</h3>
+                            <p class="compact-card__desc">文字サイズ設定を壊さず、画面全体の余白と文字を安定させる単位の選び方。</p>
+                        </div>
+                    </a>
+
+                    <a class="compact-card" href="guides/password-guide.html" data-blog-category="dev">
+                        <div class="compact-card__thumb">
+                            <img src="guides/assets/password-generator-screen.png" alt="パスワード一括生成の画面" width="86" height="86" loading="lazy" decoding="async">
+                        </div>
+                        <div class="compact-card__body">
+                            <div class="compact-meta"><span class="compact-meta__cat">開発の裏側</span><span class="compact-meta__date">2026.12.18</span></div>
+                            <h3 class="compact-card__title">パスワードの使い回しをやめた話｜長さと保管のリアルな目安</h3>
+                            <p class="compact-card__desc">文字種より長さが効く理由と、無理なく続けられる管理の組み合わせ。</p>
+                        </div>
+                    </a>
+
+                    <a class="compact-card" href="guides/aspect-ratio-guide.html" data-blog-category="check">
+                        <div class="compact-card__thumb">
+                            <img src="guides/assets/ogp-simulator-preview.png" alt="SNS画像比率プレビューの画面" width="86" height="86" loading="lazy" decoding="async">
+                        </div>
+                        <div class="compact-card__body">
+                            <div class="compact-meta"><span class="compact-meta__cat">SNS・公開前</span><span class="compact-meta__date">2026.12.18</span></div>
+                            <h3 class="compact-card__title">アスペクト比はどれを選ぶ？｜SNS・動画の用途別サイズ表</h3>
+                            <p class="compact-card__desc">16:9・4:3・1:1・9:16を掲載先から決めて端切れを防ぐ計算メモ。</p>
+                        </div>
+                    </a>
+
+                    <a class="compact-card" href="guides/qr-guide.html" data-blog-category="qr">
+                        <div class="compact-card__thumb">
+                            <img src="guides/assets/qrcode-maker-screen.png" alt="QRコード作成と印刷チェックの画面" width="86" height="86" loading="lazy" decoding="async">
+                        </div>
+                        <div class="compact-card__body">
+                            <div class="compact-meta"><span class="compact-meta__cat">QR・道具</span><span class="compact-meta__date">2026.12.18</span></div>
+                            <h3 class="compact-card__title">QRを作る前に決める2つのこと｜中身と紙のチェック手順</h3>
+                            <p class="compact-card__desc">URL・Wi-Fi・連絡先ごとの作り方と、配る前に確かめたい印刷サイズ。</p>
+                        </div>
+                    </a>
+
+                    <a class="compact-card" href="guides/case-studies.html" data-blog-category="qr">
+                        <div class="compact-card__thumb">
+                            <img src="guides/assets/text-diff-screen.png" alt="ツール実践ケースの画面" width="86" height="86" loading="lazy" decoding="async">
+                        </div>
+                        <div class="compact-card__body">
+                            <div class="compact-meta"><span class="compact-meta__cat">実例集</span><span class="compact-meta__date">2026.12.18</span></div>
+                            <h3 class="compact-card__title">入力から最後の確認まで｜自作ツールの実践ケース10選</h3>
+                            <p class="compact-card__desc">比率計算・QR作成・差分チェックなど、実際の入力例と確認手順のまとめ。</p>
+                        </div>
+                    </a>
+                </div>
+
+                <p class="compact-empty" id="blog-empty-state" hidden>該当する制作ノートがありませんでした。</p>
+            </section>
+
+            <section class="compact-bottom" id="ref" aria-label="図鑑・基礎ノート・自作道具">
+                <div class="compact-ref-grid">
+                    <a class="compact-ref-item" href="motion-atlas/">
+                        <div>
+                            <strong>動きの仕組み図鑑（100種）</strong>
+                            <span>スロー再生・図解・AI指示文つきリファレンス</span>
+                        </div>
+                        <svg class="compact-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </a>
+                    <a class="compact-ref-item" href="guides/it-basics/">
+                        <div>
+                            <strong>Web制作のIT用語ノート（全30語）</strong>
+                            <span>HTTP・DNS・CORS・Gitなどを図解で整理</span>
+                        </div>
+                        <svg class="compact-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </a>
+                </div>
+                <div class="compact-tools-row" id="tools">
+                    <strong>自作道具：</strong>
+                    <a href="qrcode/">QRコード作成</a>
+                    <a href="password-generator/">パスワード生成</a>
+                    <a href="ogp-simulator/">OGP確認</a>
+                    <a href="font-lab/">フォント比較</a>
+                    <a href="px-rem-converter/">px / rem 変換</a>
+                    <a href="screenshot-crop/">スクショ端カット</a>
+                    <a href="text-diff/">差分チェック</a>
+                    <a href="aspect-ratio-calc/">縦横比計算</a>
+                    <a class="compact-tools-more" href="other-projects.html">ほかの作品・実験 →</a>
+                </div>
+            </section>
+
+            <section id="about" class="compact-about" aria-label="運営者・ラボ情報・よくある質問">
+                <div class="compact-author">
+                    <div class="compact-author__main">
+                        <svg class="compact-author__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 3h6"/>
+                            <path d="M10 3v6l-5 9a2 2 0 0 0 1.75 3h10.5A2 2 0 0 0 19 18l-5-9V3"/>
+                            <path d="M7.5 15h9"/>
+                        </svg>
+                        <span><strong>かたかた</strong>（個人開発）— 日常の小さな不便をブラウザひとつで解決する道具と記録を育てています。</span>
+                    </div>
+                    <div class="compact-author__links">
                         <a href="who-is-katakata.html">運営者情報</a>
                         <a href="about-katakatalab.html">ラボについて</a>
                         <a href="contact.html">お問い合わせ</a>
                     </div>
-                </section>
-
-                <section class="side-card">
-                    <h2 class="side-card__title">カテゴリ</h2>
-                    <ul class="side-list">
-                        <li><button type="button" data-side-filter="check"><span>SNS・公開前</span><span class="side-count">4</span></button></li>
-                        <li><button type="button" data-side-filter="css"><span>サイトづくり・CSS</span><span class="side-count">3</span></button></li>
-                        <li><button type="button" data-side-filter="dev"><span>開発の裏側</span><span class="side-count">3</span></button></li>
-                        <li><button type="button" data-side-filter="qr"><span>QR・道具づくり</span><span class="side-count">2</span></button></li>
-                    </ul>
-                </section>
-
-                <section class="side-card" id="reference">
-                    <h2 class="side-card__title">図鑑・基礎ノート</h2>
-                    <ul class="side-ref-list">
-                        <li>
-                            <a class="side-ref-link" href="motion-atlas/">
-                                <span class="side-ref-title">🎞️ 動きの仕組み図鑑（Motion Atlas）</span>
-                                <span class="side-ref-desc">UIアニメーション100種の動きをスロー再生・図解・AIへの指示文つきで確認できます。</span>
-                            </a>
-                        </li>
-                        <li>
-                            <a class="side-ref-link" href="guides/it-basics/">
-                                <span class="side-ref-title">📘 Web制作のIT用語ノート（全30語）</span>
-                                <span class="side-ref-desc">HTTP・DNS・CORS・Git・OGPなど、制作やAI時代の開発でよく出会う30語を図解で整理。</span>
-                            </a>
-                        </li>
-                    </ul>
-                </section>
-
-                <section class="side-card" id="tools">
-                    <h2 class="side-card__title">記事の中で使っている自作道具</h2>
-                    <p class="side-note">主要ツールの基本機能は登録不要で、ブラウザ内ですぐ試せます。</p>
-                    <ul class="side-list">
-                        <li><a href="qrcode/"><span>QRコード作成</span><span aria-hidden="true">→</span></a></li>
-                        <li><a href="password-generator/"><span>パスワード生成</span><span aria-hidden="true">→</span></a></li>
-                        <li><a href="ogp-simulator/"><span>OGPシミュレーター</span><span aria-hidden="true">→</span></a></li>
-                        <li><a href="font-lab/"><span>Webフォント比較</span><span aria-hidden="true">→</span></a></li>
-                        <li><a href="px-rem-converter/"><span>px / rem 変換</span><span aria-hidden="true">→</span></a></li>
-                        <li><a href="screenshot-crop/"><span>スクショ端カット</span><span aria-hidden="true">→</span></a></li>
-                        <li><a href="text-diff/"><span>文章の差分チェック</span><span aria-hidden="true">→</span></a></li>
-                        <li><a href="aspect-ratio-calc/"><span>縦横比計算</span><span aria-hidden="true">→</span></a></li>
-                    </ul>
-                    <p class="side-footer-link"><a class="blog-text-link" href="other-projects.html">ほかの作品・実験 →</a></p>
-                </section>
-
-                <section class="side-card" aria-labelledby="side-updates-title">
-                    <h2 class="side-card__title" id="side-updates-title">最近の更新</h2>
-                    <div class="blog-updates-list">
-                        <!-- RECENT_UPDATES_START -->
-                        <div class="timeline-item">
-                            <div class="timeline-date"><time datetime="2026-12-19">2026.12.19</time><span class="timeline-badge">最新</span></div>
-                            <div class="timeline-content"><a href="updates.html#update-2026-12-19">トップページを制作ノート中心の2カラム構成に整理し、8本の制作記録を読みやすく見直しました</a></div>
-                        </div>
-                        <div class="timeline-item">
-                            <div class="timeline-date"><time datetime="2026-12-18">2026.12.18</time></div>
-                            <div class="timeline-content"><a href="updates.html#update-2026-12-18">Web制作・個人開発の実践記事8本を追加し、IT用語ノートの見た目を整理しました</a></div>
-                        </div>
-                        <div class="timeline-item">
-                            <div class="timeline-date"><time datetime="2026-12-06">2026.12.06</time></div>
-                            <div class="timeline-content"><a href="updates.html#update-2026-12-06-guides">アスペクト比の計算例と「Bedroom Talk」の音域をガイドに追記しました</a></div>
-                        </div>
-                        <!-- RECENT_UPDATES_END -->
-                    </div>
-                    <p class="side-footer-link"><a class="blog-text-link" href="updates.html">更新履歴をすべて見る →</a></p>
-                </section>
-            </aside>
-        </div>
-
-        <section id="about" class="section about-section section-band-about blog-about-band">
-            <div class="container lab-overview">
-                <div class="about-card">
-                    <h2 class="section-title">ラボについて</h2>
-                    <div class="about-content about-content--summary">
-                        <p><strong>KatakataLab</strong>は、個人クリエイター「かたかた」が運営する実験場です。</p>
-                        <p>日常に役立つツールと、迷ったときの使い方ガイド、Web制作やAI時代の開発を支える読みものを少しずつ育てています。</p>
-                        <p>子ども向けのPikaLabは広告なしの別エリア。企画から更新まで一人で回しています。</p>
-                        <details class="about-more">
-                            <summary>続きを読む</summary>
-                            <p>
-                                最初はただの「メモ帳」でした。「これ計算したいな」「こんなツールあったら便利なのに」という思いつきが積み重なり、いまは制作ノートや図鑑とツールが並ぶラボになっています。
-                            </p>
-                            <p>
-                                大きなことは言えないし、完璧には程遠い。それでも、誰かの「あ、これで迷わなくなった」の1秒のために、今日もコツコツ続けています。ツールは「ブラウザひとつで使える」こと、記事は「作る前や出す前に判断できる」ことを目標にしています。
-                            </p>
-                        </details>
-                    </div>
                 </div>
-                <div class="lab-notes">
+
+                <div class="compact-notes">
+                    <details class="lab-note" id="updates">
+                        <summary>📢 最近の更新</summary>
+                        <div class="updates-timeline compact-updates-body" id="updates-timeline">
+                            <div class="timeline-container">
+                                <!-- RECENT_UPDATES_START -->
+                                <div class="timeline-item">
+                                    <div class="timeline-date"><time datetime="2026-12-19">2026.12.19</time><span class="timeline-badge">最新</span></div>
+                                    <div class="timeline-content"><a href="updates.html#update-2026-12-19">トップページをコンパクトな制作ノート構成に整理し、8本の制作記録を読みやすく見直しました</a></div>
+                                </div>
+                                <div class="timeline-item">
+                                    <div class="timeline-date"><time datetime="2026-12-18">2026.12.18</time></div>
+                                    <div class="timeline-content"><a href="updates.html#update-2026-12-18">Web制作・個人開発の実践記事8本を追加し、IT用語ノートの見た目を整理しました</a></div>
+                                </div>
+                                <div class="timeline-item">
+                                    <div class="timeline-date"><time datetime="2026-12-06">2026.12.06</time></div>
+                                    <div class="timeline-content"><a href="updates.html#update-2026-12-06-guides">アスペクト比の計算例と「Bedroom Talk」の音域をガイドに追記しました</a></div>
+                                </div>
+                                <!-- RECENT_UPDATES_END -->
+                            </div>
+                            <a href="updates.html" class="timeline-more-link compact-timeline-more">更新履歴をすべて見る →</a>
+                        </div>
+                    </details>
+
                     <details class="lab-note">
                         <summary>🧑‍💻 かたかたとは</summary>
                         <p><strong>KatakataLabを運営する</strong><span class="nobrk">個人クリエイター</span><span class="nobrk">「かたかた」です。</span></p>
@@ -620,6 +593,7 @@
                         <p>興味深い様々な話題やちょっとだけためになる情報を<span class="nobrk">noteで発信し、</span>同じように人生という名の大航海を楽しむ人たちと<span class="nobrk">関わりたいと思っています。</span></p>
                         <a href="who-is-katakata.html" class="guide-link">さらに詳しくはこちら: かたかたって誰？ →</a>
                     </details>
+
                     <details class="lab-note" id="faq">
                         <summary>❓ よくある質問(FAQ)</summary>
                         <h3 class="faq-question">Q1. 料金はかかりますか？登録は必要ですか？</h3>
@@ -630,27 +604,19 @@
                         <p>A. 不定期ですが、大きめの変更は<a href="updates.html">アップデート情報</a>に残しています。</p>
                     </details>
                 </div>
-            </div>
-        </section>
 
-        <section id="contact" class="section links-section">
-            <div class="container">
-                <h2 class="section-title">リンク・SNS</h2>
-                <p class="section-desc section-desc-spaced">ご感想・不具合報告など、XのDMやnoteのコメント/メッセージからぜひお気軽に！！</p>
-                <div class="links-grid">
-                    <a href="https://note.com/cozy_snipe6552" target="_blank" rel="noopener noreferrer" class="link-card">
-                        <span class="link-icon">📝</span><span class="link-name">note</span>
-                    </a>
-                    <a href="https://x.com/Katakata_toybox" target="_blank" rel="noopener noreferrer" class="link-card">
-                        <span class="link-icon">𝕏</span><span class="link-name">X (Twitter)</span>
-                    </a>
+                <div class="compact-sns" id="contact">
+                    <span class="compact-sns__label">リンク・SNS（ご感想・不具合報告はこちら）</span>
+                    <div class="compact-sns__links">
+                        <a href="https://note.com/cozy_snipe6552" target="_blank" rel="noopener noreferrer">📝 note</a>
+                        <a href="https://x.com/Katakata_toybox" target="_blank" rel="noopener noreferrer">𝕏 X (Twitter)</a>
+                    </div>
                 </div>
-            </div>
-        </section>
-
+            </section>
+        </div>
     </main>
 
-    <footer class="footer">
+    <footer class="footer compact-footer">
         <div class="container">
             <div class="footer-links">
                 <a href="en/" hreflang="en" lang="en">English tools</a>
@@ -702,7 +668,7 @@
             </span>
             <span class="bottom-nav-label">ホーム</span>
         </a>
-        <a href="#latest" class="bottom-nav-link">
+        <a href="#notes" class="bottom-nav-link">
             <span class="bottom-nav-icon">
                 <svg viewBox="0 0 24 24" class="svg-icon" aria-hidden="true">
                     <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
@@ -711,7 +677,7 @@
             </span>
             <span class="bottom-nav-label">ノート</span>
         </a>
-        <a href="#reference" class="bottom-nav-link">
+        <a href="#ref" class="bottom-nav-link">
             <span class="bottom-nav-icon">
                 <svg viewBox="0 0 24 24" class="svg-icon" aria-hidden="true">
                     <path d="M12 20h9"/>
@@ -740,9 +706,9 @@
         </a>
     </nav>
 
-    <script src="project-filter-state.js?v=20261219-blog-home"></script>
-    <script src="project-history.js?v=20261219-blog-home"></script>
-    <script src="script.js?v=20261219-blog-home"></script>
+    <script src="project-filter-state.js?v=20261219-compact-home"></script>
+    <script src="project-history.js?v=20261219-compact-home"></script>
+    <script src="script.js?v=20261219-compact-home"></script>
 </body>
 
 </html>

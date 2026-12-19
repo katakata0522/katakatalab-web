@@ -12,7 +12,7 @@ function cardBlock(html, group) {
     .replace(/\n                    $/, '');
 }
 
-test('トップはブログ構成を保ち、other-projects.html のカードは projects.json の生成結果と一致する', () => {
+test('トップはコンパクト構成を保ち、other-projects.html のカードは projects.json の生成結果と一致する', () => {
   const projects = JSON.parse(read('projects.json'));
   validateProjects(projects);
   const html = read('index.html').replace(/\r\n/g, '\n');
@@ -20,7 +20,7 @@ test('トップはブログ構成を保ち、other-projects.html のカードは
   const recommended = projects.filter(project => project.recommendationOrder)
     .sort((a, b) => a.recommendationOrder - b.recommendationOrder);
   assert.deepEqual(recommended.map(project => project.id), ['qrcode', 'password-generator', 'font-lab', 'motion-atlas']);
-  assert.match(html, /class="blog-layout"/);
+  assert.match(html, /class="compact-wrap"/);
   assert.doesNotMatch(html, /href="pikalab\/"/);
   assert.doesNotMatch(html, /href="doujin-calc\/"/);
   const other = projects.filter(project => project.group === 'other');

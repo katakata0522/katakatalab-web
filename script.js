@@ -1352,7 +1352,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- 13. Engineering Notes Blog Category Filter ---
     const blogFilterButtons = document.querySelectorAll('[data-blog-filter]');
-    const blogSideFilters = document.querySelectorAll('[data-side-filter]');
+    const blogSideFilters = document.querySelectorAll('[data-side-filter], [data-purpose-filter]');
     const blogPosts = document.querySelectorAll('[data-blog-category]');
     const blogFilterStatus = document.getElementById('blog-filter-status');
     const blogEmptyState = document.getElementById('blog-empty-state');
@@ -1370,14 +1370,14 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             if (blogFilterStatus) {
                 blogFilterStatus.textContent = category === 'all'
-                    ? `全${visibleCount}件を表示中`
-                    : `${visibleCount}件を表示中`;
+                    ? `全${visibleCount}件`
+                    : `${visibleCount}件を表示`;
             }
             if (blogEmptyState) {
                 blogEmptyState.hidden = visibleCount > 0;
             }
             if (options.scroll) {
-                const target = document.getElementById('latest');
+                const target = document.getElementById('notes') || document.getElementById('latest');
                 if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
         }
@@ -1386,7 +1386,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', () => applyBlogFilter(btn.dataset.blogFilter || 'all'));
         });
         blogSideFilters.forEach(btn => {
-            btn.addEventListener('click', () => applyBlogFilter(btn.dataset.sideFilter || 'all', { scroll: true }));
+            btn.addEventListener('click', () => applyBlogFilter(btn.dataset.sideFilter || btn.dataset.purposeFilter || 'all', { scroll: true }));
         });
     }
 });

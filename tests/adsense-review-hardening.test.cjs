@@ -15,7 +15,7 @@ test('トップは初期HTMLだけでも主題と主要ツールを説明でき�
   assert.match(html, /登録不要/);
   assert.match(html, /ブラウザ(?:内で|ひとつで|で)?完結|ブラウザひとつで/);
   assert.match(html, /個人開発/);
-  assert.match(html, /class="blog-featured"/);
+  assert.match(html, /class="compact-spotlight"/);
   assert.match(html, /QR/);
   assert.match(html, /パスワード/);
   assert.match(html, /href="guides\/tool-selection-guide\.html"/);
@@ -305,15 +305,15 @@ test('主要5ツールは入力・結果・確認範囲をページ内に記録�
   }
 });
 
-test('トップは制作ノート・一覧・サイドバーの順で並び、図鑑・IT用語・ガイドへ移動できる', () => {
+test('トップは目的バー・特集・2列一覧・図鑑／道具まとめの順で並ぶ', () => {
   const homepage = read('index.html');
   const guide = read('guides/tool-selection-guide.html');
 
-  const featuredIdx = homepage.indexOf('class="blog-featured"');
-  const listIdx = homepage.indexOf('class="blog-post-list"');
-  const sidebarIdx = homepage.indexOf('class="blog-sidebar"');
-  assert.ok(featuredIdx >= 0 && listIdx > featuredIdx && sidebarIdx > listIdx, 'featured → list → sidebar の順で並ぶ必要があります');
-  assert.match(homepage, /class="blog-layout"/);
+  const purposeIdx = homepage.indexOf('class="compact-purpose"');
+  const spotIdx = homepage.indexOf('class="compact-spotlight"');
+  const gridIdx = homepage.indexOf('class="compact-grid"');
+  const bottomIdx = homepage.indexOf('class="compact-bottom"');
+  assert.ok(purposeIdx >= 0 && spotIdx > purposeIdx && gridIdx > spotIdx && bottomIdx > gridIdx, 'purpose → spotlight → grid → bottom の順で並ぶ必要があります');
   assert.match(homepage, /data-blog-filter="all"/);
   assert.match(homepage, /guides\/case-studies\.html/);
   assert.match(homepage, /guides\/tool-selection-guide\.html/);
