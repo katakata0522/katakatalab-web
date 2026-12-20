@@ -76,6 +76,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     details.style.height = '';
                     details.style.overflow = '';
                     details.classList.remove('is-animating');
+                    updateSectionDimensions();
                 };
             } else {
                 const currentHeight = details.offsetHeight;
@@ -94,6 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     details.style.height = '';
                     details.style.overflow = '';
                     details.classList.remove('is-animating');
+                    updateSectionDimensions();
                 };
             }
         });
@@ -1227,19 +1229,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- 9. Scroll Handler (統合・RAF最適化・レイアウト再計算の完全排除) ---
     const bottomNavLinks = document.querySelectorAll('.bottom-nav-link');
-    const cachedSections = Array.from(document.querySelectorAll('section, details#updates'));
+    const trackedSectionIds = new Set();
+    bottomNavLinks.forEach(link => {
+        const href = link.getAttribute('href') || '';
+        if (href.startsWith('#') && href.length > 1 && href !== '#home') {
+            trackedSectionIds.add(href.slice(1));
+        }
+    });
+    const cachedSections = Array.from(trackedSectionIds)
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
     let sectionDimensions = [];
     let scrollTicking = false;
 
-    // セクションの位置と高さをキャッシュする関数
+    // セクションの絶対位置をキャッシュする関数（ネスト要素にも対応）
     function updateSectionDimensions() {
-        sectionDimensions = cachedSections.map(section => {
-            return {
+        const baseScrollY = window.pageYOffset || document.documentElement.scrollTop;
+        sectionDimensions = cachedSections
+            .map(section => ({
                 id: section.getAttribute('id'),
-                top: section.offsetTop - 150,
-                bottom: section.offsetTop - 150 + section.offsetHeight
-            };
-        });
+                top: Math.round(section.getBoundingClientRect().top + baseScrollY)
+            }))
+            .sort((a, b) => a.top - b.top);
     }
 
     // 表示幅やアコーディオンの高さが変わったら位置を測り直す
@@ -1255,14 +1266,17 @@ document.addEventListener('DOMContentLoaded', () => {
             scrollTopBtn.classList.toggle('visible', scrollY > 300);
         }
         
-        // bottom-nav アクティブ状態（キャッシュされた値を使用し、Reflow / Layout Thrashingを完全排除）
+        // bottom-nav アクティブ状態（キャッシュされた絶対位置を使用）
         if (bottomNavLinks.length > 0 && sectionDimensions.length > 0) {
-            let current = '';
-            for (let i = 0; i < sectionDimensions.length; i++) {
-                const dim = sectionDimensions[i];
-                if (scrollY >= dim.top && scrollY < dim.bottom) {
-                    current = dim.id;
-                    break;
+            let current = document.getElementById('home') ? 'home' : '';
+            const nearBottom = scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
+            if (nearBottom) {
+                current = sectionDimensions[sectionDimensions.length - 1].id;
+            } else {
+                for (let i = 0; i < sectionDimensions.length; i++) {
+                    if (scrollY + 140 >= sectionDimensions[i].top) {
+                        current = sectionDimensions[i].id;
+                    }
                 }
             }
             if (current) {
@@ -1273,6 +1287,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         scrollTicking = false;
     }
+
+    onScroll();
 
     window.addEventListener('scroll', () => {
         if (!scrollTicking) {
@@ -1376,6 +1392,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (blogEmptyState) {
                 blogEmptyState.hidden = visibleCount > 0;
             }
+            updateSectionDimensions();
             if (options.scroll) {
                 const target = document.getElementById('notes') || document.getElementById('latest');
                 if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
