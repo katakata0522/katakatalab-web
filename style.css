@@ -3757,6 +3757,9 @@ body.dark-mode .home-editorial__more-link:focus-visible {
 }
 
 /* 制作ノート一覧ヘッダー + コンパクト絞り込み */
+#notes {
+  scroll-margin-top: calc(60px + 1rem);
+}
 .compact-notes-head {
   display: flex;
   flex-wrap: wrap;
@@ -4181,17 +4184,64 @@ body.dark-mode .compact-filter-btn[aria-pressed="true"] {
     font-size: 0.84rem;
   }
   .compact-spotlight {
-    padding: 0.75rem;
-    gap: 0.75rem;
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    column-gap: 0.75rem;
+    row-gap: 0.2rem;
+    padding: 0.8rem;
+    align-items: start;
   }
   .compact-spotlight__thumb {
-    flex: 0 0 76px;
+    grid-column: 1;
+    grid-row: 1 / 3;
     width: 76px;
     height: 76px;
   }
+  .compact-spotlight__body {
+    display: contents;
+  }
+  .compact-spotlight__kicker {
+    grid-column: 2;
+    grid-row: 1;
+    margin-bottom: 0;
+  }
   .compact-spotlight__title {
+    grid-column: 2;
+    grid-row: 2;
     font-size: 0.95rem;
+    margin-bottom: 0;
+  }
+  .compact-spotlight__desc {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin: 0.38rem 0 0.2rem;
+  }
+  .compact-spotlight__links {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    padding-top: 0.35rem;
+    border-top: 1px dashed var(--c-control-border);
+    gap: 0.1rem 0.85rem;
+  }
+  .compact-spotlight__links a {
+    min-height: 40px;
+  }
+  .compact-notes-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .compact-filter-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    min-width: 0;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .compact-filter-bar::-webkit-scrollbar {
+    display: none;
   }
   .compact-card__thumb {
     flex: 0 0 74px;
@@ -4199,10 +4249,29 @@ body.dark-mode .compact-filter-btn[aria-pressed="true"] {
     height: 74px;
   }
   .compact-filter-btn {
-    padding: 0.28rem 0.65rem;
-    font-size: 0.78rem;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 0.28rem 0.72rem;
+    font-size: 0.79rem;
+  }
+  .compact-tools-row {
+    gap: 0.15rem 0.85rem;
+  }
+  .compact-tools-row a,
+  .compact-author__links a,
+  .compact-sns__links a {
+    min-height: 40px;
   }
   .compact-footer {
     padding-bottom: calc(var(--bottom-nav-height, 64px) + 1.5rem);
+  }
+}
+@media (max-width: 360px) {
+  .compact-purpose__item {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.78rem;
+  }
+  .compact-purpose__left {
+    gap: 0.32rem;
   }
 }
