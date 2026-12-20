@@ -1073,3 +1073,23 @@ test('読み始めたが読了前のページ離脱を履歴へ加えない', ()
     r.clock.advance(2000);
     assert.equal(JSON.parse(r.storage.get(HISTORY_KEY) || '{}').readCount || 0, 0);
 });
+
+test('report reads the latest saved history without updating the working copy or storage',()=>{
+ const r=createRuntime();
+ for(const name of ['library','input','settings'])for(const prefix of ['tab','content']){const el=r.document.createElement('div');el.id=prefix+'-'+name;r.document.body.appendChild(el);}
+ const count=r.document.createElement('span');r.app.els.reportReadCount=count;
+ const snapshot={...r.app.historyData,readCount:3,totalWords:14,maxWpm:120,totalDuration:18};
+ const raw=JSON.stringify(snapshot),working=r.app.historyData;r.storage.set(HISTORY_KEY,raw);
+ r.app.switchMainTab('settings');assert.equal(count.textContent,'3冊');assert.equal(r.storage.get(HISTORY_KEY),raw);assert.equal(r.app.historyData,working);assert.equal(working.readCount,0);
+ r.storage.delete(HISTORY_KEY);r.app.switchMainTab('settings');assert.equal(count.textContent,'0冊');assert.equal(r.storage.has(HISTORY_KEY),false);
+});
+test('report retains pending local history and handles a read failure or malformed record',()=>{
+ const r=createRuntime();
+ for(const name of ['library','input','settings'])for(const prefix of ['tab','content']){const el=r.document.createElement('div');el.id=prefix+'-'+name;r.document.body.appendChild(el);}
+ const count=r.document.createElement('span');r.app.els.reportReadCount=count;
+ r.app.historyData.readCount=2;const raw=JSON.stringify({...r.app.historyData,readCount:5});r.storage.set(HISTORY_KEY,raw);
+ r.app.historySaveFailed=true;r.app.switchMainTab('settings');assert.equal(count.textContent,'2冊');assert.equal(r.storage.get(HISTORY_KEY),raw);
+ r.app.historySaveFailed=false;r.storageControl.failGet=true;r.app.switchMainTab('settings');assert.equal(count.textContent,'2冊');r.storageControl.failGet=false;
+ r.storage.set(HISTORY_KEY,'{invalid');r.app.switchMainTab('settings');assert.equal(count.textContent,'2冊');assert.equal(r.storage.get(HISTORY_KEY),'{invalid');
+ r.storage.set(HISTORY_KEY,raw);r.app.switchMainTab('settings');assert.equal(count.textContent,'5冊');
+});
