@@ -1205,3 +1205,24 @@ for (const mode of ['saveAllIndividually','saveAllAsZip']) {
     }
   });
 }
+
+test('image decode settles with timer and owned event handlers released', async () => {
+  const timers=new Map();let id=0;
+  const context={setTimeout(fn){const i=++id;timers.set(i,fn);return i},clearTimeout(i){timers.delete(i)}};
+  const source=fs.readFileSync(path.join(ROOT,'screenshot-crop','image.js'),'utf8');
+  const start=source.indexOf('  function waitForImageDecode('),end=source.indexOf('  async function decodeObjectUrl',start);
+  require('node:vm').runInNewContext(source.slice(start,end)+'globalThis.wait=waitForImageDecode;',context);
+  for(let i=0;i<100;i++) await context.wait({decode:async()=>i},8000);
+  assert.equal(timers.size,0);
+  await assert.rejects(context.wait({decode:()=>Promise.reject(new Error('failed'))},8000),/failed/);
+  assert.equal(timers.size,0);
+  for(const result of ['load','error','timeout','replace']){
+    const img={},pending=context.wait(img,8000),ownLoad=img.onload,ownError=img.onerror;
+    if(result==='load')ownLoad();
+    if(result==='error')ownError(new Error('failed'));
+    if(result==='timeout'){const [id,fire]=timers.entries().next().value;timers.delete(id);fire();}
+    const external=()=>{};if(result==='replace'){img.onload=external;ownLoad();}
+    if(result==='error'||result==='timeout')await assert.rejects(pending,/failed|decode-timeout/);else await pending;
+    assert.equal(timers.size,0);assert.equal(img.onload,result==='replace'?external:null);assert.equal(img.onerror,null);
+  }
+});

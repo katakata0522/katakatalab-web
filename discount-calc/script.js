@@ -315,6 +315,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const MEMO_KEY = 'discountCalcShoppingMemoV1';
   let memoReadBlocked = false;
   let memoDirty = false;
+  let memoRetryPending = false;
   let lastStoredMemo = null;
   let dateEdited = false;
   function localDate(now = new Date()) {
@@ -326,7 +327,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const date = new Date(year, month-1, day);
     return year >= 1000 && date.getFullYear() === year && date.getMonth() === month-1 && date.getDate() === day;
   }
-  function memoMessage(text, retry = false) {
+  function memoMessage(text, retry = memoRetryPending) {
+    memoRetryPending = retry;
     const message = document.getElementById('memoStatus');
     if (message) message.textContent = text;
     const button = document.getElementById('memoRetry');
@@ -351,23 +353,23 @@ document.addEventListener('DOMContentLoaded', () => {
       state.cart = data.items;
     } catch (_) {
       memoReadBlocked = true;
-      memoMessage('保存済みメモを読み込めませんでした。元のデータを保護するため保存を停止しています。');
+      memoMessage('保存済みメモを読み込めませんでした。元のデータを保護するため保存を停止しています。', false);
     }
   }
   function persistMemo() {
     memoDirty = true;
-    if (memoReadBlocked) { memoMessage('元の保存データを保護しています。この画面の変更はまだ保存できていません。'); return false; }
+    if (memoReadBlocked) { memoMessage('元の保存データを保護しています。この画面の変更はまだ保存できていません。', false); return false; }
     try {
       if (localStorage.getItem(MEMO_KEY) !== lastStoredMemo) {
         memoReadBlocked = true;
-        memoMessage('別の画面で買物メモが変更されました。上書きを止めています。この画面の未保存内容を控えてから再読み込みしてください。');
+        memoMessage('別の画面で買物メモが変更されました。上書きを止めています。この画面の未保存内容を控えてから再読み込みしてください。', false);
         return false;
       }
       const serialized = JSON.stringify({version:1,items:state.cart});
       localStorage.setItem(MEMO_KEY, serialized);
       lastStoredMemo = serialized;
       memoDirty = false;
-      memoMessage('この端末に保存しました。'); return true;
+      memoMessage('この端末に保存しました。', false); return true;
     } catch (_) { memoMessage('この画面の変更はまだ保存できていません。以前の保存データは保持しています。', true); return false; }
   }
 
