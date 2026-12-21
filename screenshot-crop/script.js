@@ -65,6 +65,7 @@
   let lastBatchScrolledIndex = -1;
   let profileToastTimer = 0;
   let saveInProgress = false;
+  let batchExportInProgress = false;
   let exportMessageVersion = 0;
 
 
@@ -312,7 +313,7 @@
     els.autoAgainButton.addEventListener('click', applyAutoCrop);
     els.advancedCropPanel.addEventListener('toggle', drawManualEdge);
     document.addEventListener('screenshot-crop-before-update', (event) => {
-      if (state.items.length || saveInProgress) event.preventDefault();
+      if (state.items.length || saveInProgress || batchExportInProgress) event.preventDefault();
     });
 
     [
@@ -2135,7 +2136,7 @@
 
   async function saveImage() {
     const item = currentItem();
-    if (!item || !state.image || saveInProgress) return;
+    if (!item || !state.image || saveInProgress || batchExportInProgress) return;
     saveInProgress = true;
 
     storeCurrentItemState();
@@ -2184,8 +2185,10 @@
   }
 
   async function saveAllIndividually() {
-    if (state.items.length <= 1) return;
+    if (state.items.length <= 1 || batchExportInProgress || saveInProgress) return;
+    batchExportInProgress = true;
     storeCurrentItemState();
+    const items = [...state.items];
 
     const originalLabel = els.saveAllIndividualButton.textContent;
     const batchButtons = [
@@ -2203,13 +2206,20 @@
     els.saveAllIndividualButton.setAttribute('aria-busy', 'true');
     setMessage(els.exportMessage, '個別ファイルとして保存する画像を準備しています…', 'info');
 
+    const messageVersion = exportMessageVersion;
+    const stillCurrent = () => messageVersion === exportMessageVersion
+      && items.length === state.items.length
+      && items.every((item, index) => item === state.items[index]);
+
     try {
       const downloads = [];
-      for (let index = 0; index < state.items.length; index += 1) {
-        const item = state.items[index];
-        els.saveAllIndividualButton.textContent = `準備中 ${index + 1} / ${state.items.length}`;
+      for (let index = 0; index < items.length; index += 1) {
+        const item = items[index];
+        els.saveAllIndividualButton.textContent = `準備中 ${index + 1} / ${items.length}`;
         const { image, crop, redactions } = await prepareItemForExport(item);
+        if (!stillCurrent()) throw new Error('batch-changed');
         const result = await exportCroppedBlob(image, item.file, crop, exportOptions(redactions));
+        if (!stillCurrent()) throw new Error('batch-changed');
         const prefix = `${String(index + 1).padStart(2, '0')}-`;
         downloads.push({
           name: outputName(item.file, result.mime, prefix),
@@ -2217,16 +2227,18 @@
         });
       }
 
+      if (!stillCurrent()) throw new Error('batch-changed');
       downloads.forEach(({ blob, name }) => triggerDownload(blob, name));
-      rememberSuccessfulItems(state.items);
-      state.items.forEach((item) => { item.saved = true; });
+      rememberSuccessfulItems(items);
+      items.forEach((item) => { item.saved = true; });
       updateBatchUI();
       setMessage(
         els.exportMessage,
-        `${state.items.length}枚の個別保存を開始しました。ブラウザが複数ダウンロードの確認を表示した場合は許可してください。`,
+        `${items.length}枚の個別保存を開始しました。ブラウザが複数ダウンロードの確認を表示した場合は許可してください。`,
         'success',
       );
     } catch (error) {
+      if (messageVersion !== exportMessageVersion) return;
       console.error(error);
       setMessage(
         els.exportMessage,
@@ -2234,6 +2246,7 @@
         'error',
       );
     } finally {
+      batchExportInProgress = false;
       batchButtons.forEach((button) => { button.disabled = false; });
       els.saveAllIndividualButton.removeAttribute('aria-busy');
       els.saveAllIndividualButton.textContent = originalLabel;
@@ -2242,8 +2255,10 @@
   }
 
   async function saveAllAsZip() {
-    if (state.items.length <= 1) return;
+    if (state.items.length <= 1 || batchExportInProgress || saveInProgress) return;
+    batchExportInProgress = true;
     storeCurrentItemState();
+    const items = [...state.items];
 
     const originalLabel = els.saveAllButton.textContent;
     els.saveAllButton.disabled = true;
@@ -2253,13 +2268,20 @@
     els.saveAllButton.setAttribute('aria-busy', 'true');
     setMessage(els.exportMessage, '未確認の画像も自動判定してZIPを作っています…', 'info');
 
+    const messageVersion = exportMessageVersion;
+    const stillCurrent = () => messageVersion === exportMessageVersion
+      && items.length === state.items.length
+      && items.every((item, index) => item === state.items[index]);
+
     try {
       const entries = [];
-      for (let index = 0; index < state.items.length; index += 1) {
-        const item = state.items[index];
-        els.saveAllButton.textContent = `ZIPを作成中 ${index + 1} / ${state.items.length}`;
+      for (let index = 0; index < items.length; index += 1) {
+        const item = items[index];
+        els.saveAllButton.textContent = `ZIPを作成中 ${index + 1} / ${items.length}`;
         const { image, crop, redactions } = await prepareItemForExport(item);
+        if (!stillCurrent()) throw new Error('batch-changed');
         const result = await exportCroppedBlob(image, item.file, crop, exportOptions(redactions));
+        if (!stillCurrent()) throw new Error('batch-changed');
         const prefix = `${String(index + 1).padStart(2, '0')}-`;
         entries.push({
           name: outputName(item.file, result.mime, prefix),
@@ -2268,15 +2290,18 @@
       }
 
       const zip = await createStoredZip(entries);
-      triggerDownload(zip, `screenshot-safe-${state.items.length}files.zip`);
-      rememberSuccessfulItems(state.items);
-      state.items.forEach((item) => { item.saved = true; });
+      if (!stillCurrent()) throw new Error('batch-changed');
+      triggerDownload(zip, `screenshot-safe-${items.length}files.zip`);
+      rememberSuccessfulItems(items);
+      items.forEach((item) => { item.saved = true; });
       updateBatchUI();
-      setMessage(els.exportMessage, `${state.items.length}枚を自動処理してZIPにまとめました。`, 'success');
+      setMessage(els.exportMessage, `${items.length}枚を自動処理してZIPにまとめました。`, 'success');
     } catch (error) {
+      if (messageVersion !== exportMessageVersion) return;
       console.error(error);
       setMessage(els.exportMessage, 'まとめて保存に失敗しました。1枚ずつ保存するか、枚数を減らしてお試しください。', 'error');
     } finally {
+      batchExportInProgress = false;
       els.saveAllButton.disabled = false;
       [els.saveAllIndividualButton, els.saveButton, els.quickSaveButton, els.copyButton, els.quickCopyButton, els.shareButton, els.quickShareButton]
         .filter(Boolean)

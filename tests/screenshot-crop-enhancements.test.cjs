@@ -58,7 +58,7 @@ function createMockCanvas() {
       return kind === '2d' ? ctx : null;
     },
     toBlob(callback, type, quality) {
-      callback({ type, quality, width: canvas.width, height: canvas.height });
+      callback({ type, size: 1, quality, width: canvas.width, height: canvas.height });
     },
   };
   return canvas;
@@ -203,4 +203,35 @@ test('image: 角丸のみ指定時にJPEG入力を透過維持のためPNGへ切
   } finally {
     global.document = prevDocument;
   }
+});
+
+test('export uses the encoded image MIME and rejects invalid blobs', async () => {
+  const old = global.document;
+  let type, size, noBlob;
+  global.document = {createElement() {
+    const c = createMockCanvas();
+    c.toBlob = cb => cb(noBlob ? null : new Blob([new Uint8Array(size)], {type}));
+    return c;
+  }};
+  try {
+    const image = {naturalWidth: 400, naturalHeight: 800};
+    const crop = {left: 0, right: 0, top: 0, bottom: 0};
+    const file = {name: 'test.webp', type: 'image/webp'};
+    size=10; type='image/webp';
+    const webp=await ImageOps.exportCroppedBlob(image,file,crop);
+    assert.equal(webp.name,'test-safe.webp');
+    type='image/png';
+    const png=await ImageOps.exportCroppedBlob(image,file,crop);
+    assert.equal(png.mime,'image/png');
+    assert.equal(png.name,'test-safe.png');
+    assert.equal(png.blob.type,png.mime);
+    type='image/jpeg';
+    await assert.rejects(ImageOps.exportCroppedBlob(image,file,crop,{mime:'image/png'}),/canvas-blob/);
+    type='image/png'; size=0;
+    await assert.rejects(ImageOps.exportCroppedBlob(image,file,crop),/canvas-blob/);
+    type='image/gif'; size=10;
+    await assert.rejects(ImageOps.exportCroppedBlob(image,file,crop),/canvas-blob/);
+    noBlob=true;
+    await assert.rejects(ImageOps.exportCroppedBlob(image,file,crop),/canvas-blob/);
+  } finally { global.document=old; }
 });

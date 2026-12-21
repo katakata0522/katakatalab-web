@@ -266,7 +266,12 @@
     }
     const quality = mime === 'image/jpeg' || mime === 'image/webp' ? 0.94 : undefined;
     const blob = await canvasToBlob(exportCanvas, mime, quality);
-    return { blob, mime, name: outputName(file, mime) };
+    const actualMime = blob.type;
+    if (!blob.size || !['image/png', 'image/jpeg', 'image/webp'].includes(actualMime)
+      || (options.mime && actualMime !== options.mime)) {
+      throw new Error('canvas-blob');
+    }
+    return { blob, mime: actualMime, name: outputName(file, actualMime) };
   }
 
   const api = Object.freeze({
