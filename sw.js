@@ -42,4 +42,4 @@ self.PwaRuntime.configure({
   ],
 });
 
-// px/rem converter asset revision: b27260da7f19/14728cac732b
+// px/rem converter asset revision: b27260da7f19/5adf887b1f79
