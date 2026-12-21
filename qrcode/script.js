@@ -1366,22 +1366,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const promise = new Promise((resolve) => {
-      const done = (isReady) => {
-        resolve(Boolean(isReady));
-      };
-
-      const onLoad = () => done(validator());
-      const onError = () => done(false);
-
       const scriptUrl = new URL(src, qrScriptBase).href;
       let script = Array.from(document.scripts).find((element) => element.src === scriptUrl);
+      const needsAppend = !script;
       if (!script) {
         script = document.createElement('script');
         script.src = scriptUrl;
         script.defer = true;
         script.dataset.optionalLib = 'true';
-        document.head.appendChild(script);
       }
+      let settled = false;
+      let timeoutId;
+      const done = (isReady) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeoutId);
+        script.removeEventListener('load', onLoad);
+        script.removeEventListener('error', onError);
+        if (!isReady && script.dataset.optionalLib === 'true') script.remove();
+        resolve(Boolean(isReady));
+      };
+      const onLoad = () => done(validator());
+      const onError = () => done(false);
 
       if (validator()) {
         done(true);
@@ -1390,7 +1396,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       script.addEventListener('load', onLoad, { once: true });
       script.addEventListener('error', onError, { once: true });
-      setTimeout(() => done(validator()), OPTIONAL_LIB_TIMEOUT_MS);
+      timeoutId = setTimeout(() => done(validator()), OPTIONAL_LIB_TIMEOUT_MS);
+      if (needsAppend) document.head.appendChild(script);
     }).then((isReady) => {
       if (!isReady) {
         optionalLibPromiseMap.delete(src);
