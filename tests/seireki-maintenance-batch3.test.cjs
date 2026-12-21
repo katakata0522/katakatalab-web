@@ -28,3 +28,13 @@ test('countdown refers to main yakudoshi rather than preceding year',()=>{const 
 test('old copy resolve after changed year cannot announce success',async()=>{const b=boot();let resolve;b.c.navigator.clipboard.writeText=()=>new Promise(r=>resolve=r);b.set('inputYear',2000);b.es.copyBtn.fire('click');b.set('inputYear',2001);resolve();await new Promise(setImmediate);assert.doesNotMatch(b.es.copyBtn.textContent,/コピーしました/);});
 test('old copy rejection after changed year cannot copy fallback',async()=>{const b=boot();let reject,calls=0;b.c.navigator.clipboard.writeText=()=>new Promise((_,r)=>reject=r);b.c.document.execCommand=()=>++calls;b.set('inputYear',2000);b.es.copyBtn.fire('click');b.set('inputYear',2001);reject(Error('old'));await new Promise(setImmediate);assert.equal(calls,0);assert.equal(b.alerts.length,0);});
 test('copy on another button resets the preceding success label',async()=>{const b=boot();b.set('inputYear',2000);b.es.copyBtn.fire('click');await new Promise(setImmediate);assert.match(b.es.copyBtn.textContent,/コピーしました/);b.es.copyAllResumeBtn.fire('click');await new Promise(setImmediate);assert.equal(b.es.copyBtn.textContent,'📋 結果をコピー');assert.match(b.es.copyAllResumeBtn.textContent,/コピーしました/);});
+
+
+test('reference date refresh across years, birthdays and unchanged focus',()=>{
+  const b=boot({now:'2026-12-31T12:00:00Z'});b.set('inputYear',2000);b.set('birthMonth',1,'change');b.set('birthDay',1,'change');
+  const before=b.es.resultArea.children[0];b.setNow('2026-12-31T13:00:00Z');assert.equal(b.es.resultArea.children[0],before);
+  b.setNow('2027-01-01T12:00:00Z');assert.equal(b.es.currentYearText.textContent,'2027');assert.match(b.out().result,/27/);assert.equal(b.out().year,'2000');
+  b.es.copyBtn.fire('click');assert.match(b.writes.at(-1),/27/);b.set('inputYear',2027);assert.equal(b.es.copyBtn.disabled,false);
+  b.setNow('2027-06-01T12:00:00Z');b.set('inputYear',2000);b.set('birthMonth',6,'change');b.set('birthDay',2,'change');const pre=b.out().result;
+  b.setNow('2027-06-02T12:00:00Z','visibilitychange');assert.notEqual(b.out().result,pre);assert.match(b.out().result,/27/);
+});
