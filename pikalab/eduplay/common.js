@@ -111,11 +111,10 @@ function saveEduSoundSettings(storage, isOn, volume) {
 
         let profile = {};
         const stored = storage.getItem(EDU_SOUND_STORAGE_KEY);
-        if (stored) {
+        if (stored !== null) {
             const parsed = JSON.parse(stored);
-            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-                profile = parsed;
-            }
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+            profile = parsed;
         }
 
         const normalizedVolume = normalizeEduSoundVolume(volume);
@@ -287,11 +286,9 @@ const EduUtils = {
             if (!storage) return;
             const profileRaw = storage.getItem(EDU_SOUND_STORAGE_KEY);
             let profile = { badges: [] };
-            if (profileRaw) {
+            if (profileRaw !== null) {
                 profile = JSON.parse(profileRaw);
-            }
-            if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
-                profile = { badges: [] };
+                if (!profile || typeof profile !== 'object' || Array.isArray(profile)) return;
             }
             if (!Array.isArray(profile.badges)) {
                 profile.badges = [];
