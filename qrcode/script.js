@@ -419,6 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
         presetSelectAria: 'プリセット選択',
         presetEmpty: '保存済みプリセットはありません',
         presetNeedName: 'プリセット名を入力してください。',
+        presetWriteFailed: 'プリセットの変更を保存できませんでした。',
         presetSaved: 'プリセット「{name}」を保存しました。',
         presetLoaded: 'プリセット「{name}」を読み込みました。',
         presetDeleted: 'プリセット「{name}」を削除しました。',
@@ -687,6 +688,7 @@ document.addEventListener('DOMContentLoaded', () => {
         presetSelectAria: 'Preset selection',
         presetEmpty: 'No saved presets',
         presetNeedName: 'Please enter a preset name.',
+        presetWriteFailed: 'Couldn’t save changes to your presets.',
         presetSaved: 'Preset "{name}" has been saved.',
         presetLoaded: 'Preset "{name}" has been loaded.',
         presetDeleted: 'Preset "{name}" has been deleted.',
@@ -780,12 +782,13 @@ document.addEventListener('DOMContentLoaded', () => {
       return '';
     }
   };
+  let loadedPresetRaw;
   const loadStoredPresets = () => {
     try {
       const raw = localStorage.getItem(PRESET_STORAGE_KEY);
-      if (!raw) return {};
-      const parsed = JSON.parse(raw);
+      const parsed = raw === null ? {} : JSON.parse(raw);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+      loadedPresetRaw = raw;
       return parsed;
     } catch {
       return {};
@@ -844,11 +847,16 @@ document.addEventListener('DOMContentLoaded', () => {
       // localStorageが使えない環境では保存をスキップ
     }
   };
-  const savePresets = () => {
+  const savePresets = (nextPresets) => {
     try {
-      localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(state.presets));
+      if (loadedPresetRaw === undefined || localStorage.getItem(PRESET_STORAGE_KEY) !== loadedPresetRaw) return false;
+      const raw = JSON.stringify(nextPresets);
+      localStorage.setItem(PRESET_STORAGE_KEY, raw);
+      loadedPresetRaw = raw;
+      state.presets = nextPresets;
+      return true;
     } catch {
-      // localStorageが使えない環境では保存をスキップ
+      return false;
     }
   };
 
@@ -2984,8 +2992,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    state.presets[name] = collectCurrentPreset();
-    savePresets();
+    if (!savePresets({ ...state.presets, [name]: collectCurrentPreset() })) {
+      setPresetStatus(t('pro.presetWriteFailed'));
+      return;
+    }
     syncPresetSelect();
     els.presetSelect.value = name;
     setPresetStatus(t('pro.presetSaved', { name }));
@@ -3019,8 +3029,12 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    delete state.presets[name];
-    savePresets();
+    const nextPresets = { ...state.presets };
+    delete nextPresets[name];
+    if (!savePresets(nextPresets)) {
+      setPresetStatus(t('pro.presetWriteFailed'));
+      return;
+    }
     syncPresetSelect();
     setPresetStatus(t('pro.presetDeleted', { name }));
   };
