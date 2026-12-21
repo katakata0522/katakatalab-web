@@ -355,22 +355,26 @@ ${bodyRule}`;
         // 💡 ADVANCED: Race condition secure Font Load and spinner control
         const currentTaskId = ++activeLoadTaskId;
 
-        const faceKey = `${font}:${weight}`;
+        const headingFont = activeHeadingFont && activeHeadingFont !== font ? activeHeadingFont : null;
+        const faceKey = JSON.stringify([font, weight, headingFont]);
         // A loaded stylesheet is not proof that the requested face has loaded.
         if (!readyFaces.has(faceKey)) {
             fontLoadStatus.classList.remove('success');
             fontLoadStatus.classList.add('active');
             fontLoadStatus.querySelector('.status-text').textContent = message('フォント適用中...', 'Loading font...');
             previewContainer.classList.add('loading');
-            loadFontOnDemand(font).then(() => {
+            const requestedFaces = [[font, weight]];
+            if (headingFont) requestedFaces.push([headingFont, '700']);
+            Promise.all(requestedFaces.map(([family, requestedWeight]) => loadFontOnDemand(family).then(() => {
                 if (currentTaskId !== activeLoadTaskId) return null;
                 if (!document.fonts || typeof document.fonts.load !== 'function') {
                     throw new Error('Font loading could not be verified');
                 }
-                const cleanFontName = font.split(',')[0].replace(/'/g, "");
+                const cleanFontName = family.split(',')[0].replace(/'/g, "");
                 const sample = `${previewTitle.textContent} ${previewPara.textContent} ${previewBtn.textContent}`.trim() || '日本語 ABC';
-                return document.fonts.load(`${weight} 1em "${cleanFontName}"`, sample);
-            }).then((faces) => {
+                return document.fonts.load(`${requestedWeight} 1em "${cleanFontName}"`, sample);
+            }))).then((results) => {
+                const faces = results.every(result => result && result.length > 0) ? results[0] : null;
                 if (currentTaskId !== activeLoadTaskId) return;
                 if (!faces || faces.length === 0) throw new Error('No matching font face loaded');
                 readyFaces.add(faceKey);
@@ -466,9 +470,6 @@ ${bodyRule}`;
             heightSlider.value = p.height;
             pairingBtns.forEach(b => b.classList.toggle('active', b === btn));
             if (pairingStatus) pairingStatus.textContent = message(p.labelJa, p.labelEn);
-            if (p.heading !== p.body) {
-                loadFontOnDemand(p.heading).catch(() => {});
-            }
             applyTypography();
         });
     });

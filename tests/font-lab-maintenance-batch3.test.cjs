@@ -49,3 +49,27 @@ test('HTML tab labels its actual copy operation',()=>{
 test('CSS entities are not split by decoration spans',()=>{
  const x=setup();const html=x.ids['output-css'].innerHTML;assert.doesNotMatch(html,/&(?:quot|#039)<\/span>;/);assert.match(html,/font-family<\/span>:\s*<span class="hl-value">&#039;Zen Maru Gothic&#039;, sans-serif<\/span>/);
 });
+
+for (const mode of ['stylesheet','empty','success']) test('paired heading must be verified despite ready body: '+mode,async()=>{
+ const x=setup({fontLoad:s=>Promise.resolve(mode==='empty'&&s.includes('Kiwi Maru')?[]:[{}])});
+ x.select("'Noto Sans JP', sans-serif");x.links[0].onload();await flush();
+ assert.equal(x.ids['font-load-status'].classList.contains('success'),true);
+ x.pair('portfolio');
+ assert.equal(x.ids['preview-container'].classList.contains('loading'),true);
+ const heading=x.links.find(e=>e.href.includes('Kiwi+Maru'));
+ assert.ok(heading);
+ heading[mode==='stylesheet'?'onerror':'onload']();await flush();
+ assert.equal(x.ids['font-load-status'].classList.contains('success'),mode==='success');
+ assert.equal(x.ids['preview-container'].classList.contains('loading'),false);
+ if(mode!=='stylesheet')assert.ok(x.loads.some(s=>s.includes('Kiwi Maru')));
+});
+test('late heading load failure cannot override a subsequent single font',async()=>{
+ let finish;const x=setup({fontLoad:s=>s.includes('Kiwi Maru')?new Promise((_,r)=>finish=r):Promise.resolve([{}])});
+ x.select("'Noto Sans JP', sans-serif");x.links[0].onload();await flush();
+ x.pair('portfolio');x.links.find(e=>e.href.includes('Kiwi+Maru')).onload();await flush();assert.equal(typeof finish,'function');
+ x.pair('single');await flush();
+ const before={text:status(x),success:x.ids['font-load-status'].classList.contains('success'),active:x.ids['font-load-status'].classList.contains('active')};
+ finish(Error('late'));await flush();
+ assert.equal(x.ids['preview-container'].classList.contains('loading'),false);
+ assert.deepEqual({text:status(x),success:x.ids['font-load-status'].classList.contains('success'),active:x.ids['font-load-status'].classList.contains('active')},before);
+});
