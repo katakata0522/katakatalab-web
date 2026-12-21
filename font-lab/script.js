@@ -252,7 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
     line-height: ${height};
     font-feature-settings: "palt", "chws";
 }`;
-        if (!headingFont || headingFont === font) return bodyRule;
+        if (!headingFont) return bodyRule;
         return `.font-lab-heading {
     font-family: ${headingFont};
     font-size: ${Math.round(size * 1.5)}px;
