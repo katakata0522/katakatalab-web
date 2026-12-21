@@ -12,3 +12,22 @@ test('full changed copy keeps original CRLF; identical and one-sided empty resul
 test('clipboard failure exposes exact readonly text; edit blocks stale asynchronous error',async()=>{const h=load();await input(h,'a','b');h.api.runCompare();h.context.navigator.clipboard.writeText=async()=>{throw Error('denied')};h.api.copyUnifiedDiff();await flush();assert.equal(h.es.manualCopyDiff.hidden,false);assert.equal(h.es.manualCopyDiff.value,'- a\n+ b\n');assert(h.es.manualCopyDiff.selected);let reject;h.context.navigator.clipboard.writeText=()=>new Promise((_,r)=>reject=r);h.api.copyUnifiedDiff();await input(h,'a','new edit');reject(Error('denied'));await flush();assert(h.es.manualCopyDiff.hidden);assert.equal(h.es.manualCopyDiff.value,'')});
 test('newer paste wins, and clear cancels a pending paste',async()=>{const paste=element();paste.dataset.target='original';const pending=[];const h=load({lists:{'.btn-paste':[paste]},extras:{Diff,navigator:{userAgent:'Linux',clipboard:{readText:()=>new Promise(r=>pending.push(r))}}}});const old=paste.click(),latest=paste.click();pending[1]('latest');await latest;pending[0]('old');await old;assert.equal(h.es.textOriginal.value,'latest');const next=paste.click();await h.es.clearBtn.click();pending[2]('late');await next;assert.equal(h.es.textOriginal.value,'')});
 test('static layout contract keeps two columns and local pane overflow on mobile',()=>{const css=fs.readFileSync(__dirname+'/../text-diff/style.css','utf8');assert.match(css,/@media\(max-width: 768px\) \{\s*\.two-pane, \.split-view \{ grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\)/);for(const page of ['index.html','en/index.html']){const html=fs.readFileSync(__dirname+'/../text-diff/'+page,'utf8');assert.match(html,/name="diffMode" value="lines" checked/);assert.match(html,/id="manualCopyDiff" readonly hidden/);assert.match(html,/id="copyFormat"/);}});
+
+test('line comparison reuses the computed line diff while character mode preserves line-based copy',async()=>{
+  for(const value of ['lines','chars']){
+    let calls=0;
+    const wrapped={...Diff,diffLines(...args){calls++;return Diff.diffLines(...args)}};
+    const mode=Object.assign(element(),{value,checked:true});
+    const h=load({lists:{'input[name="diffMode"]':[mode]},extras:{Diff:wrapped}});
+    await input(h,'a\nb\n','a\nc\n');
+    h.api.runCompare();
+    assert.equal(calls,1);
+    h.api.copyUnifiedDiff();await flush();
+    assert.equal(h.context.copied,'  a\n- b\n+ c\n');
+    assert.equal(calls,1);
+    h.context.document.getElementById('copyFormat').value='new';
+    h.api.copyUnifiedDiff();await flush();
+    assert.equal(h.context.copied,'a\nc\n');
+    assert.equal(calls,1);
+  }
+});
