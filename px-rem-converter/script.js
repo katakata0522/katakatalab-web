@@ -605,9 +605,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const rootVal = getRoot();
         const scaleCss = math ? math.buildCssScaleVariables(rootVal) : null;
         if (!scaleCss) return;
+        invalidateCopy();
+        const generation = copyGeneration;
         copyText(scaleCss).then(() => {
+          if (generation !== copyGeneration) return;
           showListMessage(pageLang === 'en' ? 'Copied typography scale variables (--text-xs to --text-3xl).' : '文字スケールCSS変数（--text-xs 〜 --text-3xl）をコピーしました。');
         }).catch(() => {
+          if (generation !== copyGeneration) return;
           const manualCopy = document.getElementById('manualCopyCode');
           if (manualCopy) {
             manualCopy.value = scaleCss;
