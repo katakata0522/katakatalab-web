@@ -26,3 +26,47 @@ test('empty character set disables result actions until a candidate is available
     assert.equal(c.copyAllBtn.disabled, false);
     assert.equal(c.visibilityAllBtn.disabled, false);
 });
+
+
+function clipboardTimerHarness() {
+    let nextId=0, value='dummy', pendingRead=null, defer=false, clears=0, removed=0;
+    const timers=new Map();
+    const inputs={autoClearClipboard:{checked:true},clipboardClearSeconds:{value:'5',disabled:false}};
+    const c={inputs,DEFAULTS:{clipboardClearSeconds:30},clampClipboardClearSeconds:x=>x,
+        navigator:{clipboard:{readText:()=>defer?new Promise(resolve=>{const snapshot=value;pendingRead=()=>resolve(snapshot)}):Promise.resolve(value),
+            writeText:async text=>{value=text;if(text==='')clears++}}},
+        document:{querySelectorAll:()=>[{remove:()=>removed++}]},showToast(){},
+        setTimeout(fn){const id=++nextId;timers.set(id,fn);return id},clearTimeout(id){timers.delete(id)}};
+    vm.runInNewContext('let clipboardClearTimer=null;let clipboardClearGeneration=0;'+
+        section('    function updateClipboardOptionState()', '    function setHistoryEnabled')+
+        section('    function cancelClipboardAutoClear()', '    // ===== Toast ====='),c);
+    return {c,inputs,timers,clears:()=>clears,removed:()=>removed,value:()=>value,
+        setValue:v=>value=v,setDefer:v=>defer=v,resolveRead:()=>pendingRead(),
+        fire:()=>{const [id,fn]=timers.entries().next().value;timers.delete(id);return fn()}};
+}
+
+test('turning off auto-clear cancels the scheduled timer and indicator, including off/on',()=>{
+    const h=clipboardTimerHarness();
+    h.c.scheduleClipboardAutoClear('dummy');
+    h.inputs.autoClearClipboard.checked=false;h.c.updateClipboardOptionState();
+    assert.equal(h.timers.size,0);assert.equal(h.removed(),1);assert.equal(h.inputs.clipboardClearSeconds.disabled,true);
+    h.inputs.autoClearClipboard.checked=true;h.c.updateClipboardOptionState();
+    assert.equal(h.timers.size,0);assert.equal(h.clears(),0);assert.equal(h.value(),'dummy');
+});
+
+test('pending clipboard reads cannot clear after disable or a newer copy',async()=>{
+    for(const mode of ['off','new-copy']){
+        const h=clipboardTimerHarness();h.setDefer(true);h.c.scheduleClipboardAutoClear('dummy');
+        const pending=h.fire();
+        if(mode==='off'){h.inputs.autoClearClipboard.checked=false;h.c.updateClipboardOptionState();}
+        else h.c.scheduleClipboardAutoClear('dummy');
+        h.resolveRead();await pending;
+        assert.equal(h.value(),'dummy');assert.equal(h.clears(),0);
+        if(mode==='new-copy'){h.setDefer(false);await h.fire();assert.equal(h.clears(),1)}
+    }
+});
+
+test('auto-clear still clears matching text and leaves a different clipboard value alone',async()=>{
+    const h=clipboardTimerHarness();h.c.scheduleClipboardAutoClear('dummy');await h.fire();assert.equal(h.clears(),1);
+    h.setValue('other');h.c.scheduleClipboardAutoClear('dummy');await h.fire();assert.equal(h.value(),'other');assert.equal(h.clears(),1);
+});
