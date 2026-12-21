@@ -41,3 +41,5 @@ self.PwaRuntime.configure({
     "/lab-tools/gravity-todo/", "/lab-tools/kids-smile-land/",
   ],
 });
+
+// px/rem converter asset revision: b27260da7f19/a847bfa1e530

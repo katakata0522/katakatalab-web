@@ -16,3 +16,28 @@ test('quota rejection retains prior record and gives no success message',()=>{co
 test('reset requires second action and disarms after another edit or timeout',async()=>{const h=px();await h.es.resetSizesBtn.click();assert.equal(h.es.resetSizesBtn.dataset.armed,'1');h.es.pxInput.value='20';await h.es.pxInput.fire('input');assert.equal(h.es.resetSizesBtn.dataset.armed,'');await h.es.resetSizesBtn.click();for(const f of h.timers.values())f();assert.equal(h.es.resetSizesBtn.dataset.armed,'')});
 
 test('tiny positive base cannot turn overflowing table conversions into zero code',async()=>{const h=px();h.es.rootBase.value='1e-308';await h.es.rootBase.fire('input');assert(Number.isNaN(h.api.getRoot()));assert(h.es.copyCssBtn.disabled);h.api.copyCodeFormat();await flush();assert.equal(h.context.copied,undefined);assert.equal(h.es.tableBody.children[0].children[1].textContent,'—');assert.equal(h.es.rootBase.value,'1e-308')});
+
+const { buildClampExpression, buildCssScaleVariables } = require('../px-rem-converter/clamp-math.js');
+
+const normal = { minPx: 16, maxPx: 28, minVw: 375, maxVw: 1280, root: 16 };
+
+test('clamp refuses non-finite CSS from finite form values', () => {
+  for (const input of [
+    { maxPx: 8e307 },
+    { root: 1e-308 },
+    { root: 1e-308, maxPx: 16 },
+    { minPx: 1, maxPx: 8e307, minVw: 1, maxVw: 2 },
+    { minPx: 1, maxPx: 8e303, minVw: 1e100, maxVw: 2e100, root: 1e-6 },
+  ]) assert.equal(buildClampExpression({ ...normal, ...input }), null);
+});
+
+test('clamp preserves ascending, descending, and constant results', () => {
+  assert.equal(buildClampExpression(normal).css, 'clamp(1rem, 0.6892rem + 1.326vw, 1.75rem)');
+  assert.equal(buildClampExpression({ ...normal, minPx: 28, maxPx: 16 }).css, 'clamp(1rem, 2.0608rem - 1.326vw, 1.75rem)');
+  assert.equal(buildClampExpression({ ...normal, maxPx: 16 }).css, 'clamp(1rem, 1rem, 1rem)');
+});
+
+test('CSS scale refuses an overflowing ratio without altering ordinary output', () => {
+  assert.equal(buildCssScaleVariables(1e-308), null);
+  assert.match(buildCssScaleVariables(16), /--text-base: 1rem; \/\* 16px \*\//);
+});
