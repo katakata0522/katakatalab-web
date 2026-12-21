@@ -863,7 +863,7 @@ async function interactionSuite() {
 }
 
 async function storageAndAudioSuite() {
-    for (const [name, profile] of [['malformed', '{not-json'], ['null', 'null'], ['array', '[]'], ['invalid-volume', '{"volumeDb":"loud","isMuted":false}']]) {
+    for (const [name, profile] of [['malformed', '{not-json'], ['null', 'null'], ['array', '[]'], ['boolean', 'false'], ['number', '42'], ['string', '""'], ['empty', ''], ['invalid-volume', '{"volumeDb":"loud","isMuted":false}']]) {
         await runCase(`storage-${name}`, async page => {
             await page.locator('.coin-btn[data-value="10"]').click();
             assert.equal(await page.locator('#current-money').textContent(), '10');
@@ -872,6 +872,9 @@ async function storageAndAudioSuite() {
             await page.locator('#nav-moji').click();
             await verifyMoji(page, 9);
             assert.equal(await page.evaluate(() => Number.isFinite(Tone.Destination.volume.value)), true);
+            const raw = await page.evaluate(key => localStorage.getItem(key), PROFILE);
+            if (name === 'invalid-volume') assert.equal(JSON.parse(raw).isMuted, true);
+            else assert.equal(raw, profile, 'Unreadable profile must not be overwritten');
         }, { profile });
     }
     await runCase('storage-blocked', async page => {

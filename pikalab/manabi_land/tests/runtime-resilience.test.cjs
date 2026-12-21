@@ -806,3 +806,21 @@ test('ページ復帰と可視性イベントの重複でも文字タイマー�
     h.advance(200);
     assert.equal(h.document.getElementById('timer').textContent, '0.5');
 });
+
+test('Unreadable shared profiles are preserved when mute changes', () => {
+    for (const raw of ['{broken', '[]', 'null', 'false', '42', '""', '']) {
+        const h = harness({ profile: raw });
+        h.app.audio.toggleMute();
+        assert.equal(h.storage.raw, raw);
+        assert.equal(h.storage.writes.length, 0);
+        assert.equal(h.document.getElementById('sound-btn').getAttribute('aria-pressed'), 'true');
+    }
+    const missing = harness();
+    missing.app.audio.toggleMute();
+    assert.equal(JSON.parse(missing.storage.raw).isMuted, true);
+    const blocked = harness({ profile: '{"future":7}' });
+    blocked.storage.blockedRead = true;
+    blocked.app.audio.toggleMute();
+    assert.equal(blocked.storage.raw, '{"future":7}');
+    assert.equal(blocked.storage.writes.length, 0);
+});
