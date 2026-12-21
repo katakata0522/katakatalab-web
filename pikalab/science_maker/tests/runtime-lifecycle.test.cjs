@@ -80,3 +80,27 @@ test('テーマ変更による印刷同期の繰り返しで保存リスナー�
     assert.equal(print.textContent, '次のテーマ');
     assert.equal(inputListeners.length, 1);
 });
+
+
+test('share copy fallback reports only actual success, including missing and throwing APIs', async () => {
+    const start=core.indexOf("        shareCopyBtn.addEventListener('click', () => {");
+    const end=core.indexOf('\n        });',start);
+    assert.ok(start>=0&&end>start);
+    const listenerCode=core.slice(start,end+12);
+    for(const mode of ['success','reject','throw','missing','method-missing']){
+        for(const legacy of ['true','false','throw']){
+            const calls=[],toasts=[];let handler;
+            const clipboard=mode==='missing'?undefined:mode==='method-missing'?{}:{
+                writeText(value){calls.push(['clipboard',value]);if(mode==='throw')throw Error('synthetic');if(mode==='reject')return Promise.reject(Error('synthetic'));return Promise.resolve();}
+            };
+            const ctx={shareCopyBtn:{addEventListener:(_,fn)=>handler=fn},shareLinkInput:{value:'https://example.test/synthetic',select(){},setSelectionRange(){}},navigator:{clipboard},document:{execCommand(){calls.push(['legacy']);if(legacy==='throw')throw Error('synthetic');return legacy==='true'}},showToast:(...args)=>toasts.push(args)};
+            vm.runInNewContext(listenerCode,ctx);
+            assert.doesNotThrow(handler);
+            await new Promise(setImmediate);
+            const success=mode==='success'||legacy==='true';
+            assert.equal(toasts.length,1);
+            assert.deepEqual(toasts[0],success?['📋 リンクをコピーしました！','success']:['コピーできませんでした。選択したリンクをコピーしてください。','error']);
+            assert.equal(calls.filter(x=>x[0]==='legacy').length,mode==='success'?0:1);
+        }
+    }
+});
