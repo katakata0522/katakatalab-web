@@ -1111,3 +1111,19 @@ test('corrupt stored history is preserved and pending completion can recover',()
 test('external reset does not resurrect completed history, only pending readings',()=>{
  const storage=new Map();const a=createRuntime({sharedStorage:storage});finishFixture(a);finishFixture(a);a.storageControl.failSet=true;finishFixture(a);storage.delete(HISTORY_KEY);a.storageControl.failSet=false;finishFixture(a);assert.equal(JSON.parse(storage.get(HISTORY_KEY)).readCount,2);
 });
+
+test('initial malformed history still repairs on the first completed reading',()=>{
+ for(const invalid of ['{broken','null','[1,2,3]','']){
+  const storage=new Map([[HISTORY_KEY,invalid]]);const a=createRuntime({sharedStorage:storage});
+  finishFixture(a);assert.equal(JSON.parse(storage.get(HISTORY_KEY)).readCount,1);
+ }
+});
+test('initial malformed history repair never replaces a different corrupted value',()=>{
+ const storage=new Map([[HISTORY_KEY,'{old']]);const a=createRuntime({sharedStorage:storage});
+ storage.set(HISTORY_KEY,'{new');finishFixture(a);assert.equal(storage.get(HISTORY_KEY),'{new');
+ storage.delete(HISTORY_KEY);finishFixture(a);assert.equal(JSON.parse(storage.get(HISTORY_KEY)).readCount,2);
+});
+test('another tab can repair initial malformed history without losing either reading',()=>{
+ const storage=new Map([[HISTORY_KEY,'null']]);const a=createRuntime({sharedStorage:storage}),b=createRuntime({sharedStorage:storage});
+ finishFixture(b);finishFixture(a);assert.equal(JSON.parse(storage.get(HISTORY_KEY)).readCount,2);
+});

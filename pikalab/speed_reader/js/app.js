@@ -1439,8 +1439,11 @@ class SpeedReaderApp {
         let latestRead = false;
         try {
             const raw = localStorage.getItem('pikalab_speed_reader_history');
-            const parsed = raw === null ? null : JSON.parse(raw);
-            if (raw !== null && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))) {
+            // Preserve the existing first-load repair, but never replace newly corrupt data.
+            const repairInitial = typeof this.initialMalformedHistory === 'string' && raw === this.initialMalformedHistory;
+            if (!repairInitial) this.initialMalformedHistory = undefined;
+            const parsed = raw === null || repairInitial ? null : JSON.parse(raw);
+            if (raw !== null && !repairInitial && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))) {
                 throw new Error('Invalid history data');
             }
             this.historyData = normalizeHistoryData(parsed);
@@ -1451,7 +1454,10 @@ class SpeedReaderApp {
         let newlyUnlocked = [];
         if (latestRead) {
             for (const entry of pending) newlyUnlocked.push(...this.applyReadingCompletion(entry));
-            if (this.saveHistoryData()) this.pendingReadingCompletions = [];
+            if (this.saveHistoryData()) {
+                this.pendingReadingCompletions = [];
+                this.initialMalformedHistory = undefined;
+            }
         } else {
             newlyUnlocked = this.applyReadingCompletion(attempt);
             this.historySaveFailed = true;
@@ -1970,8 +1976,17 @@ class SpeedReaderApp {
     loadHistoryData() {
         try {
             const stored = localStorage.getItem('pikalab_speed_reader_history');
-            if (stored) {
-                return normalizeHistoryData(JSON.parse(stored));
+            if (stored !== null) {
+                try {
+                    const parsed = JSON.parse(stored);
+                    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                        this.initialMalformedHistory = stored;
+                    }
+                    return normalizeHistoryData(parsed);
+                } catch (error) {
+                    this.initialMalformedHistory = stored;
+                    throw error;
+                }
             }
         } catch (e) {
             console.error('Failed to load history data:', e);
@@ -2013,6 +2028,7 @@ class SpeedReaderApp {
         if (this.historySaveFailed || this.unsavedHistoryBase) return this.historyData;
         try {
             const raw = localStorage.getItem('pikalab_speed_reader_history');
+            if (raw !== this.initialMalformedHistory) this.initialMalformedHistory = undefined;
             if (raw === null) return normalizeHistoryData(null);
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
