@@ -20,7 +20,7 @@ class Canvas {
   set width(w){this.w=w;this.reset()} get width(){return this.w}
   set height(h){this.h=h;this.reset()} get height(){return this.h}
   getContext(){return this.ctx}
-  toBlob(cb,type){cb({type,counts:counts(this),pixels:Buffer.from(this.data)})}
+  toBlob(cb,type){cb({type,size:this.data.length,counts:counts(this),pixels:Buffer.from(this.data)})}
   toDataURL(){return 'data:image/png;base64,AA=='}
 }
 class Image{}
@@ -29,7 +29,7 @@ function make({fg='#ffffff',transparent=true,bg='#ffffff',format='jpeg',validate
   const canvas=new Canvas(), output=new Canvas(), files=[], jpeg=[], zip=[], state={renderReady:true,currentDataType:'plain',bulkRows:[{name:'a',value:'https://example.com/'},{name:'b',value:'https://example.org/'}],currentLang:'ja'};
   const els={canvas, fgColor:{value:fg}, bgColor:{value:bg}, transparentBg:{checked:transparent}, size:{value:'250'}, qrPadding:{value:'4'}, exportFormat:{value:format}, filePrefix:{value:'sample'}, downloadBtn:{disabled:false}, bulkDownloadBtn:{disabled:false},bulkZipBtn:{disabled:false},bulkStatus:{},errorMsg:{style:{display:'none'},textContent:''}};
   let printed=0,lib=0;
-  const ctx={state,els,HTMLCanvasElement:Canvas,HTMLImageElement:Image,console,Blob,setTimeout,
+  const ctx={state,els,HTMLCanvasElement:Canvas,HTMLImageElement:Image,console,Blob,atob,setTimeout,
     document:{createElement(tag){return tag==='canvas'?new Canvas():new Image()},getElementById:()=>output},
     getEffectiveEccLevel:()=> 'M', updatePaddingDisplay(){}, updateQualityReport(){}, applyLogoOverlay(){},
     DEFAULT_FOREGROUND_COLOR:'#000000', validateTemplateInput:()=>({valid:true}), isValidContent:()=>true,
@@ -48,7 +48,7 @@ function make({fg='#ffffff',transparent=true,bg='#ffffff',format='jpeg',validate
   ctx.triggerDownload=(b,name)=>{jpeg.push({b,name})};
   vm.runInContext(fn('attachQrMetricsHook','setQrWithSafePadding')+fn('setQrWithSafePadding','initQrEngine')+fn('hexToRgb','luminance')+
     body2+'\nfunction printQr(){'+cb('printQrBtn')+'}\n'+
-    'globalThis.fns={printQr,downloadQR,downloadBulkQr,downloadBulkZip,getExportCanvas,getExportCanvasFromSource,getCenteredRasterCanvas,createBulkQrEngine,setQrWithSafePadding,clear:typeof clearCompatibleWhiteOutputNotice==="function"?clearCompatibleWhiteOutputNotice:null};',ctx);
+    'globalThis.fns={printQr,downloadQR,downloadBulkQr,downloadBulkZip,getExportCanvas,getExportCanvasFromSource,getCenteredRasterCanvas,createBulkQrEngine,createBulkBlob,setQrWithSafePadding,clear:typeof clearCompatibleWhiteOutputNotice==="function"?clearCompatibleWhiteOutputNotice:null};',ctx);
   const e=new ctx.QRious({element:canvas,size:250,level:'M',padding:4});
   vm.runInContext('globalThis.attach=attachQrMetricsHook',ctx);ctx.attach(e);state.qr=e;
   ctx.fns.setQrWithSafePadding(e,{value:'https://example.com/',size:250,foreground:fg,background:bg,backgroundAlpha:transparent?0:1,padding:4,level:'M'});
@@ -140,3 +140,28 @@ test('SVG/PDF canvas paths leave alpha intact and are outside guard',()=>{
  }
 });
 }
+
+test('single and bulk raster export reject wrong MIME and empty output without relabeling', async()=>{
+ const original=Canvas.prototype.toBlob, originalUrl=Canvas.prototype.toDataURL;
+ try{
+   for(const blob of [{type:'image/png',size:8},{type:'image/jpeg',size:0},null]){
+     Canvas.prototype.toBlob=function(cb){cb(blob)};
+     const x=make({fg:'#000000',format:'jpeg'});
+     await x.ctx.fns.downloadQR();assert.equal(x.jpeg.length,0);
+     await x.ctx.fns.downloadBulkQr();assert.equal(x.jpeg.length,0);
+     await x.ctx.fns.downloadBulkZip();assert.equal(x.files.length+x.zip.length,0);
+   }
+   Canvas.prototype.toBlob=undefined;
+   for(const data of ['data:image/png;base64,AA==','data:image/jpeg;base64,','data:image/jpeg;base64,!!!','data:,']){
+     Canvas.prototype.toDataURL=()=>data;
+     const x=make({fg:'#000000',format:'jpeg'});
+     await x.ctx.fns.downloadQR();assert.equal(x.jpeg.length,0);
+     assert.equal(await x.ctx.fns.createBulkBlob(x.els.canvas,'jpeg','image/jpeg'),null);
+   }
+   Canvas.prototype.toDataURL=()=> 'data:image/jpeg;base64,AA==';
+   const y=make({fg:'#000000',format:'jpeg'});
+   await y.ctx.fns.downloadQR();assert.equal(y.jpeg.length,1);
+   const b=await y.ctx.fns.createBulkBlob(y.els.canvas,'jpeg','image/jpeg');
+   assert.equal(b.type,'image/jpeg');assert.equal(b.size,1);
+ } finally{Canvas.prototype.toBlob=original;Canvas.prototype.toDataURL=originalUrl}
+});

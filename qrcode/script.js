@@ -2583,6 +2583,19 @@ document.addEventListener('DOMContentLoaded', () => {
     triggerDownload(blobUrl, fileName, true);
   };
 
+  const isValidRasterBlob = (blob, mimeType) => Boolean(blob && blob.size > 0 && blob.type === mimeType);
+
+  const decodeRasterDataUrl = (dataUrl, mimeType) => {
+    const prefix = `data:${mimeType};base64,`;
+    if (typeof dataUrl !== 'string' || !dataUrl.startsWith(prefix)) return null;
+    try {
+      const bytes = atob(dataUrl.slice(prefix.length));
+      return bytes.length > 0 ? Uint8Array.from(bytes, char => char.charCodeAt(0)) : null;
+    } catch (_) {
+      return null;
+    }
+  };
+
   const downloadQR = async () => {
     const templateValidation = validateTemplateInput(state.currentDataType);
     if (state.criticalError || !state.renderReady || els.downloadBtn.disabled || !templateValidation.valid || !isValidContent()) return;
@@ -2621,17 +2634,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const mimeType = getEffectiveMimeType();
-    if (typeof exportCanvas.toBlob === 'function') {
-      exportCanvas.toBlob((blob) => {
-        if (!blob) return;
-        const blobUrl = URL.createObjectURL(blob);
-        triggerDownload(blobUrl, fileName, true);
-      }, mimeType, 0.95);
-      return;
+    try {
+      if (typeof exportCanvas.toBlob === 'function') {
+        exportCanvas.toBlob((blob) => {
+          if (!isValidRasterBlob(blob, mimeType)) return;
+          const blobUrl = URL.createObjectURL(blob);
+          triggerDownload(blobUrl, fileName, true);
+        }, mimeType, 0.95);
+        return;
+      }
+      const dataUrl = exportCanvas.toDataURL(mimeType, 0.95);
+      if (decodeRasterDataUrl(dataUrl, mimeType)) triggerDownload(dataUrl, fileName, false);
+    } catch (error) {
+      console.error('Raster export failed:', error);
     }
-
-    const dataUrl = exportCanvas.toDataURL(mimeType, 0.95);
-    triggerDownload(dataUrl, fileName, false);
   };
 
   const createBulkQrEngine = () => {
@@ -2657,19 +2673,18 @@ document.addEventListener('DOMContentLoaded', () => {
       generatePdfBlob(canvas).then((blob) => resolve(blob)).catch(() => resolve(null));
       return;
     }
-    if (typeof canvas.toBlob === 'function') {
-      canvas.toBlob((blob) => {
-        resolve(blob || null);
-      }, mimeType, 0.95);
-      return;
+    try {
+      if (typeof canvas.toBlob === 'function') {
+        canvas.toBlob((blob) => {
+          resolve(isValidRasterBlob(blob, mimeType) ? blob : null);
+        }, mimeType, 0.95);
+        return;
+      }
+      const bytes = decodeRasterDataUrl(canvas.toDataURL(mimeType, 0.95), mimeType);
+      resolve(bytes ? new Blob([bytes], { type: mimeType }) : null);
+    } catch (_) {
+      resolve(null);
     }
-    const dataUrl = canvas.toDataURL(mimeType, 0.95);
-    const byteString = atob(dataUrl.split(',')[1]);
-    const byteArray = new Uint8Array(byteString.length);
-    for (let i = 0; i < byteString.length; i++) {
-      byteArray[i] = byteString.charCodeAt(i);
-    }
-    resolve(new Blob([byteArray], { type: mimeType }));
   });
 
   const buildBulkExportContext = () => ({
