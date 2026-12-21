@@ -1423,10 +1423,6 @@ class SpeedReaderApp {
         if (this.state.completionRecorded) return false;
         this.state.completionRecorded = true;
         // 別タブで完了した履歴を読み込み、今回の1回だけ加える。保存不可時は画面内の履歴を保つ。
-        try {
-            const latest = this.historySaveFailed ? null : localStorage.getItem('pikalab_speed_reader_history');
-            if (latest) this.historyData = normalizeHistoryData(JSON.parse(latest));
-        } catch (_) { /* 保存禁止・破損時もトレーニングは継続する。 */ }
         const { elapsedSeconds, wordCount, actualWpm } = this.getAttemptStats();
 
         let targetWpm = 250;
@@ -1436,8 +1432,35 @@ class SpeedReaderApp {
 
         const ratio = actualWpm / targetWpm;
 
-        // 履歴データの更新
-        const today = new Date().toLocaleDateString('sv-SE');
+        const attempt = { today: new Date().toLocaleDateString('sv-SE'), elapsedSeconds, wordCount, actualWpm, category: this.state.currentCategory };
+        const previousBadges = new Set(this.historyData.unlockedBadges || []);
+        const pending = this.pendingReadingCompletions ||= [];
+        pending.push(attempt);
+        let latestRead = false;
+        try {
+            const raw = localStorage.getItem('pikalab_speed_reader_history');
+            const parsed = raw === null ? null : JSON.parse(raw);
+            if (raw !== null && (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))) {
+                throw new Error('Invalid history data');
+            }
+            this.historyData = normalizeHistoryData(parsed);
+            latestRead = true;
+        } catch (_) {
+            // Keep new readings locally until the stored history can be read safely.
+        }
+        let newlyUnlocked = [];
+        if (latestRead) {
+            for (const entry of pending) newlyUnlocked.push(...this.applyReadingCompletion(entry));
+            if (this.saveHistoryData()) this.pendingReadingCompletions = [];
+        } else {
+            newlyUnlocked = this.applyReadingCompletion(attempt);
+            this.historySaveFailed = true;
+        }
+        newlyUnlocked = newlyUnlocked.filter(id => !previousBadges.has(id));
+        return { elapsedSeconds, actualWpm, targetWpm, ratio, newlyUnlocked };
+    }
+
+    applyReadingCompletion({ today, elapsedSeconds, wordCount, actualWpm, category }) {
         this.historyData.readCount++;
         if (actualWpm > this.historyData.maxWpm) {
             this.historyData.maxWpm = actualWpm;
@@ -1445,7 +1468,7 @@ class SpeedReaderApp {
         this.historyData.totalWords += wordCount;
         this.historyData.totalDuration += Math.round(elapsedSeconds);
 
-        if (this.state.currentCategory) {
+        if (category) {
             if (!this.historyData.categoryCounts) {
                 this.historyData.categoryCounts = {
                     'low-elem': 0,
@@ -1454,7 +1477,7 @@ class SpeedReaderApp {
                     'high': 0
                 };
             }
-            this.historyData.categoryCounts[this.state.currentCategory] = (this.historyData.categoryCounts[this.state.currentCategory] || 0) + 1;
+            this.historyData.categoryCounts[category] = (this.historyData.categoryCounts[category] || 0) + 1;
         } else {
             if (!this.historyData.customCount) this.historyData.customCount = 0;
             this.historyData.customCount++;
@@ -1463,10 +1486,7 @@ class SpeedReaderApp {
         if (!this.historyData.dailyHistory) this.historyData.dailyHistory = {};
         this.historyData.dailyHistory[today] = (this.historyData.dailyHistory[today] || 0) + 1;
 
-        // 新しいバッジの獲得判定
-        const newlyUnlocked = this.checkAndUnlockBadges(actualWpm);
-        this.saveHistoryData();
-        return { elapsedSeconds, actualWpm, targetWpm, ratio, newlyUnlocked };
+        return this.checkAndUnlockBadges(actualWpm);
     }
 
     showCompletionFeedback({ showLegacy = true } = {}) {
@@ -1963,9 +1983,11 @@ class SpeedReaderApp {
         try {
             localStorage.setItem('pikalab_speed_reader_history', JSON.stringify(this.historyData));
             this.historySaveFailed = false;
+            return true;
         } catch (e) {
             this.historySaveFailed = true;
             console.error('Failed to save history data:', e);
+            return false;
         }
     }
 
