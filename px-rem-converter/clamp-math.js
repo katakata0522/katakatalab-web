@@ -31,6 +31,7 @@
     var highPx = Math.max(minPx, maxPx);
     var minRem = roundTo(lowPx / rootPx, 4);
     var maxRem = roundTo(highPx / rootPx, 4);
+    if (!Number.isFinite(minRem) || !Number.isFinite(maxRem)) return null;
 
     if (lowPx === highPx) {
       return {
@@ -46,6 +47,7 @@
     var slopeVw = roundTo(slope * 100, 4);
     var interceptPx = minPx - slope * minVw;
     var interceptRem = roundTo(interceptPx / rootPx, 4);
+    if (!Number.isFinite(slopeVw) || !Number.isFinite(interceptRem)) return null;
 
     var sign = slopeVw >= 0 ? ' + ' : ' - ';
     var absSlopeVw = Math.abs(slopeVw);
@@ -79,6 +81,7 @@
     for (var i = 0; i < DEFAULT_SCALE.length; i += 1) {
       var item = DEFAULT_SCALE[i];
       var rem = roundTo(item.px / base, 4);
+      if (!Number.isFinite(rem)) return null;
       lines.push('  ' + item.token + ': ' + rem + 'rem; /* ' + item.px + 'px */');
     }
     lines.push('}');
