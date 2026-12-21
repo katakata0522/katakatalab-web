@@ -547,9 +547,12 @@ document.addEventListener('DOMContentLoaded', () => {
     copyScaleBtn: document.getElementById('copyScaleBtn')
   };
   let currentClampCss = '';
+  let clampCopyGeneration = 0;
 
   function updateClampPreview() {
     if (!clampEls.output || !clampEls.minPx || !clampEls.maxPx || !clampEls.minVw || !clampEls.maxVw) return;
+    clampCopyGeneration += 1;
+    if (clampEls.status) clampEls.status.textContent = '';
     const rootVal = getRoot();
     const math = typeof window !== 'undefined' ? window.PxRemClampMath : null;
     if (!math || !Number.isFinite(rootVal)) {
@@ -582,20 +585,16 @@ document.addEventListener('DOMContentLoaded', () => {
         el.addEventListener('input', updateClampPreview);
       }
     });
-    if (els.rootPresets && typeof els.rootPresets.forEach === 'function') {
-      els.rootPresets.forEach(btn => {
-        if (btn && typeof btn.addEventListener === 'function') {
-          btn.addEventListener('click', () => setTimeout(updateClampPreview, 0));
-        }
-      });
-    }
     if (clampEls.copyBtn && typeof clampEls.copyBtn.addEventListener === 'function') {
       clampEls.copyBtn.addEventListener('click', () => {
         updateClampPreview();
         if (!currentClampCss) return;
+        const generation = clampCopyGeneration;
         copyText(currentClampCss).then(() => {
+          if (generation !== clampCopyGeneration) return;
           if (clampEls.status) clampEls.status.textContent = pageLang === 'en' ? 'Copied clamp() CSS.' : 'clamp() のCSSをコピーしました。';
         }).catch(() => {
+          if (generation !== clampCopyGeneration) return;
           if (clampEls.status) clampEls.status.textContent = pageLang === 'en' ? 'Copy failed. Select the expression above manually.' : 'コピーに失敗しました。上の式を手動でコピーしてください。';
         });
       });
