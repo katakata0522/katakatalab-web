@@ -218,7 +218,7 @@ function createRuntime(options = {}) {
     }
     const context = {
         Date: VirtualDate,
-        document, navigator: {}, console: { warn: (...args) => errors.push(args), error: (...args) => errors.push(args) },
+        document, navigator: options.navigator || {}, isSecureContext: Boolean(options.isSecureContext), console: { warn: (...args) => errors.push(args), error: (...args) => errors.push(args) },
         localStorage: {
             getItem(key) {
                 if (options.storageReadBlocked) throw new Error('Storage read blocked');
