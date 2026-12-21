@@ -488,13 +488,20 @@ async function storageSuite() {
         assert.equal(await text(page, '#vis-display'), '3/8'); record.savedProfile = stored;
     }, { storage: { [PROFILE]: JSON.stringify({ darkMode: true, reduceMotion: false, unrelatedLab: { keep: 'shared-profile-value', count: 17 } }) } });
     const corrupt = [['malformed', '{broken'], ['null', 'null'], ['array', '[1,2]'], ['number', '42'],
+        ['boolean', 'false'], ['string', '""'], ['empty', ''],
         ['wrong-types', JSON.stringify({ darkMode: 'false', reduceMotion: 1, unrelatedLab: 'keep' })]];
     for (const [name, value] of corrupt) await runCase(`storage-${name}-runtime-usable`, async page => {
         assert.equal(await page.locator('body').evaluate(node => node.classList.contains('theme-light')), false);
         await openModal(page, 'settings-modal'); await page.locator('#dark-mode-toggle').click(); await page.keyboard.press('Escape');
         assert.equal(await page.locator('body').evaluate(node => node.classList.contains('theme-light')), true);
-        const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), PROFILE);
-        assert.equal(stored.darkMode, false); assert.equal(typeof stored.reduceMotion, 'boolean');
+        const raw = await page.evaluate(key => localStorage.getItem(key), PROFILE);
+        if (name === 'wrong-types') {
+            const stored = JSON.parse(raw);
+            assert.equal(stored.darkMode, false); assert.equal(typeof stored.reduceMotion, 'boolean');
+            assert.equal(stored.unrelatedLab, 'keep');
+        } else {
+            assert.equal(raw, value, 'Unreadable existing profile must not be overwritten');
+        }
         await tab(page, 'calc'); await numberInput(page, '#calc-n1', 4); await numberInput(page, '#calc-n2', 4);
         assert.equal(await text(page, '#calc-res-text'), '8/5');
         await tab(page, 'secret'); await egyptInput(page, 3, 4); await page.locator('#btn-calc-egypt').click(); await assertEgypt(page, 3, 4);
