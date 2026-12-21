@@ -209,17 +209,30 @@ document.addEventListener('DOMContentLoaded', () => {
     ].join('\n');
   }
 
+  let metaCopyGeneration = 0;
   function updateMetaSnippet() {
     if (!els.ogpCodeOutput) return;
-    els.ogpCodeOutput.textContent = buildMetaSnippet();
+    const snippet = buildMetaSnippet();
+    if (els.ogpCodeOutput.textContent !== snippet) {
+      metaCopyGeneration++;
+      if (els.ogpCopyStatus) els.ogpCopyStatus.textContent = '';
+      if (els.manualOgpMetaCopy) {
+        els.manualOgpMetaCopy.hidden = true;
+        els.manualOgpMetaCopy.value = '';
+      }
+    }
+    els.ogpCodeOutput.textContent = snippet;
   }
 
   function copyMetaSnippet() {
     const snippet = buildMetaSnippet();
+    const generation = ++metaCopyGeneration;
+    const isCurrent = () => generation === metaCopyGeneration;
     const setStatus = (msg) => {
-      if (els.ogpCopyStatus) els.ogpCopyStatus.textContent = msg;
+      if (isCurrent() && els.ogpCopyStatus) els.ogpCopyStatus.textContent = msg;
     };
     const showManual = () => {
+      if (!isCurrent()) return;
       if (els.manualOgpMetaCopy) {
         els.manualOgpMetaCopy.value = snippet;
         els.manualOgpMetaCopy.hidden = false;
@@ -233,7 +246,14 @@ document.addEventListener('DOMContentLoaded', () => {
       els.manualOgpMetaCopy.value = '';
     }
     if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      Promise.resolve(navigator.clipboard.writeText(snippet))
+      let operation;
+      try {
+        operation = navigator.clipboard.writeText(snippet);
+      } catch (_) {
+        showManual();
+        return;
+      }
+      Promise.resolve(operation)
         .then(() => {
           setStatus(t('OGPメタタグをコピーしました！', 'Copied OGP meta tags!'));
         })
