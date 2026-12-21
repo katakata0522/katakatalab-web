@@ -17,19 +17,28 @@
   }
 
   function waitForImageDecode(image, timeoutMs) {
+    let timer;
+    let loadHandler;
+    let errorHandler;
     const decodePromise = image.decode
       ? image.decode()
       : new Promise((resolve, reject) => {
-          image.onload = resolve;
-          image.onerror = reject;
+          loadHandler = resolve;
+          errorHandler = reject;
+          image.onload = loadHandler;
+          image.onerror = errorHandler;
         });
 
     return Promise.race([
       decodePromise,
       new Promise((_, reject) => {
-        setTimeout(() => reject(new Error('decode-timeout')), timeoutMs);
+        timer = setTimeout(() => reject(new Error('decode-timeout')), timeoutMs);
       }),
-    ]);
+    ]).finally(() => {
+      clearTimeout(timer);
+      if (loadHandler && image.onload === loadHandler) image.onload = null;
+      if (errorHandler && image.onerror === errorHandler) image.onerror = null;
+    });
   }
 
   async function decodeObjectUrl(objectUrl) {
