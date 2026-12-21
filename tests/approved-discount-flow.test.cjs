@@ -40,3 +40,18 @@ test('calculator-only edits do not rebuild saved memo rows, but actual mutations
  await h.es.btnCartCustom.click();assert.equal(h.api.state.cart.length,2);assert.ok(resets>0);assert.ok(appends>0);
  const before=resets;await h.es.cartClearBtn.click();assert.equal(h.api.state.cart.length,0);assert.ok(resets>before);assert.equal(JSON.parse(h.storage.get(key)).items.length,0);
 });
+
+for(const reason of ['date','shop','capacity']) {
+ test('memo retry survives '+reason+' validation without duplicating or overwriting records',async()=>{
+   const seed=load();await fill(seed);await seed.es.btnCartCustom.click();const sample=JSON.parse(seed.storage.get(key)).items[0];
+   const raw=JSON.stringify({version:1,items:Array.from({length:reason==='capacity'?199:1},(_,i)=>({...sample,id:'seed-'+i}))});
+   const h=load({saved:{[key]:raw}});await fill(h);const original=h.context.localStorage.setItem;
+   h.context.localStorage.setItem=()=>{throw Error('quota')};await h.es.btnCartCustom.click();
+   const ids=h.api.state.cart.map(x=>x.id);assert.equal(h.storage.get(key),raw);assert.equal(h.es.memoRetry.hidden,false);
+   if(reason==='date'){h.es.memoDate.value='';await h.es.memoDate.fire('input');}
+   if(reason==='shop')h.es.memoShop.value='x'.repeat(101);
+   await h.es.btnCartCustom.click();assert.equal(h.es.memoRetry.hidden,false);assert.deepEqual(h.api.state.cart.map(x=>x.id),ids);
+   assert.equal(h.storage.get(key),raw);h.context.localStorage.setItem=original;await h.es.memoRetry.click();
+   assert.equal(h.es.memoRetry.hidden,true);assert.deepEqual(JSON.parse(h.storage.get(key)).items.map(x=>x.id),Array.from(ids));
+ });
+}
