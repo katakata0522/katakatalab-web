@@ -57,3 +57,20 @@ test('QR ZIP keeps the start-time prefix for both archive and member names durin
   assert.deepEqual(files.slice(2),['edited_one.png','edited_two.png']);
   assert.deepEqual(downloads,['original_bundle.zip','edited_bundle.zip']);
 });
+
+
+test('QR per-file export never mixes rows or overwrites status after CSV replacement',async()=>{
+  for(const scenario of ['normal','during-first','after-first','clear-after-first','after-last','new-job']){
+    const rows=[{name:'a'},{name:'b'},{name:'c'}],fresh=[{name:'x'},{name:'y'}],downloads=[];
+    const c={state:{bulkRows:rows},els:{bulkDownloadBtn:{disabled:false},bulkStatus:{textContent:'preview'}},buildBulkExportContext:()=>({format:'png',mimeType:'image/png',prefix:'qr',extension:'png'}),isProOnlyFormat:()=>false,isProPlan:()=>true,isWhiteQrOnWhiteOutput:()=>false,createBulkQrEngine:()=>({}),buildBulkRowCanvas:(_,row)=>row,buildBulkRowFileName:row=>row.name,URL:{createObjectURL:x=>x},triggerDownload:(_,name)=>downloads.push(name),t:(key,p={})=>key+JSON.stringify(p),console:{error(){}},setPlanStatus(){},wait:async()=>{}};
+    const replace=(next)=>{c.state.bulkRows=next;c.els.bulkStatus.textContent='new-preview';c.els.bulkDownloadBtn.disabled=next.length===0;};
+    let calls=0, waits=0;
+    c.createBulkBlob=async(row)=>{calls++;if(calls===1&&scenario==='during-first')replace(fresh);return row.name;};
+    c.wait=async()=>{waits++;if(waits===1&&['after-first','clear-after-first','new-job'].includes(scenario)){replace(scenario==='clear-after-first'?[]:fresh);if(scenario==='new-job')await c.run();}if(waits===3&&scenario==='after-last')replace(fresh);};
+    vm.runInNewContext(between(qr,'  const processBulkRows =','  const downloadBulkZip =')+'globalThis.run=downloadBulkQr;',c);
+    await c.run();
+    if(scenario==='normal'){assert.deepEqual(downloads,['a','b','c']);assert.match(c.els.bulkStatus.textContent,/bulk.saved/);assert.equal(c.els.bulkDownloadBtn.disabled,false);}
+    else if(scenario==='new-job'){assert.deepEqual(downloads,['a','x','y']);assert.match(c.els.bulkStatus.textContent,/bulk.saved/);assert.equal(c.els.bulkDownloadBtn.disabled,false);}
+    else{assert.deepEqual(downloads,scenario==='during-first'?[]:scenario==='after-last'?['a','b','c']:['a']);assert.equal(c.els.bulkStatus.textContent,'new-preview');assert.equal(c.els.bulkDownloadBtn.disabled,scenario==='clear-after-first');}
+  }
+});
