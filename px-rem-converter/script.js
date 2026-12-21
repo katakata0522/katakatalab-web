@@ -554,6 +554,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const math = typeof window !== 'undefined' ? window.PxRemClampMath : null;
     if (!math || !Number.isFinite(rootVal)) {
       currentClampCss = '';
+      if (clampEls.copyBtn) clampEls.copyBtn.disabled = true;
       clampEls.output.textContent = pageLang === 'en' ? 'Enter a valid root size and positive numbers.' : '有効な基準サイズと正の数値を入力してください。';
       return;
     }
@@ -566,10 +567,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     if (!result) {
       currentClampCss = '';
+      if (clampEls.copyBtn) clampEls.copyBtn.disabled = true;
       clampEls.output.textContent = pageLang === 'en' ? 'Ensure Max viewport width > Min viewport width and all values > 0.' : '最大画面幅 > 最小画面幅かつすべて正の数値を入力してください。';
       return;
     }
     currentClampCss = `font-size: ${result.css};`;
+    if (clampEls.copyBtn) clampEls.copyBtn.disabled = false;
     clampEls.output.textContent = currentClampCss;
   }
 
