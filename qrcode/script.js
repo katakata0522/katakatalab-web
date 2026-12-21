@@ -3085,8 +3085,13 @@ document.addEventListener('DOMContentLoaded', () => {
     els.sidebarBackdrop.setAttribute('aria-hidden', 'true');
   };
 
-  const stopScanner = () => {
+  let scannerRevision = 0;
+  let scannerStarting = false;
+  const stopScanner = (statusKey = 'scanner.idle') => {
+    scannerRevision++;
+    scannerStarting = false;
     state.scanning = false;
+    state.scanDetector = null;
     if (state.scannerTimer) {
       clearTimeout(state.scannerTimer);
       state.scannerTimer = null;
@@ -3101,7 +3106,7 @@ document.addEventListener('DOMContentLoaded', () => {
       els.scannerVideo.srcObject = null;
     }
 
-    els.scannerStatus.textContent = t('scanner.idle');
+    els.scannerStatus.textContent = t(statusKey);
     updateScannerUi();
   };
 
@@ -3117,14 +3122,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  const scheduleScanLoop = () => {
-    if (!state.scanning || !state.scanDetector) return;
+  const scheduleScanLoop = (revision = scannerRevision) => {
+    if (revision !== scannerRevision || !state.scanning || !state.scanDetector) return;
 
     state.scannerTimer = setTimeout(async () => {
-      if (!state.scanning) return;
+      if (revision !== scannerRevision || !state.scanning) return;
+      state.scannerTimer = null;
 
       try {
         const codes = await state.scanDetector.detect(els.scannerVideo);
+        if (revision !== scannerRevision || !state.scanning) return;
         if (codes.length > 0) {
           const value = codes[0].rawValue || '';
           const matched = compareScanResult(value);
@@ -3136,15 +3143,15 @@ document.addEventListener('DOMContentLoaded', () => {
             : t('scanner.unmatchedStatus');
         }
       } catch (error) {
-        console.error('Scanner detect failed:', error);
+        if (revision === scannerRevision) console.error('Scanner detect failed:', error);
       }
 
-      scheduleScanLoop();
+      scheduleScanLoop(revision);
     }, 300);
   };
 
   const startScanner = async () => {
-    if (state.scanning) return;
+    if (state.scanning || scannerStarting) return;
 
     if (!('BarcodeDetector' in window)) {
       els.scannerStatus.textContent = t('scanner.unsupportedBarcode');
@@ -3155,9 +3162,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    const revision = ++scannerRevision;
+    scannerStarting = true;
     try {
       state.scanDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
-      state.scannerStream = await navigator.mediaDevices.getUserMedia({
+      const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: 'environment' },
           width: { ideal: 1280 },
@@ -3165,17 +3174,24 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         audio: false
       });
-      els.scannerVideo.srcObject = state.scannerStream;
+      if (revision !== scannerRevision) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      state.scannerStream = stream;
+      els.scannerVideo.srcObject = stream;
       await els.scannerVideo.play();
+      if (revision !== scannerRevision) return;
+      scannerStarting = false;
       state.scanning = true;
       els.scannerStatus.textContent = t('scanner.starting');
       els.scannerResult.textContent = '';
       updateScannerUi();
-      scheduleScanLoop();
+      scheduleScanLoop(revision);
     } catch (error) {
+      if (revision !== scannerRevision) return;
       console.error('Scanner start failed:', error);
-      els.scannerStatus.textContent = t('scanner.startFailed');
-      stopScanner();
+      stopScanner('scanner.startFailed');
     }
   };
 
