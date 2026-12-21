@@ -473,7 +473,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderSplitView(diff, mode);
       renderUnifiedView(diff);
       // Copy is derived from raw line differences, never reconstructed from HTML.
-      unifiedLinesCache = rawDiffLines(Diff.diffLines(compOriginal, compNew));
+      unifiedLinesCache = rawDiffLines(mode === 'lines' ? diff : Diff.diffLines(compOriginal, compNew));
       lastComparison = { original, newText: newTxt, mode };
       comparisonDirty = false;
       els.btnCopyDiff.disabled = false;
