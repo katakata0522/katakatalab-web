@@ -543,9 +543,14 @@ function readPortalProfile(requireReadableStorage = false) {
         return {};
     }
     try {
-        const data = stored ? JSON.parse(stored) : null;
-        return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+        if (stored === null) return {};
+        const data = JSON.parse(stored);
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            throw new TypeError('Invalid shared profile');
+        }
+        return data;
     } catch (error) {
+        if (requireReadableStorage) throw error;
         console.error('Failed to parse settings:', error);
         return {};
     }
