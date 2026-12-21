@@ -13,3 +13,19 @@ test('quota failure keeps previous snapshot; retry uses same item without duplic
 test('reset keeps memo; all-delete confirmation cancel keeps it; confirmed empty persists',async()=>{let allow=false;const h=load({extras:{confirm:()=>allow}});await fill(h);await h.es.btnCartCustom.click();await h.es.resetAllBtn.click();assert.equal(h.api.state.cart.length,1);await h.es.cartClearBtn.click();assert.equal(h.api.state.cart.length,1);allow=true;await h.es.cartClearBtn.click();assert.equal(h.api.state.cart.length,0);assert.equal(JSON.parse(h.storage.get(key)).items.length,0)});
 
 test('manual emptying followed by quick add starts from zero, never a retained old price',async()=>{const quick=element();quick.dataset.add='100';const h=load({lists:{'.quick-add-buttons button':[quick]}});await fill(h);h.es.price.value='';await h.es.price.fire('input');await quick.click();assert.equal(h.api.state.price,100);assert.equal(h.es.price.value,100)});
+
+for(const scenario of ['untouched','draft','delete-success','delete-failure','delete-retry','stale-delete']){
+ test('discard warning reflects unsaved memo: '+scenario,async()=>{
+  let handler;const item={id:'qa',price:1000,percent:20,extraDisc:0,origPrice:1000,finalPrice:800,savedAmount:200,shopName:'QA',date:'2026-12-21',taxType:'included',taxRate:1.1,isExtraEnabled:false};const raw=JSON.stringify({version:1,items:[item]});const h=load({saved:{[key]:raw},extras:{window:{addEventListener(k,f){if(k==='beforeunload')handler=f},scrollTo(){},requestAnimationFrame:f=>f()}}});assert.equal(h.api.state.cart.length,1);assert.equal(typeof handler,'function');const set=h.context.localStorage.setItem;
+  if(scenario==='draft')await fill(h,'500','20');
+  if(scenario.startsWith('delete')||scenario==='stale-delete'){
+    if(scenario==='delete-failure'||scenario==='delete-retry')h.context.localStorage.setItem=()=>{throw Error('quota')};
+    if(scenario==='stale-delete')h.storage.set(key,JSON.stringify({version:1,items:[{...item,id:'replacement'}]}));
+    h.api.removeFromCart('qa');assert.equal(h.api.state.cart.length,0);
+    if(scenario==='delete-retry'){h.context.localStorage.setItem=set;await h.es.memoRetry.click();}
+  }
+  const event={prevented:false,preventDefault(){this.prevented=true}};handler(event);
+  const expected=['draft','delete-failure','stale-delete'].includes(scenario);assert.equal(event.prevented,expected);
+  assert.equal(JSON.parse(h.storage.get(key)).items.length,['delete-success','delete-retry'].includes(scenario)?0:1);
+ });
+}
