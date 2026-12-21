@@ -146,6 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderBaseRows();
     syncTaxRateAvailability();
     render();
+    updateCartDrawer();
   }
 
   function bindEvents() {
@@ -585,20 +586,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!state.priceEntered || !state.priceValid || (state.isExtraEnabled && !state.extraValid)) {
       els.resultList.style.display = 'none';
       els.emptyState.style.display = 'block';
-      updateCartDrawer();
       return;
     }
 
     els.resultList.style.display = 'block';
     els.emptyState.style.display = 'none';
 
-    // カートドロワーの現在の状態を維持
-    updateCartDrawer();
-
-    // 1. 自由入力行の更新
-    renderCustomRow();
-
-    // 2. 固定リストの「中身のテキストのみ」を書き換える超高速差分レンダリング！
+    // 固定リストの「中身のテキストのみ」を書き換える超高速差分レンダリング！
     const rows = els.resultList.querySelectorAll('.discount-item:not(.custom-row)');
     rows.forEach(row => {
       const percent = parseInt(row.dataset.percent, 10);

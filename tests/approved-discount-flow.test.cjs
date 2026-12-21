@@ -29,3 +29,14 @@ for(const scenario of ['untouched','draft','delete-success','delete-failure','de
   assert.equal(JSON.parse(h.storage.get(key)).items.length,['delete-success','delete-retry'].includes(scenario)?0:1);
  });
 }
+
+test('calculator-only edits do not rebuild saved memo rows, but actual mutations still redraw',async()=>{
+ const h=load({extras:{confirm:()=>true}});await fill(h,'1000','20');await h.es.btnCartCustom.click();
+ const stored=h.storage.get(key);const list=h.es.cartItems;
+ const originalAppend=list.appendChild;let appends=0;list.appendChild=function(node){appends++;return originalAppend.call(this,node)};
+ const originalReset=list.replaceChildren;let resets=0;list.replaceChildren=function(...nodes){resets++;return originalReset.apply(this,nodes)};
+ for(const [price,rate] of [['10000','30'],['','20'],['400','10'],['20','101'],['500','20']])await fill(h,price,rate);
+ assert.equal(appends,0);assert.equal(resets,0);assert.equal(h.storage.get(key),stored);assert.equal(h.api.state.cart.length,1);
+ await h.es.btnCartCustom.click();assert.equal(h.api.state.cart.length,2);assert.ok(resets>0);assert.ok(appends>0);
+ const before=resets;await h.es.cartClearBtn.click();assert.equal(h.api.state.cart.length,0);assert.ok(resets>before);assert.equal(JSON.parse(h.storage.get(key)).items.length,0);
+});
