@@ -2884,7 +2884,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (successCount === 0) throw new Error('No QR files could be generated');
       const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-      const zipName = `${sanitizePrefix(els.filePrefix.value)}_bundle.zip`;
+      const zipName = `${context.prefix}_bundle.zip`;
       downloadBlob(zipBlob, zipName);
       const status = stoppedForWhiteBackground
         ? bulkWhiteOutputStatus(successCount, totalCount)
