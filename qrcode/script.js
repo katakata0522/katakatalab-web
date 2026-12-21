@@ -2742,11 +2742,13 @@ document.addEventListener('DOMContentLoaded', () => {
       qrEngine,
       delayMs,
       onBlob,
-      rows
+      rows,
+      isCurrent = () => true
     } = options;
 
     let successCount = 0;
     for (let i = 0; i < (rows ?? state.bulkRows).length; i++) {
+      if (!isCurrent()) return { successCount, stoppedForInputChange: true };
       // Color controls can change between asynchronous rows. Do not encode
       // a blank row even if the batch passed its initial check.
       if (isWhiteQrOnWhiteOutput(context.format)) {
@@ -2761,6 +2763,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const exportCanvas = buildBulkRowCanvas(qrEngine, row, context.format);
         const blob = await createBulkBlob(exportCanvas, context.format, context.mimeType);
+        if (!isCurrent()) return { successCount, stoppedForInputChange: true };
         if (blob) {
           const fileName = buildBulkRowFileName(row, i, context.prefix, context.extension);
           await onBlob(blob, fileName, i, row);
@@ -2773,6 +2776,7 @@ document.addEventListener('DOMContentLoaded', () => {
       await wait(delayMs);
     }
 
+    if (!isCurrent()) return { successCount, stoppedForInputChange: true };
     return { successCount, stoppedForWhiteBackground: false };
   };
 
@@ -2805,17 +2809,22 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const totalCount = state.bulkRows.length;
-    const { successCount, stoppedForWhiteBackground } = await processBulkRows({
+    const rows = state.bulkRows;
+    const isCurrent = () => state.bulkRows === rows;
+    const totalCount = rows.length;
+    const { successCount, stoppedForWhiteBackground, stoppedForInputChange } = await processBulkRows({
       context,
       qrEngine,
       delayMs: 120,
+      rows,
+      isCurrent,
       onBlob: async (blob, fileName) => {
         const blobUrl = URL.createObjectURL(blob);
         triggerDownload(blobUrl, fileName, true);
       }
     });
 
+    if (stoppedForInputChange || !isCurrent()) return;
     els.bulkStatus.textContent = stoppedForWhiteBackground
       ? bulkWhiteOutputStatus(successCount, totalCount)
       : successCount === totalCount
