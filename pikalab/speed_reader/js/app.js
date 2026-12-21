@@ -1889,7 +1889,7 @@ class SpeedReaderApp {
                 btn.setAttribute('aria-selected', 'true');
                 btn.tabIndex = 0;
                 if (tabId === 'settings') {
-                    this.renderReport();
+                    this.renderReport(this.getReportHistory());
                 }
             } else {
                 content.classList.add('hidden');
@@ -1987,18 +1987,31 @@ class SpeedReaderApp {
         return newlyUnlocked;
     }
 
-    renderReport() {
+    getReportHistory() {
+        if (this.historySaveFailed || this.unsavedHistoryBase) return this.historyData;
+        try {
+            const raw = localStorage.getItem('pikalab_speed_reader_history');
+            if (raw === null) return normalizeHistoryData(null);
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                return normalizeHistoryData(parsed);
+            }
+        } catch (_) { /* Keep the in-memory history if storage is unavailable. */ }
+        return this.historyData;
+    }
+
+    renderReport(history = this.historyData) {
         if (this.els.reportReadCount) {
-            this.els.reportReadCount.textContent = `${this.historyData.readCount}冊`;
+            this.els.reportReadCount.textContent = `${history.readCount}冊`;
         }
         if (this.els.reportMaxWpm) {
-            this.els.reportMaxWpm.textContent = String(this.historyData.maxWpm);
+            this.els.reportMaxWpm.textContent = String(history.maxWpm);
         }
         if (this.els.reportTotalWords) {
-            this.els.reportTotalWords.textContent = String(this.historyData.totalWords);
+            this.els.reportTotalWords.textContent = String(history.totalWords);
         }
         if (this.els.reportTotalDuration) {
-            const sec = this.historyData.totalDuration || 0;
+            const sec = history.totalDuration || 0;
             if (sec < 60) {
                 this.els.reportTotalDuration.textContent = `${sec}秒`;
             } else {
@@ -2021,7 +2034,7 @@ class SpeedReaderApp {
                 });
             }
 
-            const counts = dates.map(d => this.historyData.dailyHistory[d.str] || 0);
+            const counts = dates.map(d => history.dailyHistory[d.str] || 0);
             const totalCount = counts.reduce((sum, c) => sum + c, 0);
 
             if (totalCount === 0) {
@@ -2122,7 +2135,7 @@ class SpeedReaderApp {
                 const badge = BADGES[badgeId];
                 if (!badge) return;
 
-                const isUnlocked = this.historyData.unlockedBadges.includes(badgeId);
+                const isUnlocked = history.unlockedBadges.includes(badgeId);
                 const iconEl = card.querySelector('.badge-icon');
                 const descEl = card.querySelector('.badge-desc');
 
