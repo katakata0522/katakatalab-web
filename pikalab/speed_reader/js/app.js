@@ -926,10 +926,9 @@ class SpeedReaderApp {
         }
         const chunkSize = Number.isInteger(size) && size > 0 ? size : 1;
         if (this.segmentCache?.text === text) {
-            const cached = createChunkDataFromSegments(this.segmentCache.segments, chunkSize);
             this.state.chunkDisplayData = createChunkDisplayData(this.segmentCache.segments, this.segmentCache.segmentParts, chunkSize);
-            this.state.totalWordCount = cached.totalWordCount;
-            return cached.chunks.length ? cached.chunks : [UI_TEXT.NO_CONTENT];
+            this.state.totalWordCount = this.segmentCache.segments.length;
+            return this.state.chunkDisplayData.length ? this.state.chunkDisplayData.map(chunk => chunk.text) : [UI_TEXT.NO_CONTENT];
         }
 
         // 不完全なルビ構造のサニタイズ (閉じのない{ や 開きのない} を除去)
@@ -988,11 +987,8 @@ class SpeedReaderApp {
         const segmentParts = segments.map(splitRubyParts);
         this.segmentCache = { text, segments, segmentParts };
         this.state.chunkDisplayData = createChunkDisplayData(segments, segmentParts, chunkSize);
-        const chunkData = createChunkDataFromSegments(segments, chunkSize);
-        this.state.totalWordCount = chunkData.totalWordCount;
-        if (chunkData.chunks.length === 0) return [UI_TEXT.NO_CONTENT];
-
-        return chunkData.chunks;
+        this.state.totalWordCount = segments.length;
+        return this.state.chunkDisplayData.map(chunk => chunk.text);
     }
 
     /**
