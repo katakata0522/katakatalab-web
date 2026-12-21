@@ -208,3 +208,43 @@ test('Eduplayのクリア後再プレイ・キーボード・保護者モーダ�
         }
     }
 });
+
+test('EduPlay preserves unreadable profiles during sound toggle and badge award', {
+    skip: runBrowser ? false : 'Browser checks require Chromium',
+    timeout: 90000
+}, async () => {
+    const server = await serveBuild();
+    let browser;
+    try {
+        const base = 'http://127.0.0.1:' + server.address().port;
+        browser = await chromium.launch({ headless: true });
+        for (const viewport of [{width:390,height:844},{width:768,height:1024},{width:1024,height:768},{width:1366,height:900}]) {
+            const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
+            try {
+                await context.route('**/*', r => new URL(r.request().url()).origin === base ? r.continue() : r.abort());
+                const page = await context.newPage();
+                await page.goto(base + '/pikalab/eduplay/index.html', { waitUntil: 'load' });
+                const button = page.locator('#sound-toggle');
+                for (const raw of ['{broken', '[]', 'null', 'false', '42', '""', '']) {
+                    await page.evaluate(raw => localStorage.setItem('wonder_school_profile_v2', raw), raw);
+                    const before = await button.getAttribute('aria-pressed');
+                    await button.click();
+                    assert.notEqual(await button.getAttribute('aria-pressed'), before);
+                    assert.equal(await page.evaluate(() => localStorage.getItem('wonder_school_profile_v2')), raw);
+                    await page.evaluate(() => EduUtils.awardEduplayBadge());
+                    assert.equal(await page.evaluate(() => localStorage.getItem('wonder_school_profile_v2')), raw);
+                }
+                await page.evaluate(() => localStorage.setItem('wonder_school_profile_v2', '{"future":7,"badges":["other"]}'));
+                await button.click();
+                await page.evaluate(() => EduUtils.awardEduplayBadge());
+                const profile = await page.evaluate(() => JSON.parse(localStorage.getItem('wonder_school_profile_v2')));
+                assert.equal(profile.isMuted, (await button.getAttribute('aria-pressed')) === 'false');
+                assert.equal(profile.future, 7);
+                assert.deepEqual(profile.badges, ['other', 'eduplay']);
+            } finally { await context.close(); }
+        }
+    } finally {
+        try { if (browser) await browser.close(); }
+        finally { await new Promise(resolve => server.close(resolve)); }
+    }
+});
