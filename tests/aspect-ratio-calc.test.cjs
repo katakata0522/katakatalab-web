@@ -41,3 +41,29 @@ test('比率固定ON/OFFの操作UIをスクリプトが提供する', () => {
   assert.match(source, /比率固定 OFF/);
   assert.match(source, /入力サイズから比率を逆算/);
 });
+
+
+test('dimension rounding handles exact half-pixels in both directions', () => {
+  assert.equal(logic.dimensionFromWidth(45, 10, 7), 32);
+  assert.equal(logic.dimensionFromHeight(45, 7, 10), 32);
+  assert.equal(logic.dimensionFromWidth(11, 22, 15), 8);
+  assert.equal(logic.dimensionFromWidth(45, 1, 0.7), 32);
+  assert.equal(logic.dimensionFromHeight(45, 0.7, 1), 32);
+  assert.equal(logic.dimensionFromWidth(1, 1, 0.49999999999999994), null);
+  assert.equal(logic.dimensionFromWidth(1, 1, 0.5), 1);
+  assert.equal(logic.dimensionFromWidth(Number.MAX_SAFE_INTEGER, 1, 1), Number.MAX_SAFE_INTEGER);
+  assert.equal(logic.dimensionFromWidth(Number.MAX_SAFE_INTEGER, 1, 2), null);
+});
+
+test('whole-pixel dimensions match exact integer quotient rounding', () => {
+  for (let size = 1; size <= 100; size++) {
+    for (let w = 1; w <= 40; w++) {
+      for (let h = 1; h <= 40; h++) {
+        const height = Math.floor((2 * size * h + w) / (2 * w)) || null;
+        const width = Math.floor((2 * size * w + h) / (2 * h)) || null;
+        assert.equal(logic.dimensionFromWidth(size, w, h), height);
+        assert.equal(logic.dimensionFromHeight(size, w, h), width);
+      }
+    }
+  }
+});
