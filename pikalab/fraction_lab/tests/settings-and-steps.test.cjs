@@ -21,7 +21,7 @@ function settingsHarness(initial) {
     };
     vm.createContext(context);
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../script.js'), 'utf8'), context);
-    return { context, get stored() { return JSON.parse(stored); }, set stored(value) { stored = JSON.stringify(value); } };
+    return { context, get raw() { return stored; }, get stored() { return JSON.parse(stored); }, set stored(value) { stored = JSON.stringify(value); } };
 }
 
 test('分数ラボの設定変更は他のプロフィール項目を消さない', () => {
@@ -33,8 +33,16 @@ test('分数ラボの設定変更は他のプロフィール項目を消さな�
     assert.equal(h.stored.displayName, '新しい名前');
 });
 
-for (const stored of ['null', '[]', '{broken', '{"darkMode":"false","reduceMotion":"false"}']) {
-    test(`不正なプロフィールでも設定を安全に保存する: ${stored}`, () => {
+for (const stored of ['null', '[]', '{broken', 'false', '""', '']) {
+    test(`malformed existing profile remains recoverable: ${stored}`, () => {
+        const h = settingsHarness(stored);
+        vm.runInContext('loadSettings(); saveSettings();', h.context);
+        assert.equal(h.raw, stored);
+    });
+}
+
+for (const stored of [null, '{"darkMode":"false","reduceMotion":"false"}']) {
+    test(`missing or valid object profile initializes known settings: ${stored}`, () => {
         const h = settingsHarness(stored);
         vm.runInContext('loadSettings(); saveSettings();', h.context);
         assert.equal(h.stored.darkMode, true);
