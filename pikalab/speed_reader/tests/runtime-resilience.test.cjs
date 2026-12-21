@@ -1127,3 +1127,21 @@ test('another tab can repair initial malformed history without losing either rea
  const storage=new Map([[HISTORY_KEY,'null']]);const a=createRuntime({sharedStorage:storage}),b=createRuntime({sharedStorage:storage});
  finishFixture(b);finishFixture(a);assert.equal(JSON.parse(storage.get(HISTORY_KEY)).readCount,2);
 });
+test('chunk processing reuses display join without changing reading data or word counts',()=>{
+ const pure=require(path.join(projectRoot,'js','app.js'));
+ for(const intl of [Intl,{}]){const r=createRuntime({intl});
+  vm.runInContext("globalThis.joinCalls=0; const previousJoin=shouldInsertSpaceBetweenSegments; shouldInsertSpaceBetweenSegments=(...args)=>{globalThis.joinCalls++;return previousJoin(...args)}",r.context);
+  for(const text of ['alpha beta gamma delta epsilon','\u6f22\u5b57{\u304b\u3093\u3058}\u3092\u8aad\u3080\u3002 ABC 12!','   x  y\n z  \t '] ){
+   for(const size of [1,2,3,5,10]){
+    r.context.joinCalls=0;
+    const chunks=r.app.processText(text,size);
+    const segments=Array.from(r.app.segmentCache.segments);
+    const expected=pure.createChunkDataFromSegments(segments,size);
+    assert.deepEqual(Array.from(chunks),expected.chunks);
+    assert.deepEqual(Array.from(r.app.state.chunkDisplayData, x=>x.text),expected.chunks);
+    assert.equal(r.app.state.totalWordCount,expected.totalWordCount);
+    assert.equal(r.context.joinCalls,segments.length-expected.chunks.length);
+   }
+  }
+ }
+});
