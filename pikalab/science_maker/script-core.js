@@ -1012,16 +1012,19 @@ function initShareModal() {
         shareCopyBtn.addEventListener('click', () => {
             shareLinkInput.select();
             shareLinkInput.setSelectionRange(0, 99999);
+            const fallback = () => {
+                let copied = false;
+                try {
+                    copied = document.execCommand('copy') === true;
+                } catch (_) {}
+                showToast(copied ? '📋 リンクをコピーしました！' : 'コピーできませんでした。選択したリンクをコピーしてください。', copied ? 'success' : 'error');
+            };
             try {
-                navigator.clipboard.writeText(shareLinkInput.value).then(() => {
+                Promise.resolve(navigator.clipboard.writeText(shareLinkInput.value)).then(() => {
                     showToast('📋 リンクをコピーしました！', 'success');
-                }).catch(() => {
-                    document.execCommand('copy');
-                    showToast('📋 リンクをコピーしました！', 'success');
-                });
-            } catch (err) {
-                document.execCommand('copy');
-                showToast('📋 リンクをコピーしました！', 'success');
+                }).catch(fallback);
+            } catch (_) {
+                fallback();
             }
         });
     }
