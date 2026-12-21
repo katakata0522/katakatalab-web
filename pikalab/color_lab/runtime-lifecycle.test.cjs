@@ -309,3 +309,26 @@ test('無制限タイムアタックに10問上限を表示せず、通常コー
     h.click('start-challenge-game');
     assert.equal(h.byId('game-level-total').hidden, false);
 });
+
+
+test('clipboard synchronous failure and absent writeText report the existing error', async () => {
+    const flush=()=>new Promise(setImmediate);
+    const run=async clipboard=>{
+        const h=createRuntime({navigator:{clipboard},isSecureContext:true});
+        const code=h.byId('hex-code').textContent;
+        assert.doesNotThrow(()=>h.click('copy-color-btn'));
+        await flush();
+        const toast=h.byId('toast-container').lastElementChild;
+        assert.equal(h.byId('hex-code').textContent,code);
+        return {message:toast.textContent,error:toast.classList.contains('toast-error'),code};
+    };
+    const expected=await run({writeText(){return Promise.reject(Error('synthetic async'))}});
+    assert.equal(expected.error,true);
+    assert.deepEqual(await run({writeText(){throw Error('synthetic sync')}}),expected);
+    assert.deepEqual(await run({}),expected);
+    let copied;
+    const success=await run({writeText(value){copied=value;return Promise.resolve()}});
+    assert.equal(success.error,false);
+    assert.equal(copied,success.code);
+    assert.notEqual(success.message,expected.message);
+});
