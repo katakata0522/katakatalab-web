@@ -13,3 +13,14 @@ test('quota failure keeps previous snapshot; retry uses same item without duplic
 test('reset keeps memo; all-delete confirmation cancel keeps it; confirmed empty persists',async()=>{let allow=false;const h=load({extras:{confirm:()=>allow}});await fill(h);await h.es.btnCartCustom.click();await h.es.resetAllBtn.click();assert.equal(h.api.state.cart.length,1);await h.es.cartClearBtn.click();assert.equal(h.api.state.cart.length,1);allow=true;await h.es.cartClearBtn.click();assert.equal(h.api.state.cart.length,0);assert.equal(JSON.parse(h.storage.get(key)).items.length,0)});
 
 test('manual emptying followed by quick add starts from zero, never a retained old price',async()=>{const quick=element();quick.dataset.add='100';const h=load({lists:{'.quick-add-buttons button':[quick]}});await fill(h);h.es.price.value='';await h.es.price.fire('input');await quick.click();assert.equal(h.api.state.price,100);assert.equal(h.es.price.value,100)});
+
+test('calculator-only edits do not rebuild saved memo rows, but actual mutations still redraw',async()=>{
+ const h=load({extras:{confirm:()=>true}});await fill(h,'1000','20');await h.es.btnCartCustom.click();
+ const stored=h.storage.get(key);const list=h.es.cartItems;
+ const originalAppend=list.appendChild;let appends=0;list.appendChild=function(node){appends++;return originalAppend.call(this,node)};
+ const originalReset=list.replaceChildren;let resets=0;list.replaceChildren=function(...nodes){resets++;return originalReset.apply(this,nodes)};
+ for(const [price,rate] of [['10000','30'],['','20'],['400','10'],['20','101'],['500','20']])await fill(h,price,rate);
+ assert.equal(appends,0);assert.equal(resets,0);assert.equal(h.storage.get(key),stored);assert.equal(h.api.state.cart.length,1);
+ await h.es.btnCartCustom.click();assert.equal(h.api.state.cart.length,2);assert.ok(resets>0);assert.ok(appends>0);
+ const before=resets;await h.es.cartClearBtn.click();assert.equal(h.api.state.cart.length,0);assert.ok(resets>before);assert.equal(JSON.parse(h.storage.get(key)).items.length,0);
+});

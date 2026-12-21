@@ -1,4 +1,4 @@
-const CACHE_NAME = 'katakatalab-v31';
+const CACHE_NAME = 'katakatalab-v32';
 const CACHE_PREFIX = 'katakatalab-';
 const ASSETS = [
     './',
@@ -20,7 +20,7 @@ const ASSETS = [
     './icon-192.png',
     './icon-512.png',
     './ogp.svg',
-    './discount-calc/', './discount-calc/index.html', './discount-calc/style.css?v=20261125', './discount-calc/script.js?v=20261126-tool-updates', './discount-calc/manifest.json'
+    './discount-calc/', './discount-calc/index.html', './discount-calc/style.css?v=20261125', './discount-calc/script.js?v=20261221-cart-render', './discount-calc/manifest.json'
 ];
 
 // Install Service Worker
