@@ -31,4 +31,46 @@ test('Diff title matches explicit compare action',()=>{const html=fs.readFileSyn
 test('Kids repeated muted input does not cancel unrelated speech; positive change preserves playback',()=>{const c=audioContext();c.voice.value='0.5';c.api.updateAudioLevels();assert.equal(c.cancels,0);c.voice.value='0';c.api.updateAudioLevels();assert.equal(c.cancels,1);c.api.updateAudioLevels();c.synth.value='0.2';c.api.updateAudioLevels();assert.equal(c.cancels,1);assert.equal(c.saved,4);});
 test('Password backup warning and neutral numeric preset label retain internal key and defaults',()=>{const html=fs.readFileSync(root+'/password-generator/index.html','utf8');assert.match(html,/暗号化バックアップの復元にも同じマスターパスワードが必要/);assert.match(html,/data-preset="bank">🔢 数字6桁（PIN）/);assert(!html.includes('銀行PIN'));});
 test('QR expiry and logo copy clarify limits in static and translated text',()=>{for(const name of ['qrcode/index.html','qrcode/en/index.html','qrcode/script.js']){const s=fs.readFileSync(root+'/'+name,'utf8');assert(!s.includes('読み取り安全性を自動判定'));assert(!s.includes('automatically review likely scan safety'));assert(!s.includes('リンク切れQRではありません'));}assert.match(fs.readFileSync(root+'/qrcode/index.html','utf8'),/リンク先の公開やドメインが終了/);});
-test('QR ZIP all failures do not download; mixed reports counts; full succeeds',async()=>{for(const count of [0,1,2]){const c={state:{bulkRows:[{},{}]},isProPlan:()=>true,ensureJsZipLoaded:async()=>true,window:{JSZip:class{file(){}async generateAsync(){c.generated++;return 'blob'}}},buildBulkExportContext:()=>({format:'png'}),isWhiteQrOnWhiteOutput:()=>false,allocateBulkZipFileNames:()=>['alpha.png','beta.png'],els:{bulkZipBtn:{disabled:false},bulkStatus:{},filePrefix:{value:'test'}},createBulkQrEngine:()=>({}),processBulkRows:async()=>({successCount:count,stoppedForWhiteBackground:false}),sanitizePrefix:x=>x,downloadBlob(){c.downloads++},t:(key,p={})=>key+JSON.stringify(p),setPlanStatus(s){c.status=s},console:{error(){}},generated:0,downloads:0};vm.runInNewContext(between(qr,'  const downloadBulkZip =','  const collectCurrentPreset =')+'globalThis.run=downloadBulkZip;',c);await c.run();assert.equal(c.downloads,count?1:0);assert.equal(c.generated,count?1:0);assert.equal(c.els.bulkZipBtn.disabled,false);assert.match(c.status,count===0?/zipFailed/:count===1?/"failed":1/:/zipReady/);}});
+test('QR ZIP all failures do not download; mixed reports counts; full succeeds',async()=>{for(const count of [0,1,2]){const c={state:{bulkRows:[{},{}]},isProPlan:()=>true,ensureJsZipLoaded:async()=>true,window:{JSZip:class{file(){}async generateAsync(){c.generated++;return 'blob'}}},buildBulkExportContext:()=>({format:'png',prefix:'test'}),isWhiteQrOnWhiteOutput:()=>false,allocateBulkZipFileNames:()=>['alpha.png','beta.png'],els:{bulkZipBtn:{disabled:false},bulkStatus:{},filePrefix:{value:'test'}},createBulkQrEngine:()=>({}),processBulkRows:async()=>({successCount:count,stoppedForWhiteBackground:false}),sanitizePrefix:x=>x,downloadBlob(){c.downloads++},t:(key,p={})=>key+JSON.stringify(p),setPlanStatus(s){c.status=s},console:{error(){}},generated:0,downloads:0};vm.runInNewContext(between(qr,'  const downloadBulkZip =','  const collectCurrentPreset =')+'globalThis.run=downloadBulkZip;',c);await c.run();assert.equal(c.downloads,count?1:0);assert.equal(c.generated,count?1:0);assert.equal(c.els.bulkZipBtn.disabled,false);assert.match(c.status,count===0?/zipFailed/:count===1?/"failed":1/:/zipReady/);}});
+
+
+test('QR ZIP keeps the start-time prefix for both archive and member names during editing', async () => {
+  const files = [], downloads = [];
+  const c = {
+    state: {bulkRows: [{name:'one'}, {name:'two'}]}, isProPlan: () => true,
+    els: {bulkZipBtn:{disabled:false}, bulkStatus:{}, filePrefix:{value:'original'}},
+    window: {JSZip: class {file(name) {files.push(name);} async generateAsync() {c.els.filePrefix.value='edited'; return 'archive';}}},
+    ensureJsZipLoaded: async () => true,
+    buildBulkExportContext: () => ({format:'png', prefix:c.els.filePrefix.value}),
+    isWhiteQrOnWhiteOutput: () => false,
+    allocateBulkZipFileNames: (rows, context) => rows.map(row => `${context.prefix}_${row.name}.png`),
+    createBulkQrEngine: () => ({}),
+    processBulkRows: async ({rows,onBlob}) => {for(let i=0;i<rows.length;i++) await onBlob('blob','unused',i);return {successCount:rows.length,stoppedForWhiteBackground:false};},
+    sanitizePrefix: x => x, downloadBlob: (blob,name) => downloads.push(name),
+    t: x => x, setPlanStatus() {}, console:{error(){}},
+  };
+  vm.runInNewContext(between(qr,'  const downloadBulkZip =','  const collectCurrentPreset =')+'globalThis.run=downloadBulkZip;',c);
+  await c.run();
+  assert.deepEqual(files, ['original_one.png','original_two.png']);
+  assert.deepEqual(downloads,['original_bundle.zip']);
+  await c.run();
+  assert.deepEqual(files.slice(2),['edited_one.png','edited_two.png']);
+  assert.deepEqual(downloads,['original_bundle.zip','edited_bundle.zip']);
+});
+
+
+test('QR per-file export never mixes rows or overwrites status after CSV replacement',async()=>{
+  for(const scenario of ['normal','during-first','after-first','clear-after-first','after-last','new-job']){
+    const rows=[{name:'a'},{name:'b'},{name:'c'}],fresh=[{name:'x'},{name:'y'}],downloads=[];
+    const c={state:{bulkRows:rows},els:{bulkDownloadBtn:{disabled:false},bulkStatus:{textContent:'preview'}},buildBulkExportContext:()=>({format:'png',mimeType:'image/png',prefix:'qr',extension:'png'}),isProOnlyFormat:()=>false,isProPlan:()=>true,isWhiteQrOnWhiteOutput:()=>false,createBulkQrEngine:()=>({}),buildBulkRowCanvas:(_,row)=>row,buildBulkRowFileName:row=>row.name,URL:{createObjectURL:x=>x},triggerDownload:(_,name)=>downloads.push(name),t:(key,p={})=>key+JSON.stringify(p),console:{error(){}},setPlanStatus(){},wait:async()=>{}};
+    const replace=(next)=>{c.state.bulkRows=next;c.els.bulkStatus.textContent='new-preview';c.els.bulkDownloadBtn.disabled=next.length===0;};
+    let calls=0, waits=0;
+    c.createBulkBlob=async(row)=>{calls++;if(calls===1&&scenario==='during-first')replace(fresh);return row.name;};
+    c.wait=async()=>{waits++;if(waits===1&&['after-first','clear-after-first','new-job'].includes(scenario)){replace(scenario==='clear-after-first'?[]:fresh);if(scenario==='new-job')await c.run();}if(waits===3&&scenario==='after-last')replace(fresh);};
+    vm.runInNewContext(between(qr,'  const processBulkRows =','  const downloadBulkZip =')+'globalThis.run=downloadBulkQr;',c);
+    await c.run();
+    if(scenario==='normal'){assert.deepEqual(downloads,['a','b','c']);assert.match(c.els.bulkStatus.textContent,/bulk.saved/);assert.equal(c.els.bulkDownloadBtn.disabled,false);}
+    else if(scenario==='new-job'){assert.deepEqual(downloads,['a','x','y']);assert.match(c.els.bulkStatus.textContent,/bulk.saved/);assert.equal(c.els.bulkDownloadBtn.disabled,false);}
+    else{assert.deepEqual(downloads,scenario==='during-first'?[]:scenario==='after-last'?['a','b','c']:['a']);assert.equal(c.els.bulkStatus.textContent,'new-preview');assert.equal(c.els.bulkDownloadBtn.disabled,scenario==='clear-after-first');}
+  }
+});

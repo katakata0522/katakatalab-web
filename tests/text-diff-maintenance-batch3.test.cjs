@@ -12,3 +12,12 @@ test('unified rows retain genuine empty lines without phantom terminal row',()=>
 test('rejected fallback removes temporary textarea',async()=>{const h=load();compare(h,'a','b');h.context.navigator.clipboard=undefined;h.context.document.execCommand=()=>{throw Error('denied')};h.api.copyUnifiedDiff();await flush();assert(h.context.document.body.children.every(e=>e.removed));assert.equal(h.es.manualCopyDiff.hidden,false)});
 
 test('English page does not load body-wide translation over user text',()=>{const fs=require('node:fs'),path=require('node:path');const root=process.env.SOURCE_ROOT||path.resolve(__dirname,'..');const html=fs.readFileSync(path.join(root,'text-diff/en/index.html'),'utf8');assert.doesNotMatch(html,/<script[^>]+english-runtime\.js/);});
+
+function setupUndo(lang){let tick; const paste=element();paste.dataset.target='original';const mode=Object.assign(element(),{value:'lines',checked:true});const h=controller('text-diff','runCompare',{lang,lists:{'input[name="diffMode"]':[mode],'.btn-paste':[paste]},extras:{Diff,setInterval:fn=>{tick=fn;return 1},clearInterval:()=>{tick=null}}});return {...h,paste,expire(){for(let i=0;i<100&&tick;i++)tick()}}}
+async function clearForUndo(h,a='old left',b='old right'){h.es.textOriginal.value=a;h.es.textNew.value=b;await h.es.clearBtn.fire('click');assert.deepEqual([h.es.textOriginal.value,h.es.textNew.value],['','']);}
+for(const lang of ['ja','en']){
+test(lang+' normal undo',async()=>{const h=setupUndo(lang);await clearForUndo(h);h.es.undoBtn.onclick();assert.deepEqual([h.es.textOriginal.value,h.es.textNew.value],['old left','old right']);});
+test(lang+' stale undo after typing',async()=>{const h=setupUndo(lang);await clearForUndo(h);h.es.textOriginal.value='new';await h.es.textOriginal.fire('input');h.es.undoBtn.onclick();assert.deepEqual([h.es.textOriginal.value,h.es.textNew.value],['new','']);});
+test(lang+' expired undo',async()=>{const h=setupUndo(lang);await clearForUndo(h);h.expire();h.es.undoBtn.onclick();assert.deepEqual([h.es.textOriginal.value,h.es.textNew.value],['','']);});
+test(lang+' second clear undo',async()=>{const h=setupUndo(lang);await clearForUndo(h);await clearForUndo(h,'second','next');h.es.undoBtn.onclick();assert.deepEqual([h.es.textOriginal.value,h.es.textNew.value],['second','next']);});
+}

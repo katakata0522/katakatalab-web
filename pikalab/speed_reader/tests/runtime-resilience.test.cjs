@@ -233,7 +233,7 @@ function createRuntime(options = {}) {
         resolve(text) { this.readyState = 2; this.result = text; this.queuedLoad?.({ target: this }); }
         reject() { this.readyState = 2; this.queuedError?.({ target: this }); }
     }
-    const storage = new Map();
+    const storage = options.sharedStorage || new Map();
     const storageControl = { failGet: false, failSet: false };
     const alerts = [];
     const window = new Events();
@@ -1072,4 +1072,76 @@ test('読み始めたが読了前のページ離脱を履歴へ加えない', ()
     r.window.dispatchEvent({ type: 'pagehide' });
     r.clock.advance(2000);
     assert.equal(JSON.parse(r.storage.get(HISTORY_KEY) || '{}').readCount || 0, 0);
+});
+
+test('report reads the latest saved history without updating the working copy or storage',()=>{
+ const r=createRuntime();
+ for(const name of ['library','input','settings'])for(const prefix of ['tab','content']){const el=r.document.createElement('div');el.id=prefix+'-'+name;r.document.body.appendChild(el);}
+ const count=r.document.createElement('span');r.app.els.reportReadCount=count;
+ const snapshot={...r.app.historyData,readCount:3,totalWords:14,maxWpm:120,totalDuration:18};
+ const raw=JSON.stringify(snapshot),working=r.app.historyData;r.storage.set(HISTORY_KEY,raw);
+ r.app.switchMainTab('settings');assert.equal(count.textContent,'3冊');assert.equal(r.storage.get(HISTORY_KEY),raw);assert.equal(r.app.historyData,working);assert.equal(working.readCount,0);
+ r.storage.delete(HISTORY_KEY);r.app.switchMainTab('settings');assert.equal(count.textContent,'0冊');assert.equal(r.storage.has(HISTORY_KEY),false);
+});
+test('report retains pending local history and handles a read failure or malformed record',()=>{
+ const r=createRuntime();
+ for(const name of ['library','input','settings'])for(const prefix of ['tab','content']){const el=r.document.createElement('div');el.id=prefix+'-'+name;r.document.body.appendChild(el);}
+ const count=r.document.createElement('span');r.app.els.reportReadCount=count;
+ r.app.historyData.readCount=2;const raw=JSON.stringify({...r.app.historyData,readCount:5});r.storage.set(HISTORY_KEY,raw);
+ r.app.historySaveFailed=true;r.app.switchMainTab('settings');assert.equal(count.textContent,'2冊');assert.equal(r.storage.get(HISTORY_KEY),raw);
+ r.app.historySaveFailed=false;r.storageControl.failGet=true;r.app.switchMainTab('settings');assert.equal(count.textContent,'2冊');r.storageControl.failGet=false;
+ r.storage.set(HISTORY_KEY,'{invalid');r.app.switchMainTab('settings');assert.equal(count.textContent,'2冊');assert.equal(r.storage.get(HISTORY_KEY),'{invalid');
+ r.storage.set(HISTORY_KEY,raw);r.app.switchMainTab('settings');assert.equal(count.textContent,'5冊');
+});
+
+function finishFixture(r,text='one two three',category=null,elapsed=1000){
+ prepare(r,text);r.app.state.completionRecorded=false;r.app.state.totalElapsedTime=elapsed;r.app.state.startTime=null;r.app.state.currentCategory=category;return r.app.recordReadingCompletion();
+}
+test('sequential three tabs preserve unsaved completions and other tabs after recovery',()=>{
+ const storage=new Map();const a=createRuntime({sharedStorage:storage}),b=createRuntime({sharedStorage:storage}),c=createRuntime({sharedStorage:storage});
+ a.storageControl.failSet=true;finishFixture(a,'one two three','low-elem');finishFixture(b,'one two three four','high-elem');a.storageControl.failGet=true;finishFixture(a,'one two','junior');finishFixture(c,'one two three','high');a.storageControl.failGet=false;a.storageControl.failSet=false;finishFixture(a,'one two three four five');
+ const saved=JSON.parse(storage.get(HISTORY_KEY));assert.equal(saved.readCount,5);assert.equal(saved.totalWords,17);assert.equal(saved.customCount,1);assert.deepEqual(saved.categoryCounts,{'low-elem':1,'high-elem':1,junior:1,high:1});assert.equal(Object.values(saved.dailyHistory).reduce((a,b)=>a+b,0),5);assert(saved.unlockedBadges.includes('all_categories'));assert.equal(a.app.recordReadingCompletion(),false);
+});
+test('a temporary read failure never overwrites other tabs even if writing is possible',()=>{
+ const storage=new Map();const a=createRuntime({sharedStorage:storage}),b=createRuntime({sharedStorage:storage});finishFixture(b);const before=storage.get(HISTORY_KEY);a.storageControl.failGet=true;finishFixture(a);assert.equal(storage.get(HISTORY_KEY),before);a.storageControl.failGet=false;finishFixture(a);assert.equal(JSON.parse(storage.get(HISTORY_KEY)).readCount,3);
+});
+test('corrupt stored history is preserved and pending completion can recover',()=>{
+ const storage=new Map();const a=createRuntime({sharedStorage:storage}),b=createRuntime({sharedStorage:storage});finishFixture(b);const previous=storage.get(HISTORY_KEY);storage.set(HISTORY_KEY,'{invalid');finishFixture(a);assert.equal(storage.get(HISTORY_KEY),'{invalid');storage.set(HISTORY_KEY,previous);finishFixture(a);assert.equal(JSON.parse(storage.get(HISTORY_KEY)).readCount,3);
+});
+test('external reset does not resurrect completed history, only pending readings',()=>{
+ const storage=new Map();const a=createRuntime({sharedStorage:storage});finishFixture(a);finishFixture(a);a.storageControl.failSet=true;finishFixture(a);storage.delete(HISTORY_KEY);a.storageControl.failSet=false;finishFixture(a);assert.equal(JSON.parse(storage.get(HISTORY_KEY)).readCount,2);
+});
+
+test('initial malformed history still repairs on the first completed reading',()=>{
+ for(const invalid of ['{broken','null','[1,2,3]','']){
+  const storage=new Map([[HISTORY_KEY,invalid]]);const a=createRuntime({sharedStorage:storage});
+  finishFixture(a);assert.equal(JSON.parse(storage.get(HISTORY_KEY)).readCount,1);
+ }
+});
+test('initial malformed history repair never replaces a different corrupted value',()=>{
+ const storage=new Map([[HISTORY_KEY,'{old']]);const a=createRuntime({sharedStorage:storage});
+ storage.set(HISTORY_KEY,'{new');finishFixture(a);assert.equal(storage.get(HISTORY_KEY),'{new');
+ storage.delete(HISTORY_KEY);finishFixture(a);assert.equal(JSON.parse(storage.get(HISTORY_KEY)).readCount,2);
+});
+test('another tab can repair initial malformed history without losing either reading',()=>{
+ const storage=new Map([[HISTORY_KEY,'null']]);const a=createRuntime({sharedStorage:storage}),b=createRuntime({sharedStorage:storage});
+ finishFixture(b);finishFixture(a);assert.equal(JSON.parse(storage.get(HISTORY_KEY)).readCount,2);
+});
+test('chunk processing reuses display join without changing reading data or word counts',()=>{
+ const pure=require(path.join(projectRoot,'js','app.js'));
+ for(const intl of [Intl,{}]){const r=createRuntime({intl});
+  vm.runInContext("globalThis.joinCalls=0; const previousJoin=shouldInsertSpaceBetweenSegments; shouldInsertSpaceBetweenSegments=(...args)=>{globalThis.joinCalls++;return previousJoin(...args)}",r.context);
+  for(const text of ['alpha beta gamma delta epsilon','\u6f22\u5b57{\u304b\u3093\u3058}\u3092\u8aad\u3080\u3002 ABC 12!','   x  y\n z  \t '] ){
+   for(const size of [1,2,3,5,10]){
+    r.context.joinCalls=0;
+    const chunks=r.app.processText(text,size);
+    const segments=Array.from(r.app.segmentCache.segments);
+    const expected=pure.createChunkDataFromSegments(segments,size);
+    assert.deepEqual(Array.from(chunks),expected.chunks);
+    assert.deepEqual(Array.from(r.app.state.chunkDisplayData, x=>x.text),expected.chunks);
+    assert.equal(r.app.state.totalWordCount,expected.totalWordCount);
+    assert.equal(r.context.joinCalls,segments.length-expected.chunks.length);
+   }
+  }
+ }
 });

@@ -397,6 +397,11 @@ document.addEventListener('DOMContentLoaded', () => {
     invalidateComparison();
     const lenOrig = els.textOriginal.value.length;
     const lenNew = els.textNew.value.length;
+    if (clearBackup && (lenOrig > 0 || lenNew > 0)) {
+      clearBackup = null;
+      clearInterval(toastProgressIntervalId);
+      hideUndoToast();
+    }
     els.charCountOriginal.textContent = `${lenOrig}${isEnglish ? ' chars' : '文字'}`;
     els.charCountNew.textContent = `${lenNew}${isEnglish ? ' chars' : '文字'}`;
 
@@ -468,7 +473,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderSplitView(diff, mode);
       renderUnifiedView(diff);
       // Copy is derived from raw line differences, never reconstructed from HTML.
-      unifiedLinesCache = rawDiffLines(Diff.diffLines(compOriginal, compNew));
+      unifiedLinesCache = rawDiffLines(mode === 'lines' ? diff : Diff.diffLines(compOriginal, compNew));
       lastComparison = { original, newText: newTxt, mode };
       comparisonDirty = false;
       els.btnCopyDiff.disabled = false;
@@ -960,6 +965,7 @@ document.addEventListener('DOMContentLoaded', () => {
       timeLeft -= intervalTick;
       if (timeLeft <= 0) {
         clearInterval(toastProgressIntervalId);
+        clearBackup = null;
         hideUndoToast();
       } else {
         const percent = timeLeft / totalTime;
@@ -970,11 +976,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }, intervalTick);
 
     undoBtn.onclick = () => {
-      cancelAllFileReads();
-      if (clearBackup) {
+      if (clearBackup && !els.textOriginal.value && !els.textNew.value) {
+        cancelAllFileReads();
         els.textOriginal.value = clearBackup.original;
         els.textNew.value = clearBackup.new;
+        clearBackup = null;
         updateCharCounts();
+      } else {
         clearBackup = null;
       }
       clearInterval(toastProgressIntervalId);

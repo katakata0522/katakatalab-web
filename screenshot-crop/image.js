@@ -17,19 +17,28 @@
   }
 
   function waitForImageDecode(image, timeoutMs) {
+    let timer;
+    let loadHandler;
+    let errorHandler;
     const decodePromise = image.decode
       ? image.decode()
       : new Promise((resolve, reject) => {
-          image.onload = resolve;
-          image.onerror = reject;
+          loadHandler = resolve;
+          errorHandler = reject;
+          image.onload = loadHandler;
+          image.onerror = errorHandler;
         });
 
     return Promise.race([
       decodePromise,
       new Promise((_, reject) => {
-        setTimeout(() => reject(new Error('decode-timeout')), timeoutMs);
+        timer = setTimeout(() => reject(new Error('decode-timeout')), timeoutMs);
       }),
-    ]);
+    ]).finally(() => {
+      clearTimeout(timer);
+      if (loadHandler && image.onload === loadHandler) image.onload = null;
+      if (errorHandler && image.onerror === errorHandler) image.onerror = null;
+    });
   }
 
   async function decodeObjectUrl(objectUrl) {
@@ -266,7 +275,12 @@
     }
     const quality = mime === 'image/jpeg' || mime === 'image/webp' ? 0.94 : undefined;
     const blob = await canvasToBlob(exportCanvas, mime, quality);
-    return { blob, mime, name: outputName(file, mime) };
+    const actualMime = blob.type;
+    if (!blob.size || !['image/png', 'image/jpeg', 'image/webp'].includes(actualMime)
+      || (options.mime && actualMime !== options.mime)) {
+      throw new Error('canvas-blob');
+    }
+    return { blob, mime: actualMime, name: outputName(file, actualMime) };
   }
 
   const api = Object.freeze({

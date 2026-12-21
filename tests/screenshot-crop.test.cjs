@@ -679,7 +679,9 @@ test('保存・コピー・共有・ZIPの成功後にだけ端末設定を確�
   assert.match(html, /id="profileToast"[^>]*role="status"/);
   assert.doesNotMatch(html, /覚えますか/);
   assert.match(script, /rememberSuccessfulItems\(\[item\]\)/);
-  assert.match(script, /rememberSuccessfulItems\(state\.items\)/);
+  assert.match(script, /rememberSuccessfulItems\(items\)/);
+  assert.match(script, /const items = \[\.\.\.state\.items\]/);
+  assert.match(script, /items\.every\(\(item, index\) => item === state\.items\[index\]\)/);
   assert.match(script, /9000/);
   assert.match(script, /この切り取り位置を覚えました/);
   assert.match(css, /\.profile-toast/);
@@ -739,7 +741,9 @@ test('複数画像はZIPと通常画像の個別保存を選べる', () => {
   assert.match(html, /未確認の画像も自動候補のまま処理できます/);
   assert.match(script, /async function saveAllIndividually\(\)/);
   assert.match(script, /複数ダウンロードの確認/);
-  assert.match(script, /rememberSuccessfulItems\(state\.items\)/);
+  assert.match(script, /rememberSuccessfulItems\(items\)/);
+  assert.match(script, /const items = \[\.\.\.state\.items\]/);
+  assert.match(script, /items\.every\(\(item, index\) => item === state\.items\[index\]\)/);
 });
 
 
@@ -1017,7 +1021,7 @@ function saveFeedbackHarness(exporter, activationWait) {
     activationWait,
     ScreenshotCropCore: logic,
     ScreenshotCropImage: { createDecodeCache: () => ({}), exportCroppedBlob: exporter },
-    ScreenshotCropPreview: {}, ScreenshotCropZip: {}, ScreenshotCropRedaction: {},
+    ScreenshotCropPreview: {}, ScreenshotCropZip: {createStoredZip: async entries => entries}, ScreenshotCropRedaction: {},
     ScreenshotCropDeviceProfiles: { loadProfiles: () => [] },
     ScreenshotCropPresets: { loadPresets: () => [] },
   };
@@ -1028,7 +1032,8 @@ function saveFeedbackHarness(exporter, activationWait) {
     updateBatchUI = () => {};
     triggerDownload = () => { window.downloads = (window.downloads || 0) + 1; };
     activateItem = async (index) => { state.activationToken++; state.currentIndex = index; setMessage(els.exportMessage, ''); await window.activationWait?.(); };
-    window.testApi = { state, els, saveImage, updateEditState, setMessage };
+    prepareItemForExport = async item => ({image: item, crop: {}, redactions: []});
+    window.testApi = { state, els, saveImage, saveAllIndividually, saveAllAsZip, updateEditState, setMessage };
   })();`), context);
   const api = window.testApi;
   function element(text = '') {
@@ -1039,6 +1044,7 @@ function saveFeedbackHarness(exporter, activationWait) {
   Object.assign(api.els, {
     saveButton: element('画像を保存'), quickSaveButton: element('保存'),
     exportMessage: element(), quickSaveMessage: element(), readyHint: element(), editState: element(),
+    saveAllButton: element(), saveAllIndividualButton: element(), copyButton: element(), quickCopyButton: element(), shareButton: element(), quickShareButton: element(),
   });
   api.state.items = [{ file: {} }];
   api.state.currentIndex = 0;
@@ -1168,4 +1174,55 @@ test('次画像の読み込み待ち中も新しい案内を保存完了で上�
   assert.equal(h.els.exportMessage.textContent, 'コピー中');
   assert.equal(h.els.quickSaveMessage.hidden, true);
   assert.equal(h.els.quickSaveButton.disabled, false);
+});
+
+for (const mode of ['saveAllIndividually','saveAllAsZip']) {
+  test(mode + ': cancel stale batch after list or editor change, then retry', async () => {
+    for (const action of ['add','remove','redaction']) {
+      let unblock, started, pause = true;
+      const ready = new Promise(resolve=>{started=resolve});
+      const h = saveFeedbackHarness(async () => {
+        if (pause) {pause=false; await new Promise(resolve=>{unblock=resolve;started()});}
+        return {blob:{}, name:'crop.png', mime:'image/png'};
+      });
+      const a={file:{name:'a.png'}},b={file:{name:'b.png'}};
+      h.state.items=[a,b];
+      const pending=h[mode]();
+      await ready;
+      if(action==='add') h.state.items.push({file:{name:'c.png'}});
+      if(action==='remove') h.state.items.splice(0,1);
+      if(action==='redaction') h.setMessage(h.els.exportMessage,'');
+      unblock();
+      await pending;
+      assert.equal(h.window.downloads||0,0);
+      assert.equal(a.saved,undefined);
+      assert.equal(b.saved,undefined);
+      assert.equal(h.els.saveAllButton.disabled,false);
+      if(h.state.items.length===1) h.state.items.push({file:{name:'d.png'}});
+      await h[mode]();
+      assert.equal(h.window.downloads,mode==='saveAllAsZip'?1:h.state.items.length);
+      assert.ok(h.state.items.every(item=>item.saved));
+    }
+  });
+}
+
+test('image decode settles with timer and owned event handlers released', async () => {
+  const timers=new Map();let id=0;
+  const context={setTimeout(fn){const i=++id;timers.set(i,fn);return i},clearTimeout(i){timers.delete(i)}};
+  const source=fs.readFileSync(path.join(ROOT,'screenshot-crop','image.js'),'utf8');
+  const start=source.indexOf('  function waitForImageDecode('),end=source.indexOf('  async function decodeObjectUrl',start);
+  require('node:vm').runInNewContext(source.slice(start,end)+'globalThis.wait=waitForImageDecode;',context);
+  for(let i=0;i<100;i++) await context.wait({decode:async()=>i},8000);
+  assert.equal(timers.size,0);
+  await assert.rejects(context.wait({decode:()=>Promise.reject(new Error('failed'))},8000),/failed/);
+  assert.equal(timers.size,0);
+  for(const result of ['load','error','timeout','replace']){
+    const img={},pending=context.wait(img,8000),ownLoad=img.onload,ownError=img.onerror;
+    if(result==='load')ownLoad();
+    if(result==='error')ownError(new Error('failed'));
+    if(result==='timeout'){const [id,fire]=timers.entries().next().value;timers.delete(id);fire();}
+    const external=()=>{};if(result==='replace'){img.onload=external;ownLoad();}
+    if(result==='error'||result==='timeout')await assert.rejects(pending,/failed|decode-timeout/);else await pending;
+    assert.equal(timers.size,0);assert.equal(img.onload,result==='replace'?external:null);assert.equal(img.onerror,null);
+  }
 });
