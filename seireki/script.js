@@ -21,6 +21,7 @@ const CONFIG = Logic ? {
 };
 
 let lastHighlightedYear = null;
+let referenceDay = null;
 let warekiInputError = '';
 let enteredAsWareki = false;
 let manualEarlyBirth = false;
@@ -90,6 +91,10 @@ function cacheDOM() {
  * イベントリスナー設定
  */
 function setupEventListeners() {
+  window.addEventListener('focus', refreshDateDependentResults);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshDateDependentResults();
+  });
   // タブ切り替え
   UI.tabBtns.forEach((btn, index) => {
     btn.tabIndex = btn.getAttribute('aria-selected') === 'true' ? 0 : -1;
@@ -160,6 +165,7 @@ function setupEventListeners() {
 
   // メイン結果コピーボタン
   UI.copyBtn.addEventListener('click', () => {
+    refreshDateDependentResults();
     const state = currentInputState();
     if (state.error || state.incomplete) return;
     const birthYear = state.year;
@@ -176,6 +182,7 @@ function setupEventListeners() {
 
   // 学歴一括コピーボタン
   UI.copyAllResumeBtn.addEventListener('click', () => {
+    refreshDateDependentResults();
     const state = currentInputState();
     if (state.error || state.incomplete) return;
     const items = UI.resumeGrid.querySelectorAll('.seireki-resume-item');
@@ -248,6 +255,7 @@ function fillDateSelect(select, max, suffix) {
  * タブ切り替え処理
  */
 function switchTab(tabId) {
+  refreshDateDependentResults();
   UI.tabBtns.forEach(btn => {
     if (btn.getAttribute('data-tab') === tabId) {
       btn.tabIndex = 0;
@@ -481,7 +489,27 @@ function generateHayamiTable() {
 /**
  * すべての計算処理をアップデートする親関数
  */
+function refreshReferenceDate() {
+  const today = new Date();
+  const year = today.getFullYear();
+  const dayKey = `${year}-${today.getMonth()}-${today.getDate()}`;
+  if (dayKey === referenceDay) return false;
+  referenceDay = dayKey;
+  if (year !== CONFIG.currentYear) {
+    CONFIG.currentYear = year;
+    initStaticTexts();
+    lastHighlightedYear = null;
+    generateHayamiTable();
+  }
+  return true;
+}
+
+function refreshDateDependentResults() {
+  if (refreshReferenceDate()) updateAllCalculations();
+}
+
 function updateAllCalculations() {
+  refreshReferenceDate();
   ++copyTaskId;
   resetCopyButtons();
   applyEarlyBirthFromDate();
