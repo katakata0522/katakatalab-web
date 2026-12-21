@@ -313,6 +313,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   const MEMO_KEY = 'discountCalcShoppingMemoV1';
   let memoReadBlocked = false;
+  let memoDirty = false;
   let lastStoredMemo = null;
   let dateEdited = false;
   function localDate(now = new Date()) {
@@ -353,6 +354,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   function persistMemo() {
+    memoDirty = true;
     if (memoReadBlocked) { memoMessage('元の保存データを保護しています。この画面の変更はまだ保存できていません。'); return false; }
     try {
       if (localStorage.getItem(MEMO_KEY) !== lastStoredMemo) {
@@ -363,6 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const serialized = JSON.stringify({version:1,items:state.cart});
       localStorage.setItem(MEMO_KEY, serialized);
       lastStoredMemo = serialized;
+      memoDirty = false;
       memoMessage('この端末に保存しました。'); return true;
     } catch (_) { memoMessage('この画面の変更はまだ保存できていません。以前の保存データは保持しています。', true); return false; }
   }
@@ -637,7 +640,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 入力データの保護 (beforeunload)
   window.addEventListener('beforeunload', (e) => {
-    if (state.price > 0 || state.cart.length > 0) {
+    if (state.price > 0 || memoDirty) {
       e.preventDefault();
       e.returnValue = '';
     }
