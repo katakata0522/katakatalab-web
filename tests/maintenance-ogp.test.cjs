@@ -59,3 +59,29 @@ test('late sample cannot replace a user image or its measurements', () => {
   e.el('resetBtn').listeners.click();
   assert.equal(e.el('cropReport').hidden, true);
 });
+
+
+const flush=()=>new Promise(setImmediate);
+function copyEnv(lang='ja',sync=false){
+  const pending=[];
+  const e=env({lang,clipboard:{writeText(value){if(sync)throw Error('synthetic');return new Promise((resolve,reject)=>pending.push({value,resolve,reject}))}}});
+  const copy=()=>e.el('copyOgpMetaBtn').listeners.click();
+  const update=value=>{e.el('ogTitle').value=value;e.el('ogTitle').listeners.input()};
+  const state=()=>({message:e.el('ogpCopyStatus').textContent,hidden:e.el('manualOgpMetaCopy').hidden,value:e.el('manualOgpMetaCopy').value});
+  return {e,pending,copy,update,state};
+}
+for(const lang of ['ja','en']){
+ test('OGP copy synchronous error uses existing manual fallback: '+lang,()=>{
+  const c=copyEnv(lang,true);c.update('A');assert.doesNotThrow(c.copy);assert.equal(c.state().hidden,false);assert.match(c.state().value,/A/);assert.ok(c.state().message);
+ });
+ test('OGP ignores stale failed copy after input change and new copy: '+lang,async()=>{
+  const c=copyEnv(lang);c.update('A');c.copy();c.update('B');const expected=c.state();
+  c.pending[0].reject(Error('old'));await flush();assert.deepEqual(c.state(),expected);
+  c.copy();c.update('C');c.copy();c.pending[2].resolve();await flush();const latest=c.state();
+  c.pending[1].reject(Error('old'));await flush();assert.deepEqual(c.state(),latest);assert.equal(latest.hidden,true);
+ });
+ test('OGP current rejection remains available; equal input preserves current copy: '+lang,async()=>{
+  const c=copyEnv(lang);c.update('A');c.copy();c.update('A');c.pending[0].reject(Error('current'));await flush();assert.equal(c.state().hidden,false);assert.equal(c.state().value,c.pending[0].value);
+  c.update('B');assert.equal(c.state().hidden,true);assert.equal(c.state().message,'');
+ });
+}

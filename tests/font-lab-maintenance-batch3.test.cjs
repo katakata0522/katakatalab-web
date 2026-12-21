@@ -73,3 +73,5 @@ test('late heading load failure cannot override a subsequent single font',async(
  assert.equal(x.ids['preview-container'].classList.contains('loading'),false);
  assert.deepEqual({text:status(x),success:x.ids['font-load-status'].classList.contains('success'),active:x.ids['font-load-status'].classList.contains('active')},before);
 });
+
+test('same-family docs pairing exports an independent bold heading while single has only body CSS',async()=>{const x=setup();x.pair('docs');x.click();await flush();assert.match(x.writes[0],/\.font-lab-heading\s*\{[^}]*font-weight: 700;/s);assert.match(x.writes[0],/\.font-lab-custom\s*\{[^}]*font-weight: 400;/s);x.pair('single');x.click();await flush();assert.doesNotMatch(x.writes[1],/\.font-lab-heading/);});

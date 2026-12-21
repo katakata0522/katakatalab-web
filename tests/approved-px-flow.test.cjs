@@ -41,3 +41,38 @@ test('CSS scale refuses an overflowing ratio without altering ordinary output', 
   assert.equal(buildCssScaleVariables(1e-308), null);
   assert.match(buildCssScaleVariables(16), /--text-base: 1rem; \/\* 16px \*\//);
 });
+
+
+test('clamp copy status belongs only to the current expression and latest copy attempt', async () => {
+  for (const lang of ['ja','en']) {
+    const pending=[];
+    const h=controller('px-rem-converter','getRoot',{lang,elements:{...opts.elements,clampMinPx:{value:'16'},clampMaxPx:{value:'28'},clampMinVw:{value:'375'},clampMaxVw:{value:'1280'}},extras:{window:{PxRemClampMath:{buildClampExpression,buildCssScaleVariables},addEventListener(){},scrollTo(){},requestAnimationFrame:f=>f()}}});
+    h.context.navigator.clipboard.writeText=text=>new Promise((resolve,reject)=>pending.push({text,resolve,reject}));
+    await h.es.copyClampBtn.click();
+    assert.match(pending[0].text,/clamp\(/);
+    h.es.clampMaxPx.value='32';await h.es.clampMaxPx.fire('input');
+    pending[0].resolve();await flush();assert.equal(h.es.clampStatus.textContent,'');
+    await h.es.copyClampBtn.click();assert.notEqual(pending[1].text,pending[0].text);
+    pending[1].resolve();await flush();assert.notEqual(h.es.clampStatus.textContent,'');
+    h.es.rootBase.value='20';await h.es.rootBase.fire('input');assert.equal(h.es.clampStatus.textContent,'');
+    await h.es.copyClampBtn.click();await h.es.copyClampBtn.click();
+    pending[3].resolve();await flush();const current=h.es.clampStatus.textContent;
+    pending[2].reject(Error('late failure'));await flush();assert.equal(h.es.clampStatus.textContent,current);
+    await h.es.copyClampBtn.click();h.es.clampMaxVw.value='1';await h.es.clampMaxVw.fire('input');
+    assert.equal(h.es.copyClampBtn.disabled,true);pending[4].reject(Error('late failure'));await flush();assert.equal(h.es.clampStatus.textContent,'');
+    h.es.clampMaxVw.value='1280';await h.es.clampMaxVw.fire('input');assert.equal(h.es.copyClampBtn.disabled,false);
+    await h.es.copyClampBtn.click();pending[5].reject(Error('current failure'));await flush();assert.notEqual(h.es.clampStatus.textContent,'');
+  }
+});
+
+test('typography scale only reports latest still-current copy operation',async()=>{
+ for(const lang of ['ja','en']){
+   const pending=[],h=controller('px-rem-converter','getRoot',{lang,elements:{...opts.elements,clampMinPx:{value:'16'},clampMaxPx:{value:'28'},clampMinVw:{value:'375'},clampMaxVw:{value:'1280'}},extras:{window:{PxRemClampMath:{buildClampExpression,buildCssScaleVariables},addEventListener(){},scrollTo(){},requestAnimationFrame:f=>f()}}});
+   h.context.navigator.clipboard.writeText=text=>new Promise((resolve,reject)=>pending.push({text,resolve,reject}));
+   await h.es.copyScaleBtn.click();h.es.rootBase.value='20';await h.es.rootBase.fire('input');pending[0].reject(Error('stale'));await flush();assert.equal(h.es.manualCopyCode.hidden,true);assert.equal(h.es.listMessage.textContent,'');
+   await h.es.copyScaleBtn.click();await h.es.copyScaleBtn.click();pending[2].resolve();await flush();const newest=h.es.listMessage.textContent;
+   pending[1].reject(Error('stale'));await flush();assert.equal(h.es.listMessage.textContent,newest);assert.equal(h.es.manualCopyCode.hidden,true);
+   await h.es.copyScaleBtn.click();pending[3].reject(Error('current'));await flush();assert.equal(h.es.manualCopyCode.hidden,false);assert.equal(h.es.manualCopyCode.value,pending[3].text);
+   await h.es.copyScaleBtn.click();assert.equal(h.es.manualCopyCode.hidden,true);pending[4].resolve();await flush();assert.equal(h.es.listMessage.textContent,newest);
+ }
+});

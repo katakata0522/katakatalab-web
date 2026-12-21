@@ -1246,11 +1246,15 @@
         }
         const text = hexCode.textContent || '';
         if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(text).then(() => {
-                showToast('コピーしたよ！', 'success');
-            }).catch(() => {
+            try {
+                Promise.resolve(navigator.clipboard.writeText(text)).then(() => {
+                    showToast('コピーしたよ！', 'success');
+                }).catch(() => {
+                    showToast('コピーに失敗したよ...', 'error');
+                });
+            } catch (_error) {
                 showToast('コピーに失敗したよ...', 'error');
-            });
+            }
             return;
         }
 
