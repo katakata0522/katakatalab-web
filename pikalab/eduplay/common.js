@@ -92,8 +92,11 @@ function loadEduSoundSettings(storage) {
         const isOn = typeof data.isMuted === 'boolean'
             ? !data.isMuted
             : EDU_SOUND_DEFAULTS.isOn;
-        const volume = Number.isFinite(Number(data.volumeDb))
-            ? normalizeEduSoundVolume(Math.pow(10, Number(data.volumeDb) / 40))
+        const rawVolumeDb = data.volumeDb;
+        const validVolumeDb = typeof rawVolumeDb === 'number'
+            || (typeof rawVolumeDb === 'string' && rawVolumeDb.trim() !== '');
+        const volume = validVolumeDb && Number.isFinite(Number(rawVolumeDb))
+            ? normalizeEduSoundVolume(Math.pow(10, Number(rawVolumeDb) / 40))
             : EDU_SOUND_DEFAULTS.volume;
 
         return { isOn, volume };
