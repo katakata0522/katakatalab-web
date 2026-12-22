@@ -2932,7 +2932,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const applyPresetData = async (preset) => {
-    if (!preset || typeof preset !== 'object') return;
+    if (!preset || typeof preset !== 'object') return false;
     const loadId = state.logoLoadId = (state.logoLoadId || 0) + 1;
 
     els.size.value = String(clamp(parseInt(preset.size, 10) || 250, 100, 1000));
@@ -2958,7 +2958,7 @@ document.addEventListener('DOMContentLoaded', () => {
         image.onerror = () => resolve();
         image.src = preset.logoDataUrl;
       });
-      if (loadId !== state.logoLoadId || !isProPlan()) return;
+      if (loadId !== state.logoLoadId || !isProPlan()) return false;
       if (image.complete && image.naturalWidth > 0) {
         state.logoImage = image;
         state.logoDataUrl = preset.logoDataUrl;
@@ -2978,6 +2978,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     updateQR();
+    return true;
   };
 
   const savePreset = () => {
@@ -3013,7 +3014,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    await applyPresetData(state.presets[name]);
+    if (!await applyPresetData(state.presets[name])) return;
     setPresetStatus(t('pro.presetLoaded', { name }));
   };
 
@@ -3263,13 +3264,8 @@ document.addEventListener('DOMContentLoaded', () => {
     els.dataType.value = 'plain';
     applyDataType('plain');
 
-    // ロゴをクリア
-    if (state.logoImage) {
-      clearLogoState();
-    }
-
-    // QRをクリア
-    updateQR();
+    // ロゴの読み込み途中も含めてクリアする。
+    clearLogoState();
 
     // フィードバック表示
     const resetBtn = document.getElementById('resetAllBtn');

@@ -47,3 +47,41 @@ test('容量超過の次ファイルを選んだ場合も、前の未完了フ�
   await h.api.loadLogoFromFile({name:'oversize',size:3*1024*1024});h.complete(h.images[0]);await pending;
   assert.equal(h.state.logoImage,null);
 });
+
+function resetHarness() {
+  const h=harness(), {state,scope}=h;
+  const el=value=>({value,checked:false});
+  for(const name of ['text','size','fgColor','bgColor','transparentBg','eccLevel','qrPadding','filePrefix','dataType','logoSizePercent','logoBackdrop','presetSelect'])scope.els[name]=el('');
+  state.presets={alpha:{size:300,logoDataUrl:'data:image/png;base64,alpha'},plain:{size:250}};
+  const statuses=[];
+  Object.assign(scope,{DEFAULT_FOREGROUND_COLOR:'#000000',clamp:(n,a,b)=>Math.max(a,Math.min(n,b)),updateCharCount(){},updateSizeDisplay(){},updateBackgroundMode(){},checkContrast(){},updatePaddingDisplay(){},updateFileNamePreview(){},applyDataType(){},updateLogoSizeDisplay(){},sanitizeTemplateValue:x=>x,setPresetStatus:s=>statuses.push(s),document:{getElementById:()=>null}});
+  const extract=(begin,end)=>{const a=script.indexOf(begin),b=script.indexOf(end,a+begin.length);assert.ok(a>=0&&b>a,begin);return script.slice(a,b);};
+  vm.runInNewContext(extract('  const applyPresetData =','  const savePreset =')+extract('  const loadSelectedPreset =','  const deleteSelectedPreset =')+extract('  const resetAllSettings =','  const bindEvents =')+'\nglobalThis.resetApi={resetAllSettings,loadSelectedPreset};',scope);
+  return {...h,reset:scope.resetApi.resetAllSettings,preset:scope.resetApi.loadSelectedPreset,statuses};
+}
+test('reset invalidates a logo before FileReader completion and during image decode',async()=>{
+  for(const stage of ['read','decode']){
+    const h=resetHarness(),pending=h.api.loadLogoFromFile({name:'pending',size:20});
+    if(stage==='decode')await tick();
+    h.reset();
+    if(stage==='decode')h.complete(h.images[0]);
+    await pending;
+    assert.equal(h.state.logoImage,null);assert.equal(h.scope.els.logoPreview.hidden,true);assert.equal(h.state.logoDataUrl,'');
+    const fresh=h.api.loadLogoFromFile({name:'fresh',size:20});await tick();h.complete(h.images.at(-1));await fresh;
+    assert.equal(h.state.logoDataUrl,'data:image/png;base64,fresh');
+  }
+});
+test('reset cancels pending preset and does not announce a stale success; fresh preset still loads',async()=>{
+  const h=resetHarness();h.scope.els.presetSelect.value='alpha';const pending=h.preset();await tick();h.reset();h.complete(h.images[0]);await pending;
+  assert.equal(h.state.logoImage,null);assert.equal(h.scope.els.logoPreview.hidden,true);assert.deepEqual(h.statuses,[]);
+  const next=h.preset();await tick();h.complete(h.images.at(-1));await next;
+  assert.equal(h.state.logoDataUrl,'data:image/png;base64,alpha');assert.deepEqual(h.statuses,['pro.presetLoaded']);
+});
+test('new preset without logo and Pro downgrade invalidate stale preset completion',async()=>{
+  for(const mode of ['new','downgrade']){
+    const h=resetHarness();h.scope.els.presetSelect.value='alpha';const pending=h.preset();await tick();
+    if(mode==='new'){h.scope.els.presetSelect.value='plain';await h.preset();}else h.state.currentPlan='free';
+    h.complete(h.images[0]);await pending;assert.equal(h.state.logoImage,null);
+    assert.deepEqual(h.statuses,mode==='new'?['pro.presetLoaded']:[]);
+  }
+});
