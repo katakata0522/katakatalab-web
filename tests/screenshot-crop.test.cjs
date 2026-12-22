@@ -1226,3 +1226,120 @@ test('image decode settles with timer and owned event handlers released', async 
     assert.equal(timers.size,0);assert.equal(img.onload,result==='replace'?external:null);assert.equal(img.onerror,null);
   }
 });
+
+
+test('image activation never assigns a previous image or its edits to a pending item', async () => {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(ROOT, 'screenshot-crop', 'script.js'), 'utf8');
+  const block = (start, end) => {
+    const a = source.indexOf('  ' + start), b = source.indexOf('  ' + end, a + 1);
+    assert.ok(a >= 0 && b > a, start);
+    return source.slice(a, b);
+  };
+  const deferred = [];
+  const pictures = [320, 360, 400].map((width, i) => ({naturalWidth: width, naturalHeight: 500 + i * 40}));
+  const items = pictures.map((image, id) => ({
+    id, image, file: {name: id + '.png'}, crop: id ? null : {top: 17},
+    width: id ? 0 : image.naturalWidth, height: id ? 0 : image.naturalHeight, redactions: id ? [] : [{x: 21}],
+  }));
+  const state = {
+    items, currentIndex: 0, activationToken: 0, image: pictures[0], crop: {top: 17},
+    redactions: [{x:21}], manualTouched: true, enabledEdges: {top:true}, detected: 'generic',
+    draggingEdge: 'top', redactionDraft: {start:{x:1}}, previewCache: {itemId:0,canvas:{}},
+  };
+  const noop = () => {};
+  const context = {state, console, els:{editorSection:{hidden:false},detectedLabel:{},fileInput:{focus:noop}},
+    document:{body:{classList:{add:noop}},getElementById:()=>null}, requestAnimationFrame:noop,
+    decodeItem: item => new Promise(resolve => deferred.push({item,resolve})),
+    computeAutoForItem(item,image){item.crop={top:2};item.width=image.naturalWidth;item.height=image.naturalHeight;},
+    cloneCrop: x=>({...x}), cloneEdges:x=>({...x}), cloneRedactions:x=>x.map(r=>({...r})),
+    defaultEdges:()=>({top:true}), deviceLabel:()=>'', updateBatchUI:noop,
+    updateCompareState:noop, setMessage:noop, applyManualBatchAdjustment:noop, ensureThumbnail:noop,
+    configureRanges:noop, updateModeButtons:noop, updateEdgeControls:noop, updateEditState:noop,
+    syncControls:noop, drawPreview:noop, updatePresetUI:noop, updateRedactionUI:noop,
+    updateQuickActions:noop, scheduleThumbnailHydration:noop, scheduleNextItemPreparation:noop,
+    scrollEditorIntoView:noop, removeItemAt:noop, markCurrentItemUnsaved:noop,
+    saveImage(){if(state.image)throw Error('pending save uses stale image');},
+  };
+  vm.createContext(context);
+  vm.runInContext([
+    block('function currentItem()', 'function createItem('),
+    block('async function activateItem(', 'function storeCurrentItemState('),
+    block('function storeCurrentItemState(', 'function syncStateFromCurrentItem('),
+    block('function invalidatePreviewCache(', 'function getPreviewBase('),
+    block('function resetEditor(', 'function decodeItem('),
+    block('function undoRedaction(', 'function onPointerDown('),
+    block('function onEditorKeyDown(', 'function updateCompareState('),
+    block('async function prepareItemForExport(', 'function triggerDownload('),
+  ].join('\n'),context);
+  const pending = context.activateItem(1);
+  assert.equal(state.image,null);
+  assert.equal(state.draggingEdge,'');
+  assert.equal(state.redactionDraft,null);
+  assert.equal(state.previewCache.canvas,null);
+  context.undoRedaction(); context.clearRedactions();
+  assert.equal(state.redactions.length,1);
+  let prevented=false;
+  context.onEditorKeyDown({key:'s',ctrlKey:true,preventDefault(){prevented=true;}});
+  assert.equal(prevented,true);
+  const exportPending=context.prepareItemForExport(items[1]);
+  assert.equal(deferred.length,2);
+  const next=context.activateItem(2);
+  assert.equal(items[1].crop,null);
+  assert.equal(items[1].width,0);
+  assert.deepEqual(items[1].redactions,[]);
+  deferred[1].resolve(pictures[1]);
+  const prepared=await exportPending;
+  assert.equal(prepared.image,pictures[1]);
+  assert.equal(prepared.crop.top,2);
+  assert.equal(prepared.redactions.length,0);
+  deferred[2].resolve(pictures[2]); await next;
+  deferred[0].resolve(pictures[1]); await pending;
+  assert.equal(state.image,pictures[2]);
+  assert.equal(state.currentIndex,2);
+  const last=context.activateItem(1);
+  context.resetEditor();
+  deferred[3].resolve(pictures[1]); await last;
+  assert.equal(state.image,null);
+  assert.equal(state.currentIndex,-1);
+  assert.equal(context.els.editorSection.hidden,true);
+});
+
+test('BFCache pagehide keeps active image resources, final pagehide releases them', () => {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(ROOT, 'screenshot-crop', 'script.js'), 'utf8');
+  const start = source.indexOf("    window.addEventListener('pagehide',");
+  const end = source.indexOf('\n  }\n\n  function currentItem()', start);
+  const releaseStart = source.indexOf('  function releaseAllObjectUrls()');
+  const releaseEnd = source.indexOf('  function totalBatchBytes()', releaseStart);
+  assert.ok(start >= 0 && end > start && releaseStart >= 0 && releaseEnd > releaseStart);
+  for (const count of [0, 1, 3, 8]) {
+    const items = Array.from({length: count}, (_,i) => ({objectUrl:'blob:image'+i, thumbnailUrl:'blob:thumb'+i}));
+    const revoked = [], cancelled = [];
+    let clearCount = 0, invalidations = 0, handler, once;
+    const sandbox = {state:{items}, interactiveFrameId:9, interactiveNeedsControls:true,
+      decodeCache:{clear(){clearCount++;}}, invalidatePreviewCache(){invalidations++;},
+      URL:{revokeObjectURL(url){revoked.push(url);}},
+      window:{addEventListener(name, fn, opts){assert.equal(name,'pagehide');handler=fn;once=Boolean(opts?.once);},cancelAnimationFrame(id){cancelled.push(id);}}
+    };
+    vm.runInNewContext(source.slice(releaseStart,releaseEnd)+source.slice(start,end),sandbox);
+    const dispatch = persisted => {const fn=handler;if(once)handler=null;fn?.({persisted});};
+    for (let i=0;i<2;i++) {
+      dispatch(true);
+      assert.equal(revoked.length,0);
+      assert.equal(clearCount,0);
+      assert.equal(invalidations,0);
+      assert.equal(sandbox.interactiveFrameId,9);
+      assert.equal(sandbox.interactiveNeedsControls,true);
+      assert.ok(items.every(item=>item.objectUrl&&item.thumbnailUrl));
+    }
+    dispatch(false);
+    assert.equal(revoked.length,count*2);
+    assert.equal(clearCount,1);
+    assert.equal(invalidations,1);
+    assert.deepEqual(cancelled,[9]);
+    assert.equal(sandbox.interactiveFrameId,0);
+    assert.equal(sandbox.interactiveNeedsControls,false);
+    assert.ok(items.every(item=>!item.objectUrl&&!item.thumbnailUrl));
+  }
+});
