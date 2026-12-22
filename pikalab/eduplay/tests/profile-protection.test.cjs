@@ -48,3 +48,19 @@ test('Missing and valid shared profiles still save and award one badge', () => {
         if (initial !== null) { assert.equal(profile.future, 7); assert.ok(profile.badges.includes('other')); }
     }
 });
+
+test('Invalid volume dB values keep the quiet default without changing the profile', () => {
+    const { loadEduSoundSettings } = require('../common.js');
+    const values = [null, '', '  ', false, true, [], [0], {}, 'garbage', 'Infinity', '0', 0, -20, -40, -80, '-20', '-40', 20, -200, undefined];
+    for (const volumeDb of values) for (const isMuted of [true, false, undefined]) {
+        const raw = JSON.stringify({ name: 'QA', stars: 7, volumeDb, isMuted });
+        let writes = 0;
+        const settings = loadEduSoundSettings({ getItem: () => raw, setItem: () => { writes++; } });
+        const valid = typeof volumeDb === 'number' || (typeof volumeDb === 'string' && volumeDb.trim() !== '');
+        const expected = valid && Number.isFinite(Number(volumeDb))
+            ? Math.min(1, Math.max(0.01, Math.pow(10, Number(volumeDb) / 40))) : 0.1;
+        assert.ok(Math.abs(settings.volume - expected) < 1e-9, raw);
+        assert.equal(settings.isOn, isMuted !== true, raw);
+        assert.equal(writes, 0, raw);
+    }
+});
