@@ -1014,26 +1014,27 @@ test('元寸法・クロップが非有限でも描画引数を有限値に保�
 });
 
 // 実アプリの保存関数を実行し、画像処理とブラウザI/Oだけを差し替える。
-function saveFeedbackHarness(exporter, activationWait) {
+function saveFeedbackHarness(exporter, activationWait, browserIO) {
   const vm = require('node:vm');
   const script = fs.readFileSync(path.join(ROOT, 'screenshot-crop/script.js'), 'utf8');
   const window = {
     activationWait,
+    ClipboardItem: class { constructor(items) { this.items = items; } },
     ScreenshotCropCore: logic,
     ScreenshotCropImage: { createDecodeCache: () => ({}), exportCroppedBlob: exporter },
     ScreenshotCropPreview: {}, ScreenshotCropZip: {createStoredZip: async entries => entries}, ScreenshotCropRedaction: {},
     ScreenshotCropDeviceProfiles: { loadProfiles: () => [] },
     ScreenshotCropPresets: { loadPresets: () => [] },
   };
-  const context = vm.createContext({ window, document: { addEventListener() {} }, console: { error() {} } });
+  const context = vm.createContext({ window, navigator: browserIO || {}, File, document: { addEventListener() {} }, console: { error() {}, warn() {} } });
   vm.runInContext(script.replace(/\}\)\(\);\s*$/, `
     storeCurrentItemState = () => {};
-    rememberSuccessfulItems = () => {};
+    rememberSuccessfulItems = () => { window.remembered = (window.remembered || 0) + 1; };
     updateBatchUI = () => {};
     triggerDownload = () => { window.downloads = (window.downloads || 0) + 1; };
     activateItem = async (index) => { state.activationToken++; state.currentIndex = index; setMessage(els.exportMessage, ''); await window.activationWait?.(); };
     prepareItemForExport = async item => ({image: item, crop: {}, redactions: []});
-    window.testApi = { state, els, saveImage, saveAllIndividually, saveAllAsZip, updateEditState, setMessage };
+    window.testApi = { state, els, saveImage, saveAllIndividually, saveAllAsZip, copyImageToClipboard, shareImage, updateEditState, setMessage };
   })();`), context);
   const api = window.testApi;
   function element(text = '') {
@@ -1341,5 +1342,35 @@ test('BFCache pagehide keeps active image resources, final pagehide releases the
     assert.equal(sandbox.interactiveFrameId,0);
     assert.equal(sandbox.interactiveNeedsControls,false);
     assert.ok(items.every(item=>!item.objectUrl&&!item.thumbnailUrl));
+  }
+});
+
+test('copy/share completion cannot overwrite newer image feedback or learn stale crop settings', async () => {
+  for (const mode of ['copy','share']) {
+    for (const change of ['none','switch','edit','other','remove']) {
+      for (const outcome of mode==='share'?['success','failure','abort']:['success','failure']) {
+        let finish,fail,startedResolve;
+        const started=new Promise(resolve=>{startedResolve=resolve;});
+        const pending=()=>{startedResolve();return new Promise((resolve,reject)=>{finish=resolve;fail=reject;});};
+        const h=saveFeedbackHarness(async()=>({blob:new Blob(['png'],{type:'image/png'}),mime:'image/png',name:'qa.png'}),undefined,{clipboard:{write:pending},share:pending,canShare:()=>true});
+        const run=mode==='copy'?h.copyImageToClipboard():h.shareImage();
+        await started;
+        if(change==='switch'){h.state.items.push({file:{}});h.state.currentIndex=1;}
+        if(change==='remove'){h.state.items=[];h.state.currentIndex=-1;}
+        if(change!=='none')h.setMessage(h.els.exportMessage,change==='other'?'new operation':'',change==='other'?'info':'');
+        const prior=h.els.exportMessage.textContent;
+        if(outcome==='success')finish();else fail(outcome==='abort'?{name:'AbortError'}:Error('synthetic failure'));
+        await run;
+        if(change==='none'){
+          assert.equal(h.window.remembered||0,outcome==='success'?1:0);
+          assert.equal(h.els.exportMessage.dataset.tone || '',outcome==='success'?'success':outcome==='failure'?'error':'');
+        }else{
+          assert.equal(h.els.exportMessage.textContent,prior,mode+' '+change+' '+outcome);
+          assert.equal(h.window.remembered||0,0);
+        }
+        const buttons=mode==='copy'?[h.els.copyButton,h.els.quickCopyButton]:[h.els.shareButton,h.els.quickShareButton];
+        assert(buttons.every(button=>!button.disabled));
+      }
+    }
   }
 });
