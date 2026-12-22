@@ -2006,7 +2006,7 @@
         button.setAttribute('aria-busy', 'true');
         button.textContent = busyLabel;
       } else {
-        button.disabled = false;
+        button.disabled = batchExportInProgress && [els.saveButton, els.quickSaveButton, els.copyButton, els.quickCopyButton, els.shareButton, els.quickShareButton].includes(button);
         button.removeAttribute('aria-busy');
         if (button.dataset.idleLabel) {
           button.textContent = button.dataset.idleLabel;
@@ -2087,7 +2087,7 @@
 
   async function copyImageToClipboard() {
     const item = currentItem();
-    if (!item || !state.image || !canCopyImageToClipboard()) return;
+    if (!item || !state.image || batchExportInProgress || !canCopyImageToClipboard()) return;
 
     storeCurrentItemState();
     const buttons = [els.copyButton, els.quickCopyButton];
@@ -2258,8 +2258,8 @@
       );
     } finally {
       batchExportInProgress = false;
-      batchButtons.forEach((button) => { button.disabled = false; });
       els.saveAllIndividualButton.removeAttribute('aria-busy');
+      batchButtons.forEach((button) => { button.disabled = button.hasAttribute('aria-busy'); });
       els.saveAllIndividualButton.textContent = originalLabel;
       updateBatchUI();
     }
@@ -2316,7 +2316,7 @@
       els.saveAllButton.disabled = false;
       [els.saveAllIndividualButton, els.saveButton, els.quickSaveButton, els.copyButton, els.quickCopyButton, els.shareButton, els.quickShareButton]
         .filter(Boolean)
-        .forEach((button) => { button.disabled = false; });
+        .forEach((button) => { button.disabled = button.hasAttribute('aria-busy'); });
       els.saveAllButton.removeAttribute('aria-busy');
       els.saveAllButton.textContent = originalLabel;
       updateBatchUI();
@@ -2325,7 +2325,7 @@
 
   async function shareImage() {
     const item = currentItem();
-    if (!item || !state.image || !navigator.share) return;
+    if (!item || !state.image || batchExportInProgress || !navigator.share) return;
     storeCurrentItemState();
 
     const shareButtons = [els.shareButton, els.quickShareButton];
