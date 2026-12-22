@@ -2093,6 +2093,7 @@
     const buttons = [els.copyButton, els.quickCopyButton];
     setButtonsBusy(buttons, true, 'コピー中…');
     setMessage(els.exportMessage, '貼り付け用画像を作っています…', 'info');
+    const messageVersion = exportMessageVersion;
 
     try {
       const blobPromise = exportCroppedBlob(
@@ -2103,10 +2104,12 @@
       ).then(({ blob }) => blob);
       const clipboardItem = new window.ClipboardItem({ 'image/png': blobPromise });
       await navigator.clipboard.write([clipboardItem]);
+      if (messageVersion !== exportMessageVersion || currentItem() !== item) return;
       rememberSuccessfulItems([item]);
       setMessage(els.exportMessage, '加工画像をコピーしました。投稿先へそのまま貼り付けられます。', 'success');
     } catch (error) {
       console.warn(error);
+      if (messageVersion !== exportMessageVersion || currentItem() !== item) return;
       setMessage(
         els.exportMessage,
         '画像をクリップボードへコピーできませんでした。「画像を保存」をご利用ください。',
@@ -2328,6 +2331,7 @@
     const shareButtons = [els.shareButton, els.quickShareButton];
     setButtonsBusy(shareButtons, true, '共有準備中…');
     setMessage(els.exportMessage, '共有用画像を作っています…', 'info');
+    const messageVersion = exportMessageVersion;
 
     try {
       const { blob, mime, name } = await exportCroppedBlob(
@@ -2341,9 +2345,11 @@
         throw new Error('cannot-share-files');
       }
       await navigator.share({ files: [file], title: '切り抜いたスクリーンショット' });
+      if (messageVersion !== exportMessageVersion || currentItem() !== item) return;
       rememberSuccessfulItems([item]);
       setMessage(els.exportMessage, '共有メニューへ渡しました。', 'success');
     } catch (error) {
+      if (messageVersion !== exportMessageVersion || currentItem() !== item) return;
       if (error?.name === 'AbortError') {
         setMessage(els.exportMessage, '');
       } else {
