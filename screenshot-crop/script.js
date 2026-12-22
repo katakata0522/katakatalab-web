@@ -416,12 +416,13 @@
       invalidatePreviewCache();
       drawPreview();
     }, 120));
-    window.addEventListener('pagehide', () => {
+    window.addEventListener('pagehide', (event) => {
+      if (event.persisted) return;
       if (interactiveFrameId) window.cancelAnimationFrame(interactiveFrameId);
       interactiveFrameId = 0;
       interactiveNeedsControls = false;
       releaseAllObjectUrls();
-    }, { once: true });
+    });
   }
 
   function currentItem() {
@@ -543,6 +544,8 @@
   }
 
   function resetEditor() {
+    state.activationToken += 1;
+    state.draggingEdge = '';
     state.currentIndex = -1;
     state.image = null;
     state.crop = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -831,6 +834,11 @@
     const item = state.items[index];
 
     storeCurrentItemState();
+    // Do not let the previous image be edited or exported under the new item index.
+    state.image = null;
+    state.draggingEdge = '';
+    state.redactionDraft = null;
+    invalidatePreviewCache();
     state.currentIndex = index;
     state.selectedPresetSlot = 0;
     state.compareOriginal = false;
@@ -1158,7 +1166,7 @@
   }
 
   function onEditorKeyDown(event) {
-    if (!state.image || els.editorSection?.hidden) return;
+    if (state.currentIndex < 0 || els.editorSection?.hidden) return;
     const target = event.target;
     const tagName = target?.tagName || '';
     const isEditable = tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT' || target?.isContentEditable;
@@ -1759,7 +1767,7 @@
   }
 
   function undoRedaction() {
-    if (!state.redactions.length) return;
+    if (!state.image || !state.redactions.length) return;
     state.redactions.pop();
     state.redactionDraft = null;
     markCurrentItemUnsaved();
@@ -1771,7 +1779,7 @@
   }
 
   function clearRedactions() {
-    if (!state.redactions.length) return;
+    if (!state.image || !state.redactions.length) return;
     state.redactions = [];
     state.redactionDraft = null;
     markCurrentItemUnsaved();
