@@ -229,9 +229,13 @@
     ctx.drawImage(image, sx, sy, sampleW, sampleH, 0, 0, size, size);
 
     try {
-      return await canvasToBlob(canvas, 'image/webp', 0.72);
+      const blob = await canvasToBlob(canvas, 'image/webp', 0.72);
+      if (!blob.size || !['image/webp', 'image/png'].includes(blob.type)) throw new Error('thumbnail-blob');
+      return blob;
     } catch {
-      return canvasToBlob(canvas, 'image/png');
+      const blob = await canvasToBlob(canvas, 'image/png');
+      if (!blob.size || blob.type !== 'image/png') throw new Error('thumbnail-blob');
+      return blob;
     }
   }
 
