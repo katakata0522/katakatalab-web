@@ -1145,3 +1145,85 @@ test('chunk processing reuses display join without changing reading data or word
   }
  }
 });
+test('未再生の単語が残る読了では過去の記録もバッジも変更しない', () => {
+    const runtime = createRuntime({ comprehension: true });
+    const prior = { readCount: 4, maxWpm: 320, totalWords: 120, totalDuration: 30, unlockedBadges: ['first_read'] };
+    runtime.storage.set(HISTORY_KEY, JSON.stringify(prior));
+    prepare(runtime, 'one two three four five');
+    runtime.app.stepForward(99);
+    runtime.app.executeStartReader();
+    runtime.clock.advance(5000);
+    assert.equal(runtime.app.state.practiceOnly, true);
+    assert.equal(runtime.app.state.completionRecorded, true);
+    assert.deepEqual(JSON.parse(runtime.storage.get(HISTORY_KEY)), prior);
+    assert.equal(runtime.document.getElementById('speed-reader-comprehension-modal').showCount, 1);
+});
+
+test('戻って未再生の部分を補えば同じ練習の全読了を1回だけ記録する', () => {
+    const runtime = createRuntime({ comprehension: true });
+    prepare(runtime, 'one two three four five six seven eight');
+    runtime.app.stepForward(3);
+    runtime.app.executeStartReader();
+    runtime.clock.advance(250);
+    runtime.app.pauseReader();
+    runtime.app.stepBack(99);
+    runtime.app.executeStartReader();
+    runtime.clock.advance(6000);
+    assert.equal(runtime.app.state.practiceOnly, false);
+    assert.equal(runtime.app.hasFullPlaybackCoverage(), true);
+    const h = JSON.parse(runtime.storage.get(HISTORY_KEY));
+    assert.equal(h.readCount, 1);
+    assert.equal(h.totalWords, 8);
+    runtime.app.showCompletionFeedback();
+    assert.equal(JSON.parse(runtime.storage.get(HISTORY_KEY)).readCount, 1);
+});
+
+test('チャンクを変更しても元の単語位置を飛ばさず全再生を記録する', () => {
+    const runtime = createRuntime({ comprehension: true });
+    prepare(runtime, 'one two three four five six seven eight nine ten');
+    runtime.app.executeStartReader();
+    runtime.clock.advance(1200);
+    runtime.app.pauseReader();
+    assert.equal(runtime.app.state.index, 5);
+    const button = runtime.document.createElement('button');
+    button.className = 'chunk-btn';
+    runtime.document.body.appendChild(button);
+    runtime.app.setChunkSize(3, button);
+    assert.equal(runtime.app.state.index, 1);
+    runtime.app.executeStartReader();
+    runtime.clock.advance(6000);
+    assert.equal(runtime.app.state.practiceOnly, false);
+    assert.equal(runtime.app.hasFullPlaybackCoverage(), true);
+    assert.equal(JSON.parse(runtime.storage.get(HISTORY_KEY)).totalWords, 10);
+});
+
+test('練習のリセットと新しい文章は未再生判定を持ち越さない', () => {
+    const runtime = createRuntime({ comprehension: true });
+    prepare(runtime, 'one two three four');
+    runtime.app.stepForward(99);
+    runtime.app.executeStartReader();
+    runtime.clock.advance(5000);
+    assert.equal(runtime.app.state.practiceOnly, true);
+    runtime.app.resetReader();
+    assert.equal(runtime.app.state.practiceOnly, false);
+    assert.equal(runtime.app.state.playedWordRanges.length, 0);
+    prepare(runtime, 'alpha beta');
+    runtime.app.executeStartReader();
+    runtime.clock.advance(5000);
+    assert.equal(JSON.parse(runtime.storage.get(HISTORY_KEY)).totalWords, 2);
+});
+
+test('本棚の途中練習は読解クイズの最高成績や読了履歴にも入れない', () => {
+    const runtime = createRuntime({ comprehension: true });
+    const key = vm.runInContext('Object.keys(libraries)[0]', runtime.context);
+    const oldQuiz = '[{"wpm":300,"score":2,"total":2}]';
+    runtime.storage.set('pikalab_speed_reader_comprehension_v1', oldQuiz);
+    runtime.app.loadLibrary(key, 300);
+    runtime.app.stepForward(100000);
+    runtime.app.executeStartReader();
+    runtime.clock.advance(5000);
+    assert.equal(runtime.app.state.practiceOnly, true);
+    assert.equal(runtime.storage.has(HISTORY_KEY), false);
+    assert.equal(runtime.storage.get('pikalab_speed_reader_comprehension_v1'), oldQuiz);
+    assert.equal(runtime.document.getElementById('speed-reader-comprehension-modal').showCount, 1);
+});
