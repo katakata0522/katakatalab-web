@@ -809,6 +809,7 @@ document.addEventListener('DOMContentLoaded', () => {
     runtimeConfig,
     bulkRows: [],
     bulkLoadId: 0,
+    bulkZipBusy: false,
     logoImage: null,
     logoDataUrl: '',
     logoLoadId: 0,
@@ -1506,7 +1507,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    els.bulkZipBtn.disabled = !proEnabled || state.bulkRows.length === 0;
+    els.bulkZipBtn.disabled = state.bulkZipBusy || !proEnabled || state.bulkRows.length === 0;
 
     const selectedFormat = els.exportFormat.value;
     if (!proEnabled && isProOnlyFormat(selectedFormat)) {
@@ -2292,7 +2293,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const setBulkDownloadButtonsDisabled = (disabled) => {
     els.bulkDownloadBtn.disabled = disabled;
-    els.bulkZipBtn.disabled = disabled || !isProPlan();
+    els.bulkZipBtn.disabled = state.bulkZipBusy || disabled || !isProPlan();
   };
 
   const previewBulkRows = () => {
@@ -2842,6 +2843,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const downloadBulkZip = async () => {
+    if (state.bulkZipBusy) return;
     if (!isProPlan()) {
       setPlanStatus(t('pro.statusNeedPro'));
       return;
@@ -2852,70 +2854,80 @@ document.addEventListener('DOMContentLoaded', () => {
       els.bulkStatus.textContent = bulkWhiteOutputStatus(0, state.bulkRows.length);
       return;
     }
-    const isLoaded = await ensureJsZipLoaded();
-    if (!isLoaded || typeof window.JSZip !== 'function') {
-      setPlanStatus(t('pro.zipFailed'));
-      return;
-    }
-
-    if (isWhiteQrOnWhiteOutput(context.format)) {
-      els.bulkStatus.textContent = bulkWhiteOutputStatus(0, state.bulkRows.length);
-      return;
-    }
-
-    const rows = state.bulkRows.slice();
-    if (rows.length === 0) return;
-    const fileNames = allocateBulkZipFileNames(rows, context);
-    const zip = new window.JSZip();
-
+    const rows = state.bulkRows;
+    const isCurrent = () => state.bulkRows === rows && isProPlan();
+    state.bulkZipBusy = true;
     els.bulkZipBtn.disabled = true;
-    els.bulkStatus.textContent = t('bulk.starting');
-
-    let qrEngine = null;
     try {
-      qrEngine = createBulkQrEngine();
-    } catch (error) {
-      console.error('Bulk ZIP QR engine init failed:', error);
-      els.bulkStatus.textContent = t('bulk.engineFailed');
-      els.bulkZipBtn.disabled = false;
-      return;
-    }
-
-    try {
-      const totalCount = rows.length;
-      const { successCount, stoppedForWhiteBackground } = await processBulkRows({
-        context,
-        qrEngine,
-        rows,
-        delayMs: 40,
-        onBlob: async (blob, _fileName, index) => {
-          zip.file(fileNames[index], blob);
-        }
-      });
-
-      if (successCount === 0 && stoppedForWhiteBackground) {
-        const status = bulkWhiteOutputStatus(0, totalCount);
-        els.bulkStatus.textContent = status;
-        setPlanStatus(status);
+      const isLoaded = await ensureJsZipLoaded();
+      if (!isCurrent()) return;
+      if (!isLoaded || typeof window.JSZip !== 'function') {
+        setPlanStatus(t('pro.zipFailed'));
         return;
       }
-      if (successCount === 0) throw new Error('No QR files could be generated');
-      const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-      const zipName = `${context.prefix}_bundle.zip`;
-      downloadBlob(zipBlob, zipName);
-      const status = stoppedForWhiteBackground
-        ? bulkWhiteOutputStatus(successCount, totalCount)
-        : successCount === totalCount
-          ? t('pro.zipReady')
-          : t('bulk.result', { count: successCount, failed: totalCount - successCount });
-      els.bulkStatus.textContent = status;
-      setPlanStatus(status);
-    } catch (error) {
-      console.error('Bulk ZIP generation failed:', error);
-      els.bulkStatus.textContent = t('pro.zipFailed');
-      setPlanStatus(t('pro.zipFailed'));
+
+      if (isWhiteQrOnWhiteOutput(context.format)) {
+        els.bulkStatus.textContent = bulkWhiteOutputStatus(0, state.bulkRows.length);
+        return;
+      }
+
+      if (rows.length === 0) return;
+      const fileNames = allocateBulkZipFileNames(rows, context);
+      const zip = new window.JSZip();
+
+      els.bulkZipBtn.disabled = true;
+      els.bulkStatus.textContent = t('bulk.starting');
+
+      let qrEngine = null;
+      try {
+        qrEngine = createBulkQrEngine();
+      } catch (error) {
+        console.error('Bulk ZIP QR engine init failed:', error);
+        els.bulkStatus.textContent = t('bulk.engineFailed');
+        return;
+      }
+
+      try {
+        const totalCount = rows.length;
+        const { successCount, stoppedForWhiteBackground, stoppedForInputChange } = await processBulkRows({
+          context,
+          qrEngine,
+          rows,
+          isCurrent,
+          delayMs: 40,
+          onBlob: async (blob, _fileName, index) => {
+            zip.file(fileNames[index], blob);
+          }
+        });
+
+        if (stoppedForInputChange || !isCurrent()) return;
+        if (successCount === 0 && stoppedForWhiteBackground) {
+          const status = bulkWhiteOutputStatus(0, totalCount);
+          els.bulkStatus.textContent = status;
+          setPlanStatus(status);
+          return;
+        }
+        if (successCount === 0) throw new Error('No QR files could be generated');
+        const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+        if (!isCurrent()) return;
+        const zipName = `${context.prefix}_bundle.zip`;
+        downloadBlob(zipBlob, zipName);
+        const status = stoppedForWhiteBackground
+          ? bulkWhiteOutputStatus(successCount, totalCount)
+          : successCount === totalCount
+            ? t('pro.zipReady')
+            : t('bulk.result', { count: successCount, failed: totalCount - successCount });
+        els.bulkStatus.textContent = status;
+        setPlanStatus(status);
+      } catch (error) {
+        if (!isCurrent()) return;
+        console.error('Bulk ZIP generation failed:', error);
+        els.bulkStatus.textContent = t('pro.zipFailed');
+        setPlanStatus(t('pro.zipFailed'));
+      }
     } finally {
-      els.bulkZipBtn.disabled = false;
+      state.bulkZipBusy = false;
+      els.bulkZipBtn.disabled = !isProPlan() || state.bulkRows.length === 0;
     }
   };
 

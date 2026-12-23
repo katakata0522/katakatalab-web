@@ -47,3 +47,26 @@ test('initial unreadable or malformed data is not replaced with an empty list',(
 test('a transient read failure after initial load permits retry',()=>{const h=presetHarness(null);h.failRead(true);h.ctx.save();assert.equal(h.writes(),0);assert.equal(h.status(),'pro.presetWriteFailed');h.failRead(false);h.ctx.save();assert.equal(h.status(),'pro.presetSaved');assert.equal(h.writes(),1);});
 test('preset names matching object prototype are ordinary own keys',()=>{const h=presetHarness(null);h.els.presetName.value='__proto__';h.ctx.save();assert.equal(Object.hasOwn(JSON.parse(h.read()),'__proto__'),true);h.els.presetSelect.value='__proto__';h.ctx.del();assert.equal(h.read(),'{}');});
 test('free plan still blocks preset actions',()=>{const h=presetHarness(null);h.ctx.isProPlan=()=>false;h.ctx.save();h.ctx.del();assert.equal(h.writes(),0);assert.equal(h.plan(),'pro.statusNeedPro');});
+
+
+test('bulk ZIP single-flight cancels when rows or entitlement change, and can retry', async () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const source = fs.readFileSync(path.join(__dirname,'../script.js'),'utf8');
+  const start=source.indexOf('  const downloadBulkZip ='), end=source.indexOf('  const collectCurrentPreset =',start);
+  assert.ok(start>=0&&end>start);
+  for(const mode of ['double','rows','plan','retry','zip-rows']){
+    const state={bulkRows:[{id:1}],bulkZipBusy:false},els={bulkStatus:{},bulkZipBtn:{disabled:false}};
+    let pro=true,release,loads=0,downloads=0,resolveZip,startedZip=false;
+    class Zip {file(){} async generateAsync(){startedZip=true;if(mode==='zip-rows')await new Promise(r=>resolveZip=r);return {}}}
+    const deps={state,els,isProPlan:()=>pro,setPlanStatus(){}, t:k=>k,buildBulkExportContext:()=>({format:'png',prefix:'test'}),isWhiteQrOnWhiteOutput:()=>false,
+      ensureJsZipLoaded:()=>{loads++;return loads===1?new Promise(r=>release=r):Promise.resolve(true)},window:{JSZip:Zip},
+      bulkWhiteOutputStatus:()=>'',allocateBulkZipFileNames:()=>['first.png'],createBulkQrEngine:()=>({}),processBulkRows:async({isCurrent})=>({successCount:isCurrent()?1:0,stoppedForInputChange:!isCurrent()}),downloadBlob(){downloads++}};
+    const f=new Function(...Object.keys(deps),source.slice(start,end)+'\nreturn downloadBulkZip')(...Object.values(deps));
+    const first=f();assert.equal(state.bulkZipBusy,true);assert.equal(els.bulkZipBtn.disabled,true);
+    if(mode==='double')await f();if(mode==='rows')state.bulkRows=[{id:2}];if(mode==='plan')pro=false;
+    release(mode!=='retry');
+    if(mode==='zip-rows'){while(!startedZip)await new Promise(r=>setImmediate(r));state.bulkRows=[{id:3}];resolveZip();}
+    await first;assert.equal(loads,1,mode);assert.equal(downloads,mode==='double'?1:0,mode);assert.equal(state.bulkZipBusy,false,mode);assert.equal(els.bulkZipBtn.disabled,mode==='plan',mode);
+    if(mode==='retry'){await f();assert.equal(downloads,1);}
+  }
+});
