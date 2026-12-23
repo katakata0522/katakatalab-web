@@ -1375,6 +1375,27 @@ test('copy/share completion cannot overwrite newer image feedback or learn stale
   }
 });
 
+
+test('thumbnail retries invalid output as PNG and rejects invalid fallback', async () => {
+  const prior=global.document;const src={naturalWidth:320,naturalHeight:500};
+  const cases=[
+    ['normal',new Blob(['webp'],{type:'image/webp'}),null,'image/webp'],
+    ['browser fallback',new Blob(['png'],{type:'image/png'}),null,'image/png'],
+    ['empty',new Blob([],{type:'image/webp'}),new Blob(['png'],{type:'image/png'}),'image/png'],
+    ['wrong type',new Blob(['bad'],{type:'text/plain'}),new Blob(['png'],{type:'image/png'}),'image/png'],
+    ['null',null,new Blob(['png'],{type:'image/png'}),'image/png'],
+    ['both invalid',new Blob([],{type:'image/webp'}),new Blob([],{type:'image/png'}),null],
+    ['wrong fallback',null,new Blob(['bad'],{type:'text/plain'}),null],
+  ];
+  try{
+    for(const [label,first,second,type] of cases){let calls=[];global.document={createElement(){return {getContext(){return {fillRect(){},drawImage(){}}},toBlob(cb,mime){calls.push(mime);cb(calls.length===1?first:second)}}}};
+      if(type)assert.equal((await imageOps.createThumbnailBlob(src)).type,type,label);
+      else await assert.rejects(imageOps.createThumbnailBlob(src),/thumbnail-blob/,label);
+      assert.deepEqual(calls,first?.size&&['image/webp','image/png'].includes(first.type)?['image/webp']:['image/webp','image/png'],label);
+    }
+  }finally{if(prior===undefined)delete global.document;else global.document=prior}
+});
+
 test('batch and copy/share completion preserve the other active operation lock', async () => {
   for (const batch of ['saveAllIndividually','saveAllAsZip']) {
     for (const mode of ['copyImageToClipboard','shareImage']) {
