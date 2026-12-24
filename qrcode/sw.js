@@ -1,7 +1,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'qrcode-';
-const STATIC_CACHE = 'qrcode-static-v42';
+const STATIC_CACHE = 'qrcode-static-v43';
 const RUNTIME_CACHE = 'qrcode-runtime-v1';
 
 const STATIC_ASSETS = [
@@ -23,7 +23,7 @@ const STATIC_ASSETS = [
   './style.css?v=20261216-mobile-swatches',
   './content.css',
   './script.js',
-  './script.js?v=20261223-zip-race-v42',
+  './script.js?v=20261224-pdf-snapshot-v43',
   './vendor/qrious.min.js',
   './vendor/jszip.min.js',
   './vendor/jspdf.umd.min.js?v=4.2.1',

@@ -2578,6 +2578,9 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const generatePdfBlob = async (canvas) => {
+    const width = canvas.width;
+    const height = canvas.height;
+    const imageData = canvas.toDataURL('image/png');
     const isLoaded = await ensureJsPdfLoaded();
     if (!isLoaded || !window.jspdf || !window.jspdf.jsPDF) {
       throw new Error('jsPDF library is unavailable');
@@ -2585,12 +2588,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({
-      orientation: canvas.width >= canvas.height ? 'landscape' : 'portrait',
+      orientation: width >= height ? 'landscape' : 'portrait',
       unit: 'pt',
-      format: [canvas.width, canvas.height]
+      format: [width, height]
     });
-    const imageData = canvas.toDataURL('image/png');
-    pdf.addImage(imageData, 'PNG', 0, 0, canvas.width, canvas.height, undefined, 'FAST');
+    pdf.addImage(imageData, 'PNG', 0, 0, width, height, undefined, 'FAST');
     return pdf.output('blob');
   };
 
