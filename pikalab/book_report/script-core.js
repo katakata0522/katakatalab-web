@@ -470,8 +470,13 @@ function createBookReportApp() {
             },
 
             readStoredState(slot = this.activeSlot) {
+                let raw;
                 try {
-                    const raw = localStorage.getItem(this.getStorageKey(slot));
+                    raw = localStorage.getItem(this.getStorageKey(slot));
+                } catch (error) {
+                    return { ok: false, data: null, unavailable: true };
+                }
+                try {
                     if (raw === null) return { ok: true, data: null, raw };
                     const value = JSON.parse(raw);
                     if (!value || typeof value !== 'object' || Array.isArray(value)) return { ok: false, data: null };
@@ -1159,6 +1164,23 @@ function createBookReportApp() {
             persistState() {
                 const remote = this.readStoredState();
                 const local = this.formData;
+                if (!remote.ok) {
+                    // 変更がなければ壊れたしおりを書き換えず、別の作品へ移動できる。
+                    if (!this.pendingImportData && this.persistedFormData
+                        && JSON.stringify(local) === JSON.stringify(this.persistedFormData)
+                        && this.currentStep === this.persistedStep) {
+                        this.dirty = false;
+                        this.saveWarningShown = false;
+                        return true;
+                    }
+                    if (remote.unavailable) {
+                        // 読めない既存データを、空欄や未保存の編集で上書きしない。
+                        this.dirty = true;
+                        this.warnSaveFailure();
+                        return false;
+                    }
+                    // 読み取れた破損値への本人の明示編集による復旧は従来通り。
+                }
                 const next = mergeFormData(this.persistedFormData, local, remote.ok ? remote.data?.formData : null);
                 const changed = JSON.stringify(next) !== JSON.stringify(local);
                 const data = { formData: next, currentStep: this.currentStep };
