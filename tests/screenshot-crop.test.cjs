@@ -1040,7 +1040,7 @@ function saveFeedbackHarness(exporter, activationWait, browserIO) {
   function element(text = '') {
     return { textContent: text, dataset: {}, hidden: false, disabled: false, attributes: {},
       setAttribute(name, value) { this.attributes[name] = value; },
-      removeAttribute(name) { delete this.attributes[name]; } };
+      removeAttribute(name) { delete this.attributes[name]; }, hasAttribute(name) { return Object.hasOwn(this.attributes, name); } };
   }
   Object.assign(api.els, {
     saveButton: element('画像を保存'), quickSaveButton: element('保存'),
@@ -1394,4 +1394,40 @@ test('thumbnail retries invalid output as PNG and rejects invalid fallback', asy
       assert.deepEqual(calls,first?.size&&['image/webp','image/png'].includes(first.type)?['image/webp']:['image/webp','image/png'],label);
     }
   }finally{if(prior===undefined)delete global.document;else global.document=prior}
+});
+
+test('batch and copy/share completion preserve the other active operation lock', async () => {
+  for (const batch of ['saveAllIndividually','saveAllAsZip']) {
+    for (const mode of ['copyImageToClipboard','shareImage']) {
+      for (const first of ['batch','single']) {
+        let finishIO, ioReady, finishBatch, batchReady, holdBatch=false, ioCalls=0;
+        const ioStarted=new Promise(resolve=>{ioReady=resolve});
+        const batchStarted=new Promise(resolve=>{batchReady=resolve});
+        const io=()=>{ioCalls++; ioReady();return new Promise(resolve=>{finishIO=resolve});};
+        const h=saveFeedbackHarness(async()=>{
+          if(holdBatch){holdBatch=false;await new Promise(resolve=>{finishBatch=resolve;batchReady();});}
+          return {blob:new Blob(['qa'],{type:'image/png'}),name:'qa.png',mime:'image/png'};
+        },undefined,{clipboard:{write:io},share:io,canShare:()=>true});
+        h.state.items=[{file:{name:'a.png'}},{file:{name:'b.png'}}];
+        const single=h[mode]();await ioStarted;
+        holdBatch=true;
+        const running=h[batch]();await batchStarted;
+        const buttons=mode==='copyImageToClipboard'?[h.els.copyButton,h.els.quickCopyButton]:[h.els.shareButton,h.els.quickShareButton];
+        assert(buttons.every(b=>b.disabled));
+        await h[mode]();assert.equal(ioCalls,1);
+        if(first==='batch'){
+          finishBatch();await running;
+          assert(buttons.every(b=>b.disabled&&b.hasAttribute('aria-busy')));
+          finishIO();await single;
+        }else{
+          finishIO();await single;
+          assert(buttons.every(b=>b.disabled&&!b.hasAttribute('aria-busy')));
+          finishBatch();await running;
+        }
+        assert(buttons.every(b=>!b.disabled&&!b.hasAttribute('aria-busy')));
+        assert.equal(h.window.downloads,batch==='saveAllAsZip'?1:2);
+        assert.ok(h.state.items.every(i=>i.saved));
+      }
+    }
+  }
 });
