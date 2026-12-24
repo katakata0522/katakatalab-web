@@ -1108,8 +1108,13 @@ const app = {
             const rawData = localStorage.getItem(storageKey);
 
             let storedData = {};
-            if (rawData) {
+            if (rawData !== null) {
                 storedData = JSON.parse(rawData);
+                if (!storedData || typeof storedData !== 'object' || Array.isArray(storedData)
+                    || (Object.prototype.hasOwnProperty.call(storedData, 'formData')
+                        && (!storedData.formData || typeof storedData.formData !== 'object' || Array.isArray(storedData.formData)))) {
+                    throw new TypeError('下書きデータの形式が不正です');
+                }
             }
 
             const text = typeof draftText === 'string'
