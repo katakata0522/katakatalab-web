@@ -953,21 +953,31 @@ async function lifecycleSuite() {
         await stationary(page);
     });
 
-    await runCase('pending-completion-is-cancelled', async page => {
-        for (const action of ['reset', 'tab', 'modal', 'new-text']) {
+    await runCase('pending-completion-navigation-and-explicit-cancellation', async page => {
+        for (const action of ['reset', 'tab', 'modal', 'new-text', 'new-text-after-tab']) {
             await custom(page, 'alpha beta');
+            const before = (await history(page))?.readCount || 0;
             await setSpeed(page, 1000);
+            if (action === 'new-text') await page.locator('#tab-input').click();
             await page.locator('#main-play-btn').click();
             await page.clock.runFor(1320);
             assert.equal(await isPlaying(page), false);
             await assertNoResult(page);
             if (action === 'reset') await page.locator('[data-action="reset"]').click();
             if (action === 'tab') await page.locator('#tab-input').click();
-            if (action === 'new-text') await custom(page, 'newer content');
+            if (action === 'new-text') {
+                await page.locator('#custom-text').fill('newer content');
+                await page.locator('[data-action="prepare-custom"]').click();
+            }
+            if (action === 'new-text-after-tab') await custom(page, 'newer content');
             if (action === 'modal') await page.locator('#parents-modal-open-btn').click();
             await page.clock.runFor(1000);
             await assertNoResult(page);
-            assert.equal((await history(page))?.readCount || 0, 0, '取り消した完了を保存しない');
+            const expected = before + (action === 'tab' || action === 'modal' || action === 'new-text-after-tab' ? 1 : 0);
+            assert.equal((await history(page))?.readCount || 0, expected, `completed navigation preserves one record; explicit cancellation preserves none: ${action}`);
+            await page.clock.runFor(1000);
+            await assertNoResult(page);
+            assert.equal((await history(page))?.readCount || 0, expected, 'no delayed duplicate record');
             if (action === 'modal') { await page.keyboard.press('Escape'); await page.clock.runFor(20); }
         }
     });
