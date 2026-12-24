@@ -75,3 +75,10 @@ test('late heading load failure cannot override a subsequent single font',async(
 });
 
 test('same-family docs pairing exports an independent bold heading while single has only body CSS',async()=>{const x=setup();x.pair('docs');x.click();await flush();assert.match(x.writes[0],/\.font-lab-heading\s*\{[^}]*font-weight: 700;/s);assert.match(x.writes[0],/\.font-lab-custom\s*\{[^}]*font-weight: 400;/s);x.pair('single');x.click();await flush();assert.doesNotMatch(x.writes[1],/\.font-lab-heading/);});
+
+
+for(const preset of ['blog','portfolio','event','docs'])test('paired export heading line height matches visible preview: '+preset,async()=>{
+ const x=setup();x.pair(preset);x.click();await flush();
+ const exported=x.writes[0].match(/\.font-lab-heading\s*\{[^}]*line-height:\s*([^;]+);/s);
+ assert.ok(exported);assert.equal(exported[1],x.ids['preview-title'].style.lineHeight);
+});
