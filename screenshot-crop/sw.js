@@ -1,7 +1,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'screenshot-crop-';
-const STATIC_CACHE = 'screenshot-crop-static-20261221-decode-cleanup';
+const STATIC_CACHE = 'screenshot-crop-static-20261223-batch-controls-guard';
 const NETWORK_TIMEOUT_MS = 4000;
 const APP_SCOPE_PATH = '/screenshot-crop/';
 

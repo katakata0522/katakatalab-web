@@ -360,12 +360,13 @@ const App = {
                 CanvasMap.requestFrame();
             };
             const endDrag = event => {
+                if (event && 'pointerId' in event && event.pointerId !== pointerId) return;
                 if (event?.type === 'pointerup' && dragging) suppressClickUntil = performance.now() + 400;
                 pointerId = null;
                 dragging = false;
             };
             mm.addEventListener('pointerdown', event => {
-                if (event.button !== 0 || this.hasOpenedModal() || this.transitioning) return;
+                if (pointerId !== null || event.button !== 0 || this.hasOpenedModal() || this.transitioning) return;
                 pointerId = event.pointerId;
                 suppressClickUntil = 0;
                 startX = event.clientX;

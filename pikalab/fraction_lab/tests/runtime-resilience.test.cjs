@@ -443,11 +443,15 @@ test('クイズは重複描画・二重回答を防ぎ、回答・次問・結�
 });
 
 test('設定の一項目変更は不正な既知フラグを正規化し、別タブの正常値を残す', () => {
-    for (const profile of [null, [], 42, { darkMode: 'false', reduceMotion: 9 }]) {
+    for (const profile of [null, [], 42]) {
         const h = harness({ profile });
         h.get('motion-toggle').dispatchEvent(new TestEvent('click'));
-        assert.deepEqual(h.profile, { darkMode: true, reduceMotion: true });
+        assert.deepEqual(h.profile, profile);
+        assert.equal(h.writeCount, 0);
     }
+    const invalidFlags = harness({ profile: { darkMode: 'false', reduceMotion: 9 } });
+    invalidFlags.get('motion-toggle').dispatchEvent(new TestEvent('click'));
+    assert.deepEqual(invalidFlags.profile, { darkMode: true, reduceMotion: true });
     const h = harness();
     h.profile = { darkMode: false, reduceMotion: false, favoriteApps: ['fraction_lab'] };
     h.get('motion-toggle').dispatchEvent(new TestEvent('click'));

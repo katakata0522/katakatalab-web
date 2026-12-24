@@ -89,6 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentPasswords = [];
     let debounceTimer = null;
     let clipboardClearTimer = null;
+    let clipboardClearGeneration = 0;
     let deferredInstallPrompt = null;
     let vaultUiSession = 0;
     let isPinMode = false;
@@ -118,6 +119,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateClipboardOptionState() {
         const enabled = !!inputs.autoClearClipboard?.checked;
+        if (!enabled) {
+            cancelClipboardAutoClear();
+            document.querySelectorAll('.pwd-timer-bar').forEach(bar => bar.remove());
+        }
         if (inputs.clipboardClearSeconds) {
             inputs.clipboardClearSeconds.disabled = !enabled;
         }
@@ -227,24 +232,37 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function cancelClipboardAutoClear() {
+        clipboardClearGeneration += 1;
+        if (clipboardClearTimer !== null) clearTimeout(clipboardClearTimer);
+        clipboardClearTimer = null;
+    }
+
     function scheduleClipboardAutoClear(expectedText) {
         if (!inputs.autoClearClipboard?.checked) return;
         if (!navigator.clipboard?.writeText || !navigator.clipboard?.readText) return;
-        if (clipboardClearTimer) clearTimeout(clipboardClearTimer);
+        cancelClipboardAutoClear();
+        const generation = clipboardClearGeneration;
+        const isCurrent = () => generation === clipboardClearGeneration && inputs.autoClearClipboard?.checked;
 
         const sec = clampClipboardClearSeconds(parseInt(inputs.clipboardClearSeconds?.value, 10) || DEFAULTS.clipboardClearSeconds);
         if (inputs.clipboardClearSeconds) inputs.clipboardClearSeconds.value = sec;
         clipboardClearTimer = setTimeout(async () => {
+            if (!isCurrent()) return;
             try {
                 const current = await navigator.clipboard.readText();
+                if (!isCurrent()) return;
                 if (current === expectedText) {
                     await navigator.clipboard.writeText('');
+                    if (!isCurrent()) return;
                     showToast('クリップボードを自動消去しました', 'info');
                     // タイムバーの削除
                     document.querySelectorAll('.pwd-timer-bar').forEach(bar => bar.remove());
                 }
             } catch {
                 // 権限未許可ブラウザでは何もしない
+            } finally {
+                if (generation === clipboardClearGeneration) clipboardClearTimer = null;
             }
         }, sec * 1000);
     }

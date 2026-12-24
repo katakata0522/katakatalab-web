@@ -416,12 +416,13 @@
       invalidatePreviewCache();
       drawPreview();
     }, 120));
-    window.addEventListener('pagehide', () => {
+    window.addEventListener('pagehide', (event) => {
+      if (event.persisted) return;
       if (interactiveFrameId) window.cancelAnimationFrame(interactiveFrameId);
       interactiveFrameId = 0;
       interactiveNeedsControls = false;
       releaseAllObjectUrls();
-    }, { once: true });
+    });
   }
 
   function currentItem() {
@@ -543,6 +544,8 @@
   }
 
   function resetEditor() {
+    state.activationToken += 1;
+    state.draggingEdge = '';
     state.currentIndex = -1;
     state.image = null;
     state.crop = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -831,6 +834,11 @@
     const item = state.items[index];
 
     storeCurrentItemState();
+    // Do not let the previous image be edited or exported under the new item index.
+    state.image = null;
+    state.draggingEdge = '';
+    state.redactionDraft = null;
+    invalidatePreviewCache();
     state.currentIndex = index;
     state.selectedPresetSlot = 0;
     state.compareOriginal = false;
@@ -1158,7 +1166,7 @@
   }
 
   function onEditorKeyDown(event) {
-    if (!state.image || els.editorSection?.hidden) return;
+    if (state.currentIndex < 0 || els.editorSection?.hidden) return;
     const target = event.target;
     const tagName = target?.tagName || '';
     const isEditable = tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT' || target?.isContentEditable;
@@ -1759,7 +1767,7 @@
   }
 
   function undoRedaction() {
-    if (!state.redactions.length) return;
+    if (!state.image || !state.redactions.length) return;
     state.redactions.pop();
     state.redactionDraft = null;
     markCurrentItemUnsaved();
@@ -1771,7 +1779,7 @@
   }
 
   function clearRedactions() {
-    if (!state.redactions.length) return;
+    if (!state.image || !state.redactions.length) return;
     state.redactions = [];
     state.redactionDraft = null;
     markCurrentItemUnsaved();
@@ -1998,7 +2006,7 @@
         button.setAttribute('aria-busy', 'true');
         button.textContent = busyLabel;
       } else {
-        button.disabled = false;
+        button.disabled = batchExportInProgress && [els.saveButton, els.quickSaveButton, els.copyButton, els.quickCopyButton, els.shareButton, els.quickShareButton].includes(button);
         button.removeAttribute('aria-busy');
         if (button.dataset.idleLabel) {
           button.textContent = button.dataset.idleLabel;
@@ -2079,12 +2087,13 @@
 
   async function copyImageToClipboard() {
     const item = currentItem();
-    if (!item || !state.image || !canCopyImageToClipboard()) return;
+    if (!item || !state.image || batchExportInProgress || !canCopyImageToClipboard()) return;
 
     storeCurrentItemState();
     const buttons = [els.copyButton, els.quickCopyButton];
     setButtonsBusy(buttons, true, 'コピー中…');
     setMessage(els.exportMessage, '貼り付け用画像を作っています…', 'info');
+    const messageVersion = exportMessageVersion;
 
     try {
       const blobPromise = exportCroppedBlob(
@@ -2095,10 +2104,12 @@
       ).then(({ blob }) => blob);
       const clipboardItem = new window.ClipboardItem({ 'image/png': blobPromise });
       await navigator.clipboard.write([clipboardItem]);
+      if (messageVersion !== exportMessageVersion || currentItem() !== item) return;
       rememberSuccessfulItems([item]);
       setMessage(els.exportMessage, '加工画像をコピーしました。投稿先へそのまま貼り付けられます。', 'success');
     } catch (error) {
       console.warn(error);
+      if (messageVersion !== exportMessageVersion || currentItem() !== item) return;
       setMessage(
         els.exportMessage,
         '画像をクリップボードへコピーできませんでした。「画像を保存」をご利用ください。',
@@ -2247,8 +2258,8 @@
       );
     } finally {
       batchExportInProgress = false;
-      batchButtons.forEach((button) => { button.disabled = false; });
       els.saveAllIndividualButton.removeAttribute('aria-busy');
+      batchButtons.forEach((button) => { button.disabled = button.hasAttribute('aria-busy'); });
       els.saveAllIndividualButton.textContent = originalLabel;
       updateBatchUI();
     }
@@ -2305,7 +2316,7 @@
       els.saveAllButton.disabled = false;
       [els.saveAllIndividualButton, els.saveButton, els.quickSaveButton, els.copyButton, els.quickCopyButton, els.shareButton, els.quickShareButton]
         .filter(Boolean)
-        .forEach((button) => { button.disabled = false; });
+        .forEach((button) => { button.disabled = button.hasAttribute('aria-busy'); });
       els.saveAllButton.removeAttribute('aria-busy');
       els.saveAllButton.textContent = originalLabel;
       updateBatchUI();
@@ -2314,12 +2325,13 @@
 
   async function shareImage() {
     const item = currentItem();
-    if (!item || !state.image || !navigator.share) return;
+    if (!item || !state.image || batchExportInProgress || !navigator.share) return;
     storeCurrentItemState();
 
     const shareButtons = [els.shareButton, els.quickShareButton];
     setButtonsBusy(shareButtons, true, '共有準備中…');
     setMessage(els.exportMessage, '共有用画像を作っています…', 'info');
+    const messageVersion = exportMessageVersion;
 
     try {
       const { blob, mime, name } = await exportCroppedBlob(
@@ -2333,9 +2345,11 @@
         throw new Error('cannot-share-files');
       }
       await navigator.share({ files: [file], title: '切り抜いたスクリーンショット' });
+      if (messageVersion !== exportMessageVersion || currentItem() !== item) return;
       rememberSuccessfulItems([item]);
       setMessage(els.exportMessage, '共有メニューへ渡しました。', 'success');
     } catch (error) {
+      if (messageVersion !== exportMessageVersion || currentItem() !== item) return;
       if (error?.name === 'AbortError') {
         setMessage(els.exportMessage, '');
       } else {

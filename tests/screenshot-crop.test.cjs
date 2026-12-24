@@ -1014,32 +1014,33 @@ test('元寸法・クロップが非有限でも描画引数を有限値に保�
 });
 
 // 実アプリの保存関数を実行し、画像処理とブラウザI/Oだけを差し替える。
-function saveFeedbackHarness(exporter, activationWait) {
+function saveFeedbackHarness(exporter, activationWait, browserIO) {
   const vm = require('node:vm');
   const script = fs.readFileSync(path.join(ROOT, 'screenshot-crop/script.js'), 'utf8');
   const window = {
     activationWait,
+    ClipboardItem: class { constructor(items) { this.items = items; } },
     ScreenshotCropCore: logic,
     ScreenshotCropImage: { createDecodeCache: () => ({}), exportCroppedBlob: exporter },
     ScreenshotCropPreview: {}, ScreenshotCropZip: {createStoredZip: async entries => entries}, ScreenshotCropRedaction: {},
     ScreenshotCropDeviceProfiles: { loadProfiles: () => [] },
     ScreenshotCropPresets: { loadPresets: () => [] },
   };
-  const context = vm.createContext({ window, document: { addEventListener() {} }, console: { error() {} } });
+  const context = vm.createContext({ window, navigator: browserIO || {}, File, document: { addEventListener() {} }, console: { error() {}, warn() {} } });
   vm.runInContext(script.replace(/\}\)\(\);\s*$/, `
     storeCurrentItemState = () => {};
-    rememberSuccessfulItems = () => {};
+    rememberSuccessfulItems = () => { window.remembered = (window.remembered || 0) + 1; };
     updateBatchUI = () => {};
     triggerDownload = () => { window.downloads = (window.downloads || 0) + 1; };
     activateItem = async (index) => { state.activationToken++; state.currentIndex = index; setMessage(els.exportMessage, ''); await window.activationWait?.(); };
     prepareItemForExport = async item => ({image: item, crop: {}, redactions: []});
-    window.testApi = { state, els, saveImage, saveAllIndividually, saveAllAsZip, updateEditState, setMessage };
+    window.testApi = { state, els, saveImage, saveAllIndividually, saveAllAsZip, copyImageToClipboard, shareImage, updateEditState, setMessage };
   })();`), context);
   const api = window.testApi;
   function element(text = '') {
     return { textContent: text, dataset: {}, hidden: false, disabled: false, attributes: {},
       setAttribute(name, value) { this.attributes[name] = value; },
-      removeAttribute(name) { delete this.attributes[name]; } };
+      removeAttribute(name) { delete this.attributes[name]; }, hasAttribute(name) { return Object.hasOwn(this.attributes, name); } };
   }
   Object.assign(api.els, {
     saveButton: element('画像を保存'), quickSaveButton: element('保存'),
@@ -1224,5 +1225,209 @@ test('image decode settles with timer and owned event handlers released', async 
     const external=()=>{};if(result==='replace'){img.onload=external;ownLoad();}
     if(result==='error'||result==='timeout')await assert.rejects(pending,/failed|decode-timeout/);else await pending;
     assert.equal(timers.size,0);assert.equal(img.onload,result==='replace'?external:null);assert.equal(img.onerror,null);
+  }
+});
+
+
+test('image activation never assigns a previous image or its edits to a pending item', async () => {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(ROOT, 'screenshot-crop', 'script.js'), 'utf8');
+  const block = (start, end) => {
+    const a = source.indexOf('  ' + start), b = source.indexOf('  ' + end, a + 1);
+    assert.ok(a >= 0 && b > a, start);
+    return source.slice(a, b);
+  };
+  const deferred = [];
+  const pictures = [320, 360, 400].map((width, i) => ({naturalWidth: width, naturalHeight: 500 + i * 40}));
+  const items = pictures.map((image, id) => ({
+    id, image, file: {name: id + '.png'}, crop: id ? null : {top: 17},
+    width: id ? 0 : image.naturalWidth, height: id ? 0 : image.naturalHeight, redactions: id ? [] : [{x: 21}],
+  }));
+  const state = {
+    items, currentIndex: 0, activationToken: 0, image: pictures[0], crop: {top: 17},
+    redactions: [{x:21}], manualTouched: true, enabledEdges: {top:true}, detected: 'generic',
+    draggingEdge: 'top', redactionDraft: {start:{x:1}}, previewCache: {itemId:0,canvas:{}},
+  };
+  const noop = () => {};
+  const context = {state, console, els:{editorSection:{hidden:false},detectedLabel:{},fileInput:{focus:noop}},
+    document:{body:{classList:{add:noop}},getElementById:()=>null}, requestAnimationFrame:noop,
+    decodeItem: item => new Promise(resolve => deferred.push({item,resolve})),
+    computeAutoForItem(item,image){item.crop={top:2};item.width=image.naturalWidth;item.height=image.naturalHeight;},
+    cloneCrop: x=>({...x}), cloneEdges:x=>({...x}), cloneRedactions:x=>x.map(r=>({...r})),
+    defaultEdges:()=>({top:true}), deviceLabel:()=>'', updateBatchUI:noop,
+    updateCompareState:noop, setMessage:noop, applyManualBatchAdjustment:noop, ensureThumbnail:noop,
+    configureRanges:noop, updateModeButtons:noop, updateEdgeControls:noop, updateEditState:noop,
+    syncControls:noop, drawPreview:noop, updatePresetUI:noop, updateRedactionUI:noop,
+    updateQuickActions:noop, scheduleThumbnailHydration:noop, scheduleNextItemPreparation:noop,
+    scrollEditorIntoView:noop, removeItemAt:noop, markCurrentItemUnsaved:noop,
+    saveImage(){if(state.image)throw Error('pending save uses stale image');},
+  };
+  vm.createContext(context);
+  vm.runInContext([
+    block('function currentItem()', 'function createItem('),
+    block('async function activateItem(', 'function storeCurrentItemState('),
+    block('function storeCurrentItemState(', 'function syncStateFromCurrentItem('),
+    block('function invalidatePreviewCache(', 'function getPreviewBase('),
+    block('function resetEditor(', 'function decodeItem('),
+    block('function undoRedaction(', 'function onPointerDown('),
+    block('function onEditorKeyDown(', 'function updateCompareState('),
+    block('async function prepareItemForExport(', 'function triggerDownload('),
+  ].join('\n'),context);
+  const pending = context.activateItem(1);
+  assert.equal(state.image,null);
+  assert.equal(state.draggingEdge,'');
+  assert.equal(state.redactionDraft,null);
+  assert.equal(state.previewCache.canvas,null);
+  context.undoRedaction(); context.clearRedactions();
+  assert.equal(state.redactions.length,1);
+  let prevented=false;
+  context.onEditorKeyDown({key:'s',ctrlKey:true,preventDefault(){prevented=true;}});
+  assert.equal(prevented,true);
+  const exportPending=context.prepareItemForExport(items[1]);
+  assert.equal(deferred.length,2);
+  const next=context.activateItem(2);
+  assert.equal(items[1].crop,null);
+  assert.equal(items[1].width,0);
+  assert.deepEqual(items[1].redactions,[]);
+  deferred[1].resolve(pictures[1]);
+  const prepared=await exportPending;
+  assert.equal(prepared.image,pictures[1]);
+  assert.equal(prepared.crop.top,2);
+  assert.equal(prepared.redactions.length,0);
+  deferred[2].resolve(pictures[2]); await next;
+  deferred[0].resolve(pictures[1]); await pending;
+  assert.equal(state.image,pictures[2]);
+  assert.equal(state.currentIndex,2);
+  const last=context.activateItem(1);
+  context.resetEditor();
+  deferred[3].resolve(pictures[1]); await last;
+  assert.equal(state.image,null);
+  assert.equal(state.currentIndex,-1);
+  assert.equal(context.els.editorSection.hidden,true);
+});
+
+test('BFCache pagehide keeps active image resources, final pagehide releases them', () => {
+  const vm = require('node:vm');
+  const source = fs.readFileSync(path.join(ROOT, 'screenshot-crop', 'script.js'), 'utf8');
+  const start = source.indexOf("    window.addEventListener('pagehide',");
+  const end = source.indexOf('\n  }\n\n  function currentItem()', start);
+  const releaseStart = source.indexOf('  function releaseAllObjectUrls()');
+  const releaseEnd = source.indexOf('  function totalBatchBytes()', releaseStart);
+  assert.ok(start >= 0 && end > start && releaseStart >= 0 && releaseEnd > releaseStart);
+  for (const count of [0, 1, 3, 8]) {
+    const items = Array.from({length: count}, (_,i) => ({objectUrl:'blob:image'+i, thumbnailUrl:'blob:thumb'+i}));
+    const revoked = [], cancelled = [];
+    let clearCount = 0, invalidations = 0, handler, once;
+    const sandbox = {state:{items}, interactiveFrameId:9, interactiveNeedsControls:true,
+      decodeCache:{clear(){clearCount++;}}, invalidatePreviewCache(){invalidations++;},
+      URL:{revokeObjectURL(url){revoked.push(url);}},
+      window:{addEventListener(name, fn, opts){assert.equal(name,'pagehide');handler=fn;once=Boolean(opts?.once);},cancelAnimationFrame(id){cancelled.push(id);}}
+    };
+    vm.runInNewContext(source.slice(releaseStart,releaseEnd)+source.slice(start,end),sandbox);
+    const dispatch = persisted => {const fn=handler;if(once)handler=null;fn?.({persisted});};
+    for (let i=0;i<2;i++) {
+      dispatch(true);
+      assert.equal(revoked.length,0);
+      assert.equal(clearCount,0);
+      assert.equal(invalidations,0);
+      assert.equal(sandbox.interactiveFrameId,9);
+      assert.equal(sandbox.interactiveNeedsControls,true);
+      assert.ok(items.every(item=>item.objectUrl&&item.thumbnailUrl));
+    }
+    dispatch(false);
+    assert.equal(revoked.length,count*2);
+    assert.equal(clearCount,1);
+    assert.equal(invalidations,1);
+    assert.deepEqual(cancelled,[9]);
+    assert.equal(sandbox.interactiveFrameId,0);
+    assert.equal(sandbox.interactiveNeedsControls,false);
+    assert.ok(items.every(item=>!item.objectUrl&&!item.thumbnailUrl));
+  }
+});
+
+test('copy/share completion cannot overwrite newer image feedback or learn stale crop settings', async () => {
+  for (const mode of ['copy','share']) {
+    for (const change of ['none','switch','edit','other','remove']) {
+      for (const outcome of mode==='share'?['success','failure','abort']:['success','failure']) {
+        let finish,fail,startedResolve;
+        const started=new Promise(resolve=>{startedResolve=resolve;});
+        const pending=()=>{startedResolve();return new Promise((resolve,reject)=>{finish=resolve;fail=reject;});};
+        const h=saveFeedbackHarness(async()=>({blob:new Blob(['png'],{type:'image/png'}),mime:'image/png',name:'qa.png'}),undefined,{clipboard:{write:pending},share:pending,canShare:()=>true});
+        const run=mode==='copy'?h.copyImageToClipboard():h.shareImage();
+        await started;
+        if(change==='switch'){h.state.items.push({file:{}});h.state.currentIndex=1;}
+        if(change==='remove'){h.state.items=[];h.state.currentIndex=-1;}
+        if(change!=='none')h.setMessage(h.els.exportMessage,change==='other'?'new operation':'',change==='other'?'info':'');
+        const prior=h.els.exportMessage.textContent;
+        if(outcome==='success')finish();else fail(outcome==='abort'?{name:'AbortError'}:Error('synthetic failure'));
+        await run;
+        if(change==='none'){
+          assert.equal(h.window.remembered||0,outcome==='success'?1:0);
+          assert.equal(h.els.exportMessage.dataset.tone || '',outcome==='success'?'success':outcome==='failure'?'error':'');
+        }else{
+          assert.equal(h.els.exportMessage.textContent,prior,mode+' '+change+' '+outcome);
+          assert.equal(h.window.remembered||0,0);
+        }
+        const buttons=mode==='copy'?[h.els.copyButton,h.els.quickCopyButton]:[h.els.shareButton,h.els.quickShareButton];
+        assert(buttons.every(button=>!button.disabled));
+      }
+    }
+  }
+});
+
+
+test('thumbnail retries invalid output as PNG and rejects invalid fallback', async () => {
+  const prior=global.document;const src={naturalWidth:320,naturalHeight:500};
+  const cases=[
+    ['normal',new Blob(['webp'],{type:'image/webp'}),null,'image/webp'],
+    ['browser fallback',new Blob(['png'],{type:'image/png'}),null,'image/png'],
+    ['empty',new Blob([],{type:'image/webp'}),new Blob(['png'],{type:'image/png'}),'image/png'],
+    ['wrong type',new Blob(['bad'],{type:'text/plain'}),new Blob(['png'],{type:'image/png'}),'image/png'],
+    ['null',null,new Blob(['png'],{type:'image/png'}),'image/png'],
+    ['both invalid',new Blob([],{type:'image/webp'}),new Blob([],{type:'image/png'}),null],
+    ['wrong fallback',null,new Blob(['bad'],{type:'text/plain'}),null],
+  ];
+  try{
+    for(const [label,first,second,type] of cases){let calls=[];global.document={createElement(){return {getContext(){return {fillRect(){},drawImage(){}}},toBlob(cb,mime){calls.push(mime);cb(calls.length===1?first:second)}}}};
+      if(type)assert.equal((await imageOps.createThumbnailBlob(src)).type,type,label);
+      else await assert.rejects(imageOps.createThumbnailBlob(src),/thumbnail-blob/,label);
+      assert.deepEqual(calls,first?.size&&['image/webp','image/png'].includes(first.type)?['image/webp']:['image/webp','image/png'],label);
+    }
+  }finally{if(prior===undefined)delete global.document;else global.document=prior}
+});
+
+test('batch and copy/share completion preserve the other active operation lock', async () => {
+  for (const batch of ['saveAllIndividually','saveAllAsZip']) {
+    for (const mode of ['copyImageToClipboard','shareImage']) {
+      for (const first of ['batch','single']) {
+        let finishIO, ioReady, finishBatch, batchReady, holdBatch=false, ioCalls=0;
+        const ioStarted=new Promise(resolve=>{ioReady=resolve});
+        const batchStarted=new Promise(resolve=>{batchReady=resolve});
+        const io=()=>{ioCalls++; ioReady();return new Promise(resolve=>{finishIO=resolve});};
+        const h=saveFeedbackHarness(async()=>{
+          if(holdBatch){holdBatch=false;await new Promise(resolve=>{finishBatch=resolve;batchReady();});}
+          return {blob:new Blob(['qa'],{type:'image/png'}),name:'qa.png',mime:'image/png'};
+        },undefined,{clipboard:{write:io},share:io,canShare:()=>true});
+        h.state.items=[{file:{name:'a.png'}},{file:{name:'b.png'}}];
+        const single=h[mode]();await ioStarted;
+        holdBatch=true;
+        const running=h[batch]();await batchStarted;
+        const buttons=mode==='copyImageToClipboard'?[h.els.copyButton,h.els.quickCopyButton]:[h.els.shareButton,h.els.quickShareButton];
+        assert(buttons.every(b=>b.disabled));
+        await h[mode]();assert.equal(ioCalls,1);
+        if(first==='batch'){
+          finishBatch();await running;
+          assert(buttons.every(b=>b.disabled&&b.hasAttribute('aria-busy')));
+          finishIO();await single;
+        }else{
+          finishIO();await single;
+          assert(buttons.every(b=>b.disabled&&!b.hasAttribute('aria-busy')));
+          finishBatch();await running;
+        }
+        assert(buttons.every(b=>!b.disabled&&!b.hasAttribute('aria-busy')));
+        assert.equal(h.window.downloads,batch==='saveAllAsZip'?1:2);
+        assert.ok(h.state.items.every(i=>i.saved));
+      }
+    }
   }
 });

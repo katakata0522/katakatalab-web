@@ -35,16 +35,33 @@ const AspectRatioLogic = (() => {
     return b === 0 ? a : gcd(b, a % b);
   }
 
+
+  function decimalParts(value) {
+    const [mantissa, exponent = '0'] = String(value).split('e');
+    const [whole, fraction = ''] = mantissa.split('.');
+    return { coefficient: BigInt(whole + fraction), exponent: Number(exponent) - fraction.length };
+  }
+
+  function roundedDimension(dimension, numeratorRatio, denominatorRatio) {
+    if (![dimension, numeratorRatio, denominatorRatio].every(isPositiveNumber)) return null;
+    const d = decimalParts(dimension);
+    const n = decimalParts(numeratorRatio);
+    const q = decimalParts(denominatorRatio);
+    const scale = d.exponent + n.exponent - q.exponent;
+    let numerator = d.coefficient * n.coefficient;
+    let denominator = q.coefficient;
+    if (scale >= 0) numerator *= 10n ** BigInt(scale);
+    else denominator *= 10n ** BigInt(-scale);
+    const result = (2n * numerator + denominator) / (2n * denominator);
+    return result > 0n && result <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(result) : null;
+  }
+
   function dimensionFromWidth(width, ratioW, ratioH) {
-    if (![width, ratioW, ratioH].every(isPositiveNumber)) return null;
-    const result = Math.round(width * (ratioH / ratioW));
-    return Number.isSafeInteger(result) && result > 0 ? result : null;
+    return roundedDimension(width, ratioH, ratioW);
   }
 
   function dimensionFromHeight(height, ratioW, ratioH) {
-    if (![height, ratioW, ratioH].every(isPositiveNumber)) return null;
-    const result = Math.round(height * (ratioW / ratioH));
-    return Number.isSafeInteger(result) && result > 0 ? result : null;
+    return roundedDimension(height, ratioW, ratioH);
   }
 
   function ratioFromDimensions(width, height) {

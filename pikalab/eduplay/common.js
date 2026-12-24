@@ -92,8 +92,11 @@ function loadEduSoundSettings(storage) {
         const isOn = typeof data.isMuted === 'boolean'
             ? !data.isMuted
             : EDU_SOUND_DEFAULTS.isOn;
-        const volume = Number.isFinite(Number(data.volumeDb))
-            ? normalizeEduSoundVolume(Math.pow(10, Number(data.volumeDb) / 40))
+        const rawVolumeDb = data.volumeDb;
+        const validVolumeDb = typeof rawVolumeDb === 'number'
+            || (typeof rawVolumeDb === 'string' && rawVolumeDb.trim() !== '');
+        const volume = validVolumeDb && Number.isFinite(Number(rawVolumeDb))
+            ? normalizeEduSoundVolume(Math.pow(10, Number(rawVolumeDb) / 40))
             : EDU_SOUND_DEFAULTS.volume;
 
         return { isOn, volume };
@@ -111,11 +114,10 @@ function saveEduSoundSettings(storage, isOn, volume) {
 
         let profile = {};
         const stored = storage.getItem(EDU_SOUND_STORAGE_KEY);
-        if (stored) {
+        if (stored !== null) {
             const parsed = JSON.parse(stored);
-            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-                profile = parsed;
-            }
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+            profile = parsed;
         }
 
         const normalizedVolume = normalizeEduSoundVolume(volume);
@@ -287,11 +289,9 @@ const EduUtils = {
             if (!storage) return;
             const profileRaw = storage.getItem(EDU_SOUND_STORAGE_KEY);
             let profile = { badges: [] };
-            if (profileRaw) {
+            if (profileRaw !== null) {
                 profile = JSON.parse(profileRaw);
-            }
-            if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
-                profile = { badges: [] };
+                if (!profile || typeof profile !== 'object' || Array.isArray(profile)) return;
             }
             if (!Array.isArray(profile.badges)) {
                 profile.badges = [];
@@ -415,6 +415,7 @@ const EduUtils = {
             }, 2000);
         };
         let isPressing = false;
+        let activePointerId = null;
         const holdTime = 1500; // 1.5秒長押し
         
         // プログレスゲージ用に背景色（薄い赤）をセット
@@ -430,9 +431,11 @@ const EduUtils = {
         btnElement.title = "1.5びょう ながおし してね！";
 
         const startPress = (e) => {
+            if (e.button !== 0 || e.isPrimary === false || isPressing) return;
             if (e.cancelable) e.preventDefault();
-            if (isPressing) return;
-            isPressing = true; startTime = Date.now();
+            isPressing = true;
+            activePointerId = e.pointerId;
+            startTime = Date.now();
             
             // ゲージアニメーション開始
             btnElement.style.transition = `background-size ${holdTime}ms linear`;
@@ -450,21 +453,43 @@ const EduUtils = {
             }, holdTime);
         };
 
-        const endPress = () => {
+        const finishPress = (showHint = false) => {
             if (!isPressing) return;
             isPressing = false;
+            activePointerId = null;
             clearTimeout(pressTimer);
+            pressTimer = null;
             // ゲージリセット
             btnElement.style.transition = 'none';
             btnElement.style.backgroundSize = '0% 100%';
             
             // テキストを元に戻す
-            btnElement.innerText = baseHintText; const elapsed = Date.now() - startTime; if (elapsed < holdTime && elapsed > 100) { showTooltip(); }
+            btnElement.innerText = baseHintText;
+            const elapsed = Date.now() - startTime;
+            if (showHint && elapsed < holdTime && elapsed > 100) showTooltip();
         };
 
+        const cancelPointer = (e) => {
+            if (e.pointerId === activePointerId) finishPress();
+        };
+        btnElement.addEventListener('click', e => { if (e.detail > 0) e.preventDefault(); });
         btnElement.addEventListener('pointerdown', startPress);
-        btnElement.addEventListener('pointerup', endPress);
-        btnElement.addEventListener('pointercancel', endPress);
+        btnElement.addEventListener('pointerup', e => {
+            if (e.pointerId === activePointerId) finishPress(true);
+        });
+        btnElement.addEventListener('pointercancel', cancelPointer);
+        btnElement.addEventListener('pointerleave', cancelPointer);
+        btnElement.addEventListener('lostpointercapture', cancelPointer);
+        btnElement.addEventListener('pointermove', e => {
+            if (!isPressing || e.pointerId !== activePointerId) return;
+            const rect = btnElement.getBoundingClientRect();
+            if (e.clientX < rect.left || e.clientX > rect.right
+                || e.clientY < rect.top || e.clientY > rect.bottom) finishPress();
+        });
+        window.addEventListener('blur', () => finishPress());
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') finishPress();
+        });
         
         // スクリュー等の誤動作を防止
         btnElement.style.touchAction = 'none';

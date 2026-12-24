@@ -21,3 +21,37 @@ for(const failedBy of ['error','timeout','load-without-global']) test(`optional 
   h.ready();h.scripts[0].fire('load');assert.equal(await second,true);assert.equal(h.timers.size,0);assert.equal(await h.load(),true);assert.equal(h.created.length,2);
 });
 test('a successful shared loading request leaves no timeout or event listeners',async()=>{const h=harness();const first=h.load();assert.equal(first,h.load());h.ready();h.scripts[0].fire('load');assert.equal(await first,true);assert.equal(h.timers.size,0);assert.equal(h.scripts[0].events.size,0);assert.equal(h.created.length,1);});
+
+const pdfSource = source.slice(source.indexOf('  const generatePdfBlob ='), source.indexOf('  const downloadBlob ='));
+function pdfHarness(){
+  let finish;
+  const loading = new Promise(resolve => { finish = resolve; });
+  const outputs = [];
+  class Pdf {
+    constructor(options){this.options=options;}
+    addImage(...args){this.args=args;}
+    output(kind){const result=JSON.parse(JSON.stringify({options:this.options,args:this.args,kind}));outputs.push(result);return result;}
+  }
+  const context = {ensureJsPdfLoaded:()=>loading,window:{jspdf:{jsPDF:Pdf}}};
+  vm.runInNewContext(pdfSource+'globalThis.buildPdf=generatePdfBlob;',context);
+  return {build:context.buildPdf,finish,outputs};
+}
+for(const [width,height] of [[250,250],[400,200],[200,400]]) test('PDF snapshots content and '+width+'x'+height+' dimensions before library load',async()=>{
+  const h=pdfHarness();const canvas={width,height,data:'data:image/png;base64,original',toDataURL(format){assert.equal(format,'image/png');return this.data;}};
+  const first=h.build(canvas);
+  canvas.width=height+77;canvas.height=width+131;canvas.data='data:image/png;base64,changed';
+  const nextWidth=canvas.width,nextHeight=canvas.height;
+  const second=h.build(canvas);
+  canvas.width=99;canvas.height=101;canvas.data='data:image/png;base64,later';
+  h.finish(true);
+  const [a,b]=await Promise.all([first,second]);
+  assert.deepEqual(a.options,{orientation:width>=height?'landscape':'portrait',unit:'pt',format:[width,height]});
+  assert.deepEqual(a.args,['data:image/png;base64,original','PNG',0,0,width,height,null,'FAST']);
+  assert.deepEqual(b.options,{orientation:nextWidth>=nextHeight?'landscape':'portrait',unit:'pt',format:[nextWidth,nextHeight]});
+  assert.deepEqual(b.args,['data:image/png;base64,changed','PNG',0,0,nextWidth,nextHeight,null,'FAST']);
+  assert.equal(a.kind,'blob');assert.equal(b.kind,'blob');assert.equal(h.outputs.length,2);
+});
+test('PDF library failure still rejects without generating a PDF',async()=>{
+  const h=pdfHarness();const result=h.build({width:250,height:250,toDataURL:()=> 'data:image/png;base64,original'});
+  h.finish(false);await assert.rejects(result,/jsPDF library is unavailable/);assert.equal(h.outputs.length,0);
+});

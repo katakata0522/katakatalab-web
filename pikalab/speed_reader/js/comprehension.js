@@ -240,7 +240,7 @@
         finishDialog();
     }
 
-    function renderCustomSelfCheck(dialog, app, wpm) {
+    function renderCustomSelfCheck(dialog, app, wpm, practiceOnly = false) {
         dialog.textContent = '';
         const wrapper = document.createElement('div');
         wrapper.className = 'p-6 md:p-8 text-slate-700';
@@ -252,7 +252,7 @@
 
         const speed = document.createElement('p');
         speed.className = 'text-sm font-black text-teal-600 mb-5';
-        speed.textContent = `今回のゲーム記録: ${wpm} WPM`;
+        speed.textContent = practiceOnly ? '途中からの練習もできたね！ 記録に挑戦するときは、まだ読んでいない部分も読んでみよう。' : `今回のゲーム記録: ${wpm} WPM`;
 
         const prompt = document.createElement('div');
         prompt.className = 'bg-teal-50 border border-teal-100 rounded-2xl p-5 space-y-3 text-sm font-bold leading-relaxed';
@@ -273,7 +273,7 @@
         wrapper.appendChild(title);
         wrapper.appendChild(speed);
         wrapper.appendChild(prompt);
-        wrapper.appendChild(note);
+        if (!practiceOnly) wrapper.appendChild(note);
         wrapper.appendChild(close);
         dialog.appendChild(wrapper);
     }
@@ -445,10 +445,13 @@
         const dialog = createDialog();
         activeDialogApp = app;
         const title = String(app?.state?.title || '').trim();
-        const wpm = calculateAttemptWpm(app);
+        const practiceOnly = app?.state?.practiceOnly === true;
+        const wpm = practiceOnly ? 0 : calculateAttemptWpm(app);
         const questions = QUIZZES[title];
 
-        if (Array.isArray(questions) && questions.length > 0) {
+        if (practiceOnly) {
+            renderCustomSelfCheck(dialog, app, wpm, true);
+        } else if (Array.isArray(questions) && questions.length > 0) {
             renderQuiz(dialog, app, title, wpm, questions.slice(0, SPEED_READER_EVOLUTION_CONFIG.QUIZ_COUNT));
         } else {
             renderCustomSelfCheck(dialog, app, wpm);

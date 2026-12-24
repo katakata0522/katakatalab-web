@@ -42,11 +42,17 @@ const CLOCK_READ_LABELS = (() => {
     return labels;
 })();
 
-function readManabiProfile() {
+function readManabiProfile(requireReadableStorage = false) {
     try {
-        const value = JSON.parse(localStorage.getItem(MANABI_PROFILE_KEY) || '{}');
-        return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-    } catch (_) {
+        const stored = localStorage.getItem(MANABI_PROFILE_KEY);
+        if (stored === null) return {};
+        const value = JSON.parse(stored);
+        if (!value || typeof value !== 'object' || Array.isArray(value)) {
+            throw new TypeError('Invalid shared profile');
+        }
+        return value;
+    } catch (error) {
+        if (requireReadableStorage) throw error;
         return {};
     }
 }
@@ -201,7 +207,7 @@ class AudioManager {
         this.cancelPending();
         // 最新のプロフィールに音声設定だけをマージし、他の項目を巻き戻さない。
         try {
-            const data = readManabiProfile();
+            const data = readManabiProfile(true);
             data.isMuted = this.isMuted;
             localStorage.setItem(MANABI_PROFILE_KEY, JSON.stringify(data));
         } catch (_) {
