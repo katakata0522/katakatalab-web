@@ -417,6 +417,8 @@ class SpeedReaderApp {
             totalElapsedTime: 0,
             completed: false,
             completionRecorded: false,
+            playedWordRanges: [],
+            practiceOnly: false,
             hasPreparedText: false
         };
 
@@ -841,7 +843,7 @@ class SpeedReaderApp {
         const modal = this.els.parentsModal;
         if (!modal) return;
         if (modal.hasAttribute('open')) return;
-        this.pauseReader();
+        this.pauseReader({ preserveCompleted: true });
         if (triggerElement instanceof HTMLElement) {
             this.state.lastModalTrigger = triggerElement;
             triggerElement.setAttribute('aria-expanded', 'true');
@@ -1230,6 +1232,7 @@ class SpeedReaderApp {
         if (this.state.index >= this.state.words.length) {
             this.state.index = 0;
             this.state.totalElapsedTime = 0;
+            this.resetPlaybackCoverage();
         }
 
         this.pauseReader();
@@ -1316,12 +1319,14 @@ class SpeedReaderApp {
         const tick = () => {
             if (!this.state.isPlaying) return;
 
+            this.markPlayedChunk();
             this.state.index++;
 
             if (this.state.index >= this.state.words.length) {
                 this.pauseReader();
                 this.state.index = this.state.words.length - 1;
                 this.state.completed = true;
+                this.state.practiceOnly = !this.hasFullPlaybackCoverage();
                 this.updateProgress();
                 
                 // 余韻を置いてモーダルを表示
@@ -1378,6 +1383,36 @@ class SpeedReaderApp {
         this.state.isPlaying ? this.pauseReader() : this.startReader();
     }
 
+    resetPlaybackCoverage() {
+        this.state.playedWordRanges = [];
+        this.state.practiceOnly = false;
+    }
+
+    markPlayedChunk() {
+        const size = Number(this.state.chunkSize);
+        const index = Number(this.state.index);
+        const total = Number(this.state.totalWordCount);
+        if (!Number.isSafeInteger(size) || size <= 0 || !Number.isSafeInteger(index) || index < 0 || !Number.isSafeInteger(total) || total <= 0) return;
+        let start = index * size;
+        let end = Math.min(start + size, total);
+        if (start >= end) return;
+        const ranges = this.state.playedWordRanges ||= [];
+        let i = 0;
+        while (i < ranges.length && ranges[i][1] < start) i++;
+        let j = i;
+        while (j < ranges.length && ranges[j][0] <= end) {
+            start = Math.min(start, ranges[j][0]);
+            end = Math.max(end, ranges[j][1]);
+            j++;
+        }
+        ranges.splice(i, j - i, [start, end]);
+    }
+
+    hasFullPlaybackCoverage() {
+        const ranges = this.state.playedWordRanges || [];
+        return this.state.totalWordCount > 0 && ranges.length === 1 && ranges[0][0] === 0 && ranges[0][1] === this.state.totalWordCount;
+    }
+
     resetReader() {
         if (!Array.isArray(this.state.words) || this.state.words.length === 0) return;
         this.pauseReader();
@@ -1386,6 +1421,7 @@ class SpeedReaderApp {
         this.state.startTime = null;
         this.state.completed = false;
         this.state.completionRecorded = false;
+        this.resetPlaybackCoverage();
         this.updateProgress();
         this.renderWord(this.state.words[0]);
     }
@@ -1426,6 +1462,9 @@ class SpeedReaderApp {
             targetWpm = CATEGORY_SPEEDS[this.state.currentCategory];
         }
 
+        if (this.state.practiceOnly) {
+            return { elapsedSeconds, actualWpm: 0, targetWpm, ratio: 0, newlyUnlocked: [], practiceOnly: true };
+        }
         const ratio = actualWpm / targetWpm;
 
         const attempt = { today: new Date().toLocaleDateString('sv-SE'), elapsedSeconds, wordCount, actualWpm, category: this.state.currentCategory };
@@ -1519,6 +1558,7 @@ class SpeedReaderApp {
             badgeClass = 'bg-emerald-50 text-emerald-700 border border-emerald-200/50';
         }
 
+        if (result.practiceOnly) msg = '途中からの練習もできたね！ 記録に挑戦するときは、まだ読んでいない部分も読んでみよう。';
         if (this.els.evalRankLabel) this.els.evalRankLabel.textContent = title;
         if (this.els.evalBadgeContainer) {
             this.els.evalBadgeContainer.className = `inline-block px-4 py-2 rounded-2xl font-bold text-sm mb-4 ${badgeClass}`;
@@ -1532,10 +1572,10 @@ class SpeedReaderApp {
             };
             this.els.evalTitle.textContent = rankTitles[rank];
         }
-        if (this.els.evalWpm) this.els.evalWpm.textContent = `${actualWpm} WPM`;
+        if (this.els.evalWpm) this.els.evalWpm.textContent = result.practiceOnly ? '—' : `${actualWpm} WPM`;
         if (this.els.evalTargetWpm) this.els.evalTargetWpm.textContent = `${targetWpm} WPM`;
         if (this.els.evalTime) this.els.evalTime.textContent = `${elapsedSeconds.toFixed(1)}秒`;
-        if (this.els.evalRatio) this.els.evalRatio.textContent = `${ratio.toFixed(1)}倍`;
+        if (this.els.evalRatio) this.els.evalRatio.textContent = result.practiceOnly ? '—' : `${ratio.toFixed(1)}倍`;
         if (this.els.evalMessage) this.els.evalMessage.textContent = msg;
 
         // 既存のバッジ獲得通知をクリア
@@ -1662,7 +1702,7 @@ class SpeedReaderApp {
     // Settings & Preparation
     // ==========================================================================
 
-    prepareReader(source, key = null) {
+    prepareReader(source, key = null, previousChunkSize = null) {
         if (source === 'rechunk' && this.state.hasPreparedText === false) return;
         if (source !== 'rechunk') this.cancelFileRead();
         this.pauseReader();
@@ -1706,7 +1746,9 @@ class SpeedReaderApp {
 
         // 進捗の復元 or リセット
         if (source === 'rechunk') {
-            const nextIndex = Math.floor(prevProgress * this.state.words.length);
+            const nextIndex = Number.isSafeInteger(previousChunkSize) && previousChunkSize > 0
+                ? Math.floor(this.state.index * previousChunkSize / this.state.chunkSize)
+                : Math.floor(prevProgress * this.state.words.length);
             this.state.index = Math.min(Math.max(nextIndex, 0), Math.max(this.state.words.length - 1, 0));
             this.renderWord(this.state.words[this.state.index]);
             this.updateProgress();
@@ -1716,6 +1758,7 @@ class SpeedReaderApp {
             this.state.startTime = null;
             this.state.completed = false;
             this.state.completionRecorded = false;
+            this.resetPlaybackCoverage();
             this.updateProgress();
             this.renderWord(this.state.words[0]);
             if (this.els.sourceBadge) {
@@ -1760,6 +1803,7 @@ class SpeedReaderApp {
         if (!Number.isInteger(size) || size < 1 || size > 3) return;
         if (!(clickedButton instanceof HTMLElement)) return;
         if (this.state.chunkSize === size) return;
+        const previousChunkSize = this.state.chunkSize;
         this.state.chunkSize = size;
 
         if (this.els.chunkBadge) this.els.chunkBadge.textContent = `${size}単語`;
@@ -1776,7 +1820,7 @@ class SpeedReaderApp {
         clickedButton.setAttribute('aria-checked', 'true');
         clickedButton.tabIndex = 0;
 
-        this.prepareReader('rechunk');
+        this.prepareReader('rechunk', null, previousChunkSize);
     }
 
     setFontSize(size, clickedButton) {
@@ -1889,7 +1933,7 @@ class SpeedReaderApp {
     // ==========================================================================
 
     switchMainTab(tabId) {
-        this.pauseReader();
+        this.pauseReader({ preserveCompleted: true });
         const validTabs = ['input', 'library', 'settings'];
         if (!validTabs.includes(tabId)) {
             console.warn(`Invalid tab id: ${tabId}`);
