@@ -953,9 +953,10 @@ async function lifecycleSuite() {
         await stationary(page);
     });
 
-    await runCase('pending-completion-is-cancelled', async page => {
+    await runCase('pending-completion-navigation-and-explicit-cancellation', async page => {
         for (const action of ['reset', 'tab', 'modal', 'new-text']) {
             await custom(page, 'alpha beta');
+            const before = (await history(page))?.readCount || 0;
             await setSpeed(page, 1000);
             await page.locator('#main-play-btn').click();
             await page.clock.runFor(1320);
@@ -967,7 +968,11 @@ async function lifecycleSuite() {
             if (action === 'modal') await page.locator('#parents-modal-open-btn').click();
             await page.clock.runFor(1000);
             await assertNoResult(page);
-            assert.equal((await history(page))?.readCount || 0, 0, '取り消した完了を保存しない');
+            const expected = before + (action === 'tab' || action === 'modal' ? 1 : 0);
+            assert.equal((await history(page))?.readCount || 0, expected, 'completed navigation preserves one record; explicit cancellation preserves none');
+            await page.clock.runFor(1000);
+            await assertNoResult(page);
+            assert.equal((await history(page))?.readCount || 0, expected, 'no delayed duplicate record');
             if (action === 'modal') { await page.keyboard.press('Escape'); await page.clock.runFor(20); }
         }
     });
