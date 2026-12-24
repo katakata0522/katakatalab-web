@@ -209,18 +209,24 @@ async function run() {
         await page.waitForTimeout(1800);
         assert(await readText(page, '#timer-label') === 'しゅうちゅう！', '休憩完了後に集中モードへ戻りません');
 
+        // Seed the persisted test fixture before reload so all completion counters
+        // initialize from the same value; do not mutate only the visible counter.
+        await page.evaluate(() => localStorage.setItem('focusStudioCompletedCount', '0'));
         await page.reload({ waitUntil: 'domcontentloaded' });
+        assert(await readText(page, '#complete-count') === '0', '完了回数の検査初期値が0ではありません');
+        assert(await page.evaluate(() => localStorage.getItem('focusStudioCompletedCount')) === '0',
+            '完了回数の保存初期値が0ではありません');
         await page.evaluate(() => eval(`
             app.audioReady = false;
             app.ensureAudio = async () => false;
-            app.completedCount = 0;
-            app.saveState();
             app.__timerMode = 'focus';
             app.dom.timerLabel.innerText = 'しゅうちゅう！';
             Promise.all([app.completeTimer(), app.completeTimer()]);
         `));
         await page.waitForTimeout(350);
         assert(await readText(page, '#complete-count') === '1', '完了処理が多重実行されました');
+        assert(await page.evaluate(() => localStorage.getItem('focusStudioCompletedCount')) === '1',
+            '多重完了処理で保存済み回数が1以外になりました');
 
         await page.evaluate(async () => {
             await navigator.serviceWorker.ready;
