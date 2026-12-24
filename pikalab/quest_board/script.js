@@ -190,8 +190,14 @@ const Storage = {
         }
     },
     read() {
+        let raw;
         try {
-            const raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+            raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+        } catch (error) {
+            console.warn('LocalStorageからの読み込みに失敗しました:', error);
+            return { ok: false, data: null, unavailable: true };
+        }
+        try {
             if (raw === null) return { ok: true, data: null };
             const data = normalizeStoredQuestData(JSON.parse(raw));
             return { ok: !!data, data };
@@ -260,7 +266,9 @@ function saveState(stampOperation = null) {
     const next = applyStampOperation(mergeQuestState(questBoardState.persistedState, local, remote.ok ? remote.data : null), stampOperation);
     const serialized = JSON.stringify(next);
     const alreadySaved = remote.ok && JSON.stringify(remote.data) === serialized;
-    const saved = alreadySaved || Storage.save(next);
+    // 読取自体が失敗した時は、内容不明の既存データを上書きしない。
+    // 読取成功後の破損データは従来どおり明示的な編集で復旧できる。
+    const saved = !remote.unavailable && (alreadySaved || Storage.save(next));
     if (saved) {
         questBoardState.persistedState = next;
         questBoardState.saveWarningShown = false;
