@@ -76,3 +76,17 @@ test('typography scale only reports latest still-current copy operation',async()
    await h.es.copyScaleBtn.click();assert.equal(h.es.manualCopyCode.hidden,true);pending[4].resolve();await flush();assert.equal(h.es.listMessage.textContent,newest);
  }
 });
+
+for (const lang of ['ja','en']) for (const operation of ['add','delete','reset']) {
+ test('px/rem rejects stale size writes: '+lang+' '+operation,async()=>{
+  const key='pxRemCustomSizes', h=px({lang,saved:{[key]:'[12,16,24]'}});
+  h.storage.set(key,'[12,16,24,37]');
+  if(operation==='add'){h.es.customPxInput.value='38';h.api.addCustomSize()}
+  else if(operation==='delete')h.api.deleteSize(12);
+  else{await h.es.resetSizesBtn.click();await h.es.resetSizesBtn.click()}
+  assert.equal(h.storage.get(key),'[12,16,24,37]');assert.equal(h.writes.filter(([k])=>k===key).length,0);assert.equal(h.es.listMessage.hidden,false);
+  const fresh=px({lang,saved:Object.fromEntries(h.storage)});fresh.es.customPxInput.value='39';fresh.api.addCustomSize();
+  assert.deepEqual(JSON.parse(fresh.storage.get(key)),[12,16,24,37,39]);
+  fresh.es.customPxInput.value='40';fresh.api.addCustomSize();assert.deepEqual(JSON.parse(fresh.storage.get(key)),[12,16,24,37,39,40]);
+ });
+}

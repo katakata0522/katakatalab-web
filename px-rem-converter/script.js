@@ -42,6 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let copyTimer = null;
   let copyGeneration = 0;
   const storageBlocked = new Set();
+  let savedSizesSnapshot = null;
   function disarmReset() {
     clearTimeout(resetTimer);
     if (els.resetSizesBtn) {
@@ -193,7 +194,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function safeSetStorage(key, value) {
     try {
       if (storageBlocked.has(key)) throw new Error('Unreadable previous data');
-      localStorage.setItem(key, value); return true;
+      if (key === 'pxRemCustomSizes' && localStorage.getItem(key) !== savedSizesSnapshot) throw new Error('Saved sizes changed in another tab');
+      localStorage.setItem(key, value);
+      if (key === 'pxRemCustomSizes') savedSizesSnapshot = value;
+      return true;
     } catch (_) {
       showListMessage(pageLang === 'en' ? 'Updated on this screen, but could not save for next time. Previous saved data was kept.' : 'この画面には反映しましたが、次回用に保存できませんでした。元の保存データは保持しています。');
       return false;
@@ -207,6 +211,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const savedSizes = safeGetStorage('pxRemCustomSizes');
+    savedSizesSnapshot = savedSizes;
     if (savedSizes) {
       try {
         const parsed = JSON.parse(savedSizes);
