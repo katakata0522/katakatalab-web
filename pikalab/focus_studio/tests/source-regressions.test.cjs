@@ -363,3 +363,88 @@ test('公開runtimeがvisibilityの所有者なら元の補正を実行しない
     runtime.document.visibilityState = 'hidden'; runtime.dispatch('visibilitychange');
     assert.equal(runtime.app.hiddenTimestamp, null);
 });
+
+test('完了回数: 初回読込失敗で既存保存を上書きせず、回復後に未保存回数も合算する', async () => {
+    const key = 'focusStudioCompletedCount';
+    const runtime = createRuntime({ storage: new Map([[key, '120']]) });
+    const originalRead = runtime.localStorage.getItem;
+    runtime.localStorage.getItem = () => { throw Error('read denied'); };
+    runtime.app.loadState();
+    await runtime.app.incrementCompletedCount();
+    await runtime.app.incrementCompletedCount();
+    assert.equal(runtime.storage.get(key), '120');
+    assert.equal(runtime.writes.filter(([name]) => name === key).length, 0);
+    assert.equal(runtime.app.completedCount, 2);
+    runtime.localStorage.getItem = originalRead;
+    await runtime.app.incrementCompletedCount();
+    assert.equal(runtime.storage.get(key), '123');
+    assert.equal(runtime.app.completedCount, 123);
+    assert.equal(runtime.app.pendingCompletedCount, 0);
+});
+
+test('完了回数: 別タブ先行保存の後に読込エラーが起きても値を下げない', async () => {
+    const key = 'focusStudioCompletedCount';
+    const runtime = createRuntime({ storage: new Map([[key, '20']]) });
+    runtime.app.loadState();
+    runtime.storage.set(key, '30');
+    const originalRead = runtime.localStorage.getItem;
+    runtime.localStorage.getItem = () => { throw Error('read denied'); };
+    await runtime.app.incrementCompletedCount();
+    assert.equal(runtime.storage.get(key), '30');
+    assert.equal(runtime.writes.filter(([name]) => name === key).length, 0);
+    runtime.localStorage.getItem = originalRead;
+    await runtime.app.incrementCompletedCount();
+    assert.equal(runtime.storage.get(key), '32');
+});
+
+test('完了回数: 書込エラー中の完了を別タブ保存・storage通知・復旧で失わない', async () => {
+    const key = 'focusStudioCompletedCount';
+    const runtime = createRuntime({ storage: new Map([[key, '20']]) });
+    runtime.app.loadState();
+    const originalWrite = runtime.localStorage.setItem;
+    runtime.localStorage.setItem = () => { throw Error('quota'); };
+    await runtime.app.incrementCompletedCount();
+    await runtime.app.incrementCompletedCount();
+    assert.equal(runtime.app.completedCount, 22);
+    runtime.storage.set(key, '30');
+    runtime.app.handleStorageChange({ key, newValue: '30', storageArea: runtime.localStorage });
+    assert.equal(runtime.app.completedCount, 32);
+    runtime.localStorage.setItem = originalWrite;
+    await runtime.app.incrementCompletedCount();
+    assert.equal(runtime.storage.get(key), '33');
+    assert.equal(runtime.app.pendingCompletedCount, 0);
+});
+
+test('完了回数: 上限・無効化は読込回復後も守る', async () => {
+    const key = 'focusStudioCompletedCount';
+    const runtime = createRuntime({ storage: new Map([[key, '9999']]) });
+    const originalRead = runtime.localStorage.getItem;
+    runtime.localStorage.getItem = () => { throw Error('read denied'); };
+    await runtime.app.incrementCompletedCount();
+    await runtime.app.incrementCompletedCount();
+    assert.equal(runtime.storage.get(key), '9999');
+    runtime.localStorage.getItem = originalRead;
+    assert.equal(await runtime.app.incrementCompletedCount(() => false), false);
+    assert.equal(runtime.storage.get(key), '9999');
+    await runtime.app.incrementCompletedCount();
+    assert.equal(runtime.storage.get(key), '10000');
+    assert.equal(runtime.app.completedCount, 10000);
+    assert.equal(runtime.app.pendingCompletedCount, 0);
+});
+
+test('完了回数: 硬化スクリプト未適用の通常完了経路にも保全を適用する', async () => {
+    const key = 'focusStudioCompletedCount';
+    const runtime = createRuntime({ storage: new Map([[key, '50']]) });
+    const originalRead = runtime.localStorage.getItem;
+    runtime.localStorage.getItem = () => { throw Error('read denied'); };
+    let transitions = 0;
+    runtime.app.playSchoolChimeAndStartBreak = () => { transitions++; };
+    await runtime.app.completeTimer();
+    assert.equal(runtime.storage.get(key), '50');
+    assert.equal(runtime.app.completedCount, 1);
+    assert.equal(transitions, 1);
+    runtime.localStorage.getItem = originalRead;
+    await runtime.app.completeTimer();
+    assert.equal(runtime.storage.get(key), '52');
+    assert.equal(transitions, 2);
+});
