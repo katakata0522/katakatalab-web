@@ -44,6 +44,8 @@ const app = {
     totalTime: 25 * 60,
     isRunning: false,
     completedCount: 0,
+    savedCompletedCount: 0,
+    pendingCompletedCount: 0,
     currentBreakTime: 5,
     chimeVolume: -15,
     audioReady: false,
@@ -189,7 +191,8 @@ const app = {
         try {
             const savedCount = localStorage.getItem(this.CONSTANTS.STORAGE_KEYS.COMPLETED_COUNT);
             if (savedCount !== null) {
-                this.completedCount = this.sanitizeInteger(savedCount, 0, this.CONSTANTS.MAX_COMPLETED_COUNT, 0);
+                this.savedCompletedCount = this.sanitizeInteger(savedCount, 0, this.CONSTANTS.MAX_COMPLETED_COUNT, 0);
+                this.completedCount = this.savedCompletedCount;
             }
         } catch (error) {
             console.error('Failed to load state from localStorage:', error);
@@ -205,8 +208,10 @@ const app = {
                 this.CONSTANTS.STORAGE_KEYS.COMPLETED_COUNT,
                 this.completedCount.toString()
             );
+            return true;
         } catch (error) {
             console.error('Failed to save state to localStorage:', error);
+            return false;
         }
     },
 
@@ -302,20 +307,29 @@ const app = {
         if (Object.keys(this.sounds).length || this.isChimePlaying) await this.ensureAudio();
     },
 
+    recordCompletedCount(isCurrent = () => true) {
+        if (!isCurrent()) return false;
+        const maxCount = this.CONSTANTS.MAX_COMPLETED_COUNT;
+        this.pendingCompletedCount = Math.min(maxCount, this.pendingCompletedCount + 1);
+        let readable = false;
+        try {
+            const storedCount = this.sanitizeInteger(localStorage.getItem(this.CONSTANTS.STORAGE_KEYS.COMPLETED_COUNT),
+                0, maxCount, 0);
+            this.savedCompletedCount = Math.max(this.savedCompletedCount, storedCount);
+            readable = true;
+        } catch (_) {}
+        // 読込失敗時は既存値を上書きせず、まだ保存されていない完了回数を保持する。
+        this.completedCount = Math.min(maxCount, this.savedCompletedCount + this.pendingCompletedCount);
+        if (readable && this.saveState()) {
+            this.savedCompletedCount = this.completedCount;
+            this.pendingCompletedCount = 0;
+        }
+        this.updateDisplay();
+        return true;
+    },
+
     async incrementCompletedCount(isCurrent = () => true) {
-        const increment = () => {
-            if (!isCurrent()) return false;
-            let storedCount = 0;
-            try {
-                storedCount = this.sanitizeInteger(localStorage.getItem(this.CONSTANTS.STORAGE_KEYS.COMPLETED_COUNT),
-                    0, this.CONSTANTS.MAX_COMPLETED_COUNT, 0);
-            } catch (_) {}
-            this.completedCount = Math.min(this.CONSTANTS.MAX_COMPLETED_COUNT,
-                Math.max(this.completedCount, storedCount) + 1);
-            this.saveState();
-            this.updateDisplay();
-            return true;
-        };
+        const increment = () => this.recordCompletedCount(isCurrent);
         const locks = typeof navigator !== 'undefined' ? navigator.locks : null;
         if (typeof locks?.request === 'function') {
             try {
@@ -337,8 +351,10 @@ const app = {
             this.lastSavedTask = event.newValue || '';
             if (this.dom.taskInput) this.dom.taskInput.value = this.lastSavedTask;
         } else if (event.key === keys.COMPLETED_COUNT) {
-            this.completedCount = Math.max(this.completedCount,
+            this.savedCompletedCount = Math.max(this.savedCompletedCount,
                 this.sanitizeInteger(event.newValue, 0, this.CONSTANTS.MAX_COMPLETED_COUNT, 0));
+            this.completedCount = Math.min(this.CONSTANTS.MAX_COMPLETED_COUNT,
+                this.savedCompletedCount + this.pendingCompletedCount);
             this.updateDisplay();
         } else if (event.key === keys.CHIME_VOLUME) {
             this.chimeVolume = this.sanitizeInteger(event.newValue, this.CONSTANTS.MIN_CHIME_VOLUME,
@@ -786,11 +802,7 @@ const app = {
         this.dom.playIcon.innerText = 'play_arrow';
 
         if (this.dom.timerLabel.innerText === 'しゅうちゅう！') {
-            if (this.completedCount < this.CONSTANTS.MAX_COMPLETED_COUNT) {
-                this.completedCount++;
-            }
-            this.saveState();
-            this.updateDisplay();
+            this.recordCompletedCount();
             this.playSchoolChimeAndStartBreak();
         } else {
             const audioReady = await this.ensureAudio();
