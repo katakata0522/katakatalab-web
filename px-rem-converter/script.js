@@ -448,7 +448,7 @@ document.addEventListener('DOMContentLoaded', () => {
      MULTI-FORMAT CODE GENERATOR
      ========================================= */
 
-  function copyCodeFormat() {
+  function copyCodeFormat(event) {
     const root = getRoot();
     const format = els.codeFormatSelect.value;
     
@@ -498,6 +498,7 @@ document.addEventListener('DOMContentLoaded', () => {
     copyText(generatedText)
       .then(() => {
         if (generation !== copyGeneration) return;
+        if (event?.isTrusted && generatedText && !/\b(?:Infinity|NaN)\b/.test(generatedText)) recordToolOutcome('copy_list');
         showListMessage('');
         els.copyBtn.textContent = pageLang === 'en' ? 'Copied!' : 'コピーしました';
         els.copyBtn.classList.add('is-copied');
@@ -517,6 +518,17 @@ document.addEventListener('DOMContentLoaded', () => {
         showListMessage(pageLang === 'en' ? 'Copy failed. Select the text and copy it manually.' : 'コピーに失敗しました。手動で選択してコピーしてください。');
       });
   }
+
+  function recordToolOutcome(kind) {
+  if (!["copy_list","copy_clamp","copy_scale"].includes(kind)) return;
+  try {
+    if (typeof window.KatakataAnalytics?.trackToolOutcome === 'function') {
+      window.KatakataAnalytics.trackToolOutcome(kind); return;
+    }
+    const pending = window.__katakataPendingToolOutcomes ||= [];
+    if (Array.isArray(pending) && pending.length < 16 && !pending.includes(kind)) pending.push(kind);
+  } catch (_) {}
+}
 
   function copyText(text) {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
@@ -591,12 +603,14 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
     if (clampEls.copyBtn && typeof clampEls.copyBtn.addEventListener === 'function') {
-      clampEls.copyBtn.addEventListener('click', () => {
+      clampEls.copyBtn.addEventListener('click', (event) => {
         updateClampPreview();
         if (!currentClampCss) return;
         const generation = clampCopyGeneration;
-        copyText(currentClampCss).then(() => {
+        const measuredCss = currentClampCss;
+        copyText(measuredCss).then(() => {
           if (generation !== clampCopyGeneration) return;
+          if (event?.isTrusted && !/\b(?:Infinity|NaN)\b/.test(measuredCss)) recordToolOutcome('copy_clamp');
           if (clampEls.status) clampEls.status.textContent = pageLang === 'en' ? 'Copied clamp() CSS.' : 'clamp() のCSSをコピーしました。';
         }).catch(() => {
           if (generation !== clampCopyGeneration) return;
@@ -605,7 +619,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
     if (clampEls.copyScaleBtn && typeof clampEls.copyScaleBtn.addEventListener === 'function') {
-      clampEls.copyScaleBtn.addEventListener('click', () => {
+      clampEls.copyScaleBtn.addEventListener('click', (event) => {
         const math = typeof window !== 'undefined' ? window.PxRemClampMath : null;
         const rootVal = getRoot();
         const scaleCss = math ? math.buildCssScaleVariables(rootVal) : null;
@@ -614,6 +628,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const generation = copyGeneration;
         copyText(scaleCss).then(() => {
           if (generation !== copyGeneration) return;
+          if (event?.isTrusted && !/\b(?:Infinity|NaN)\b/.test(scaleCss)) recordToolOutcome('copy_scale');
           showListMessage(pageLang === 'en' ? 'Copied typography scale variables (--text-xs to --text-3xl).' : '文字スケールCSS変数（--text-xs 〜 --text-3xl）をコピーしました。');
         }).catch(() => {
           if (generation !== copyGeneration) return;

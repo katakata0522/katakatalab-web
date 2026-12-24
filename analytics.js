@@ -248,6 +248,36 @@
     });
   }
 
+  const allowedToolOutcomes = Object.freeze({
+    'font-lab': ['compare_start', 'copy_css', 'copy_import'],
+    'text-diff': ['result_compare', 'result_sample'],
+    'qrcode': ['png', 'jpeg', 'webp', 'svg', 'pdf', 'zip_all', 'zip_partial'],
+    'screenshot-crop': ['single', 'batch', 'zip', 'clipboard'],
+    'px-rem-converter': ['copy_list', 'copy_clamp', 'copy_scale'],
+    'doujin-calc': ['copy_menu', 'copy_plan', 'copy_bank', 'copy_anthology']
+  });
+  const reportedOutcomes = new Set();
+  function trackToolOutcome(actionId) {
+    try {
+      if (window.location.origin !== 'https://katakatalab.com' ||
+          !Object.hasOwn(allowedToolOutcomes, currentToolId) ||
+          !allowedToolOutcomes[currentToolId].includes(actionId)) return;
+      const root = '/' + currentToolId;
+      const canonical = [root + '/en', root + '/en/', root + '/en/index.html'].includes(pagePath)
+        ? root + '/en/' : root + '/';
+      if ((canonical === root + '/en/' && ['screenshot-crop','doujin-calc'].includes(currentToolId)) ||
+          ![canonical.slice(0, -1), canonical, canonical + 'index.html'].includes(pagePath) ||
+          reportedOutcomes.has(actionId)) return;
+      track('tool_outcome', {
+        tool_id: currentToolId,
+        action_id: actionId,
+        page_location: 'https://katakatalab.com' + canonical,
+        page_referrer: ''
+      });
+      reportedOutcomes.add(actionId);
+    } catch (_) { /* Measurement is optional, never a condition for using a tool. */ }
+  }
+
   function trackShare(method, contentType, itemId) {
     track('share', {
       method: safeToken(method, 'unknown'),
@@ -403,12 +433,20 @@
     track: track,
     trackShare: trackShare,
     trackToolAction: trackToolAction,
+    trackToolOutcome: trackToolOutcome,
     trackToolStart: trackToolStart,
     sanitizePageLocation: sanitizePageLocation,
     sanitizePageReferrer: sanitizePageReferrer,
     getContentGroup: getContentGroup,
     getToolId: getToolId
   });
+
+  // Keep only a bounded list of fixed action keys while the shared script loads.
+  try {
+    const queued = window.__katakataPendingToolOutcomes;
+    delete window.__katakataPendingToolOutcomes;
+    if (Array.isArray(queued)) queued.slice(0, 16).forEach(trackToolOutcome);
+  } catch (_) { /* An invalid pending queue cannot interrupt legacy analytics. */ }
 
   loadAnalytics();
 

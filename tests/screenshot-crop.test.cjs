@@ -739,7 +739,7 @@ test('複数画像はZIPと通常画像の個別保存を選べる', () => {
 
   assert.match(html, /id="saveAllIndividualButton"/);
   assert.match(html, /未確認の画像も自動候補のまま処理できます/);
-  assert.match(script, /async function saveAllIndividually\(\)/);
+  assert.match(script, /async function saveAllIndividually\(event\)/);
   assert.match(script, /複数ダウンロードの確認/);
   assert.match(script, /rememberSuccessfulItems\(items\)/);
   assert.match(script, /const items = \[\.\.\.state\.items\]/);

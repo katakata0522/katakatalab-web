@@ -4,7 +4,7 @@
  */
 
 const CACHE_PREFIX = 'doujin-calc-';
-const CACHE_NAME = 'doujin-calc-v1.7';
+const CACHE_NAME = 'doujin-calc-v1.8';
 
 const STATIC_ASSETS = [
   './',
@@ -20,7 +20,7 @@ const STATIC_ASSETS = [
   './js/plan-link.js?v=20261203',
   './js/state.js?v=20261219-price',
   './js/renderer.js?v=20261219-price',
-  './js/app.js?v=20261219-price',
+  './js/app.js?v=20261224-tool-outcomes',
   './js/lucide.min.js'
 ];
 

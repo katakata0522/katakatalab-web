@@ -443,6 +443,18 @@ ${bodyRule}`;
         });
     });
 
+    function reportOutcome(kind) {
+  if (!["compare_start","copy_css","copy_import"].includes(kind)) return;
+  try {
+    if (typeof window.KatakataAnalytics?.trackToolOutcome === 'function') {
+      window.KatakataAnalytics.trackToolOutcome(kind); return;
+    }
+    const pending = window.__katakataPendingToolOutcomes ||= [];
+    if (Array.isArray(pending) && pending.length < 16 && !pending.includes(kind)) pending.push(kind);
+  } catch (_) {}
+}
+    const trackStart = event => { if (event?.isTrusted) reportOutcome('compare_start'); };
+
     // --- 7. 見本市は書体別サンプル文を残し、フォントだけ遅延読み込みする ---
     const pairingBtns = document.querySelectorAll('.pairing-preset-btn');
     const pairingStatus = document.getElementById('pairing-status');
@@ -453,7 +465,8 @@ ${bodyRule}`;
     };
 
     pairingBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', (event) => {
+            trackStart(event);
             const key = btn.getAttribute('data-pairing');
             if (key === 'single' || !PAIRING_PRESETS[key]) {
                 clearPairingUI();
@@ -474,16 +487,23 @@ ${bodyRule}`;
         });
     });
 
-    fontSelect.addEventListener('change', () => {
+    fontSelect.addEventListener('change', (event) => {
+        trackStart(event);
         clearPairingUI();
         updateWeightOptions(fontSelect.value);
         applyTypography();
     });
 
-    sizeSlider.addEventListener('input', applyTypography);
-    weightSelect.addEventListener('change', applyTypography);
-    spacingSlider.addEventListener('input', applyTypography);
-    heightSlider.addEventListener('input', applyTypography);
+    const applyUserTypography = (event) => {
+        trackStart(event);
+        applyTypography();
+    };
+    sizeSlider.addEventListener('input', applyUserTypography);
+    weightSelect.addEventListener('change', applyUserTypography);
+    spacingSlider.addEventListener('input', applyUserTypography);
+    heightSlider.addEventListener('input', applyUserTypography);
+    previewTitle.addEventListener('input', trackStart);
+    previewPara.addEventListener('input', trackStart);
 
     updateWeightOptions(fontSelect.value);
     applyTypography();
@@ -510,7 +530,8 @@ ${bodyRule}`;
 
     // --- 8. Copy to Clipboard (High-Fidelity Raw Copier) ---
     if (copyBtn) {
-    copyBtn.addEventListener('click', () => {
+    copyBtn.addEventListener('click', (event) => {
+        trackStart(event);
         const copyTaskId = ++activeCopyTaskId;
         const activeTab = document.querySelector('.code-tab-btn.active').getAttribute('data-tab');
         
@@ -550,6 +571,7 @@ ${bodyRule}`;
 
         copyText(textToCopy).then(() => {
             if (copyTaskId !== activeCopyTaskId) return;
+            if (event?.isTrusted) reportOutcome(activeTab === 'css' ? 'copy_css' : 'copy_import');
             const btnText = copyBtn.querySelector('.btn-text');
             const btnIcon = copyBtn.querySelector('.material-symbols-rounded');
             if (btnText) btnText.textContent = activeTab === 'css' ? message('CSSコピー成功！', 'CSS copied!') : message('インポートタグをコピーしました！', 'Import tags copied!');
