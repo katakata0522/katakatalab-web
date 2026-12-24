@@ -2614,7 +2614,35 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  const downloadQR = async () => {
+  function recordToolOutcome(kind) {
+  if (!["png","jpeg","webp","svg","pdf","zip_all","zip_partial"].includes(kind)) return;
+  try {
+    if (typeof window.KatakataAnalytics?.trackToolOutcome === 'function') {
+      window.KatakataAnalytics.trackToolOutcome(kind); return;
+    }
+    const pending = window.__katakataPendingToolOutcomes ||= [];
+    if (Array.isArray(pending) && pending.length < 16 && !pending.includes(kind)) pending.push(kind);
+  } catch (_) {}
+}
+  let mobileExportTrusted = false;
+  function recordQrOutput(format, output, batch) {
+    try {
+      const expected = { png: 'image/png', jpeg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', pdf: 'application/pdf', zip: 'application/zip' };
+      if (!Object.hasOwn(expected, format)) return;
+      if (typeof output === 'string') {
+        if (!['png','jpeg','webp'].includes(format)) return;
+        const header = 'data:' + expected[format] + ';base64,';
+        if (!output.startsWith(header) || output.length <= header.length) return;
+      } else if (!output || output.type !== expected[format] || !Number.isSafeInteger(output.size) || output.size <= 0) return;
+      if (format === 'zip') {
+        if (!batch || !Number.isSafeInteger(batch.generated) || !Number.isSafeInteger(batch.requested) ||
+            batch.generated <= 0 || batch.generated > batch.requested || output.size <= 22) return;
+        recordToolOutcome(batch.generated === batch.requested ? 'zip_all' : 'zip_partial');
+      } else if (!batch) recordToolOutcome(format);
+    } catch (_) {}
+  }
+  const downloadQR = async (event) => {
+    const trusted = event?.isTrusted || mobileExportTrusted;
     const templateValidation = validateTemplateInput(state.currentDataType);
     if (state.criticalError || !state.renderReady || els.downloadBtn.disabled || !templateValidation.valid || !isValidContent()) return;
 
@@ -2633,6 +2661,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const svgBlob = generateSvgBlob(exportCanvas);
       downloadBlob(svgBlob, fileName);
+      if (trusted) recordQrOutput('svg', svgBlob);
       return;
     }
 
@@ -2644,6 +2673,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const pdfBlob = await generatePdfBlob(exportCanvas);
         downloadBlob(pdfBlob, fileName);
+        if (trusted) recordQrOutput('pdf', pdfBlob);
       } catch (error) {
         console.error('PDF export failed:', error);
         setPlanStatus(t('pro.pdfFailed'));
@@ -2658,11 +2688,15 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!isValidRasterBlob(blob, mimeType)) return;
           const blobUrl = URL.createObjectURL(blob);
           triggerDownload(blobUrl, fileName, true);
+          if (trusted) recordQrOutput(format, blob);
         }, mimeType, 0.95);
         return;
       }
       const dataUrl = exportCanvas.toDataURL(mimeType, 0.95);
-      if (decodeRasterDataUrl(dataUrl, mimeType)) triggerDownload(dataUrl, fileName, false);
+      if (decodeRasterDataUrl(dataUrl, mimeType)) {
+        triggerDownload(dataUrl, fileName, false);
+        if (trusted) recordQrOutput(format, dataUrl);
+      }
     } catch (error) {
       console.error('Raster export failed:', error);
     }
@@ -2859,7 +2893,8 @@ document.addEventListener('DOMContentLoaded', () => {
     els.bulkDownloadBtn.disabled = false;
   };
 
-  const downloadBulkZip = async () => {
+  const downloadBulkZip = async (event) => {
+    const trusted = event?.isTrusted;
     if (state.bulkZipBusy) return;
     if (!isProPlan()) {
       setPlanStatus(t('pro.statusNeedPro'));
@@ -2929,6 +2964,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!isCurrent()) return;
         const zipName = `${context.prefix}_bundle.zip`;
         downloadBlob(zipBlob, zipName);
+        if (trusted) recordQrOutput('zip', zipBlob, {generated: successCount, requested: totalCount});
         const status = stoppedForWhiteBackground
           ? bulkWhiteOutputStatus(successCount, totalCount)
           : successCount === totalCount
@@ -3509,9 +3545,10 @@ document.addEventListener('DOMContentLoaded', () => {
       els.dataType.scrollIntoView({ block: 'center' });
       els.dataType.focus({ preventScroll: true });
     });
-    els.mobileDownloadBtn.addEventListener('click', () => {
+    els.mobileDownloadBtn.addEventListener('click', (event) => {
       if (els.downloadBtn.disabled) return;
-      els.downloadBtn.click();
+      mobileExportTrusted = event?.isTrusted;
+      try { els.downloadBtn.click(); } finally { mobileExportTrusted = false; }
     });
     els.closeSidebarBtn.addEventListener('click', () => closeSidebar({ restoreFocus: true }));
     els.sidebarBackdrop.addEventListener('click', () => closeSidebar({ restoreFocus: true }));

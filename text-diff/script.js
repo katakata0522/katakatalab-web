@@ -53,6 +53,18 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const isEnglish = document.documentElement.lang === 'en';
+  let keyboardCompareTrusted = false;
+  function reportOutcome(kind) {
+  if (!["result_compare","result_sample"].includes(kind)) return;
+  try {
+    if (typeof window.KatakataAnalytics?.trackToolOutcome === 'function') {
+      window.KatakataAnalytics.trackToolOutcome(kind); return;
+    }
+    const pending = window.__katakataPendingToolOutcomes ||= [];
+    if (Array.isArray(pending) && pending.length < 16 && !pending.includes(kind)) pending.push(kind);
+  } catch (_) {}
+}
+  function trackComparisonResult(source) { if (source === 'compare' || source === 'sample') reportOutcome('result_' + source); }
   // State Variables
   const pasteReads = new WeakMap();
   let copyGeneration = 0;
@@ -98,13 +110,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 3. ボタンアクション
-    els.compareBtn.addEventListener('click', () => {
+    els.compareBtn.addEventListener('click', (event) => {
+      const source = event?.isTrusted || keyboardCompareTrusted ? 'compare' : null;
       clearTimeout(compareTimer);
       const generation = ++comparisonGeneration;
       comparisonDirty = true;
       els.btnCopyDiff.disabled = true;
       els.loading.style.display = 'flex';
-      compareTimer = setTimeout(() => { if (generation === comparisonGeneration) runCompare(); }, 50);
+      compareTimer = setTimeout(() => { if (generation === comparisonGeneration) runCompare(source); }, 50);
     });
     
     // Undo付きスマートクリア
@@ -146,7 +159,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // サンプル読み込み（1クリックで差分チェックを体験）
     if (els.sampleBtn) {
-      els.sampleBtn.addEventListener('click', () => {
+      els.sampleBtn.addEventListener('click', (event) => {
         cancelAllFileReads();
         if (isEnglish) {
           const preset = els.sampleSelect ? els.sampleSelect.value : 'pricing';
@@ -188,7 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
           els.textNew.value = selected[1];
         }
         updateCharCounts();
-        runCompare();
+        runCompare(event?.isTrusted ? 'sample' : null);
       });
     }
 
@@ -365,7 +378,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Tab and Shift+Tab retain native focus navigation without editing text.
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
-      els.compareBtn.click();
+      keyboardCompareTrusted = e.isTrusted;
+      try { els.compareBtn.click(); } finally { keyboardCompareTrusted = false; }
     }
   }
 
@@ -422,7 +436,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return mode;
   }
 
-  function runCompare() {
+  function runCompare(source) {
     const generation = ++comparisonGeneration;
     clearTimeout(compareTimer);
     comparisonDirty = true;
@@ -485,6 +499,7 @@ document.addEventListener('DOMContentLoaded', () => {
       toggleSection('result');
       
       calculateDiffStats(diff, compOriginal === compNew);
+      trackComparisonResult(source);
 
       setTimeout(() => {
         if (generation !== comparisonGeneration || comparisonDirty) return;

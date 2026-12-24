@@ -169,7 +169,7 @@ function ensureAnalyticsCoverage(publicRoot = outputRoot) {
     let html = stripLegacyAnalytics(originalHtml);
     if (html !== originalHtml) legacyRemoved += 1;
 
-    const sharedLoaderPattern = /<script\b[^>]*\bsrc=["']\/analytics\.js["'][^>]*>/gi;
+    const sharedLoaderPattern = /<script\b[^>]*\bsrc=["']\/analytics\.js(?:\?v=[a-zA-Z0-9-]+)?["'][^>]*>/gi;
     const existingLoaders = html.match(sharedLoaderPattern) || [];
 
     if (existingLoaders.length > 1) {
@@ -192,10 +192,11 @@ function ensureAnalyticsCoverage(publicRoot = outputRoot) {
       // フォント配信の停滞もアプリのdefer/module実行を止めない。
       html = html.replace(/<link\b[^>]*>/gi, tag => {
         if (!/href=["']https:\/\/fonts\.googleapis\.com\//i.test(tag) || !/rel=["']stylesheet["']/i.test(tag)) return tag;
+        if (existingLoaders.some(loader => /\?v=/.test(loader)) && (/\bmedia\s*=/i.test(tag) || /\bonload\s*=/i.test(tag))) return tag;
         return tag.replace(/\s*\/?\>$/, ' media="print" onload="this.media=\'all\'">');
       });
-      html = html.replace(/<script\b[^>]*\bsrc=["']\/analytics\.js["'][^>]*><\/script>/gi,
-        '<script async src="/analytics.js"></script>');
+      html = html.replace(/<script\b[^>]*\bsrc=["'](\/analytics\.js(?:\?v=[a-zA-Z0-9-]+)?)["'][^>]*><\/script>/gi,
+        (_, src) => '<script async src="' + src + '"></script>');
     }
     if (html !== originalHtml) fs.writeFileSync(filePath, html, 'utf8');
   }
@@ -209,7 +210,7 @@ function validateAnalyticsCoverage(publicRoot = outputRoot) {
   for (const filePath of walkFiles(publicRoot).filter((candidate) => path.extname(candidate).toLowerCase() === '.html')) {
     const html = fs.readFileSync(filePath, 'utf8');
     const relative = path.relative(publicRoot, filePath).replaceAll('\\', '/');
-    const loaderCount = (html.match(/<script\b[^>]*\bsrc=["']\/analytics\.js["'][^>]*>/gi) || []).length;
+    const loaderCount = (html.match(/<script\b[^>]*\bsrc=["']\/analytics\.js(?:\?v=[a-zA-Z0-9-]+)?["'][^>]*>/gi) || []).length;
 
     if (isEducationPage(relative) || sharedToolNotes.has(relative)) {
       if (loaderCount !== 0) findings.push(`${relative}: educational page must not load analytics.js`);

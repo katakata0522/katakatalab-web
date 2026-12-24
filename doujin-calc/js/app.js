@@ -11,6 +11,17 @@ import { DoujinCalculator } from './calculator.js?v=20261219-price';
 import { LEGAL_TAX_DATA } from './legal-tax-data.js?v=20261203';
 import { Toast } from './toast.js';
 
+function reportOutcome(kind) {
+  if (!["copy_menu","copy_plan","copy_bank","copy_anthology"].includes(kind)) return;
+  try {
+    if (typeof window.KatakataAnalytics?.trackToolOutcome === 'function') {
+      window.KatakataAnalytics.trackToolOutcome(kind); return;
+    }
+    const pending = window.__katakataPendingToolOutcomes ||= [];
+    if (Array.isArray(pending) && pending.length < 16 && !pending.includes(kind)) pending.push(kind);
+  } catch (_) {}
+}
+
 class DoujinApp {
   constructor() {
     this.store = new StateStore();
@@ -260,21 +271,30 @@ class DoujinApp {
     });
 
     // お品書きメモコピー
-    d.btnCopyMenu?.addEventListener('click', async () => {
+    d.btnCopyMenu?.addEventListener('click', async (event) => {
+      let copied = false;
       try {
         await navigator.clipboard.writeText(d.textareaMenuMemo.value);
+        copied = true;
+      } catch {
+        try {
+          d.textareaMenuMemo.select();
+          copied = document.execCommand('copy') === true;
+        } catch { /* Clipboard access can fail. */ }
+      }
+      if (copied) {
+        if (event?.isTrusted) reportOutcome('copy_menu');
         Toast.show('📋 お品書きメモをコピーしました！');
-      } catch (err) {
-        d.textareaMenuMemo.select();
-        document.execCommand('copy');
-        Toast.show('📋 お品書きメモをコピーしました！');
+      } else {
+        Toast.show('コピーに失敗しました', 'error');
       }
     });
 
-    d.btnCopyPlanLink?.addEventListener('click', async () => {
+    d.btnCopyPlanLink?.addEventListener('click', async (event) => {
       const link = createPlanLink(this.store.state, window.location);
       try {
         await navigator.clipboard.writeText(link);
+        if (event?.isTrusted) reportOutcome('copy_plan');
         Toast.show('計算条件のリンクをコピーしました');
       } catch {
         window.prompt('計算条件のリンクをコピーしてください', link);
@@ -282,12 +302,13 @@ class DoujinApp {
     });
 
     // 銀行両替メモコピー
-    d.btnCopyBankMemo?.addEventListener('click', async () => {
+    d.btnCopyBankMemo?.addEventListener('click', async (event) => {
       const baseCosts = DoujinCalculator.calculateCosts(this.store.state);
       const changeData = DoujinCalculator.calculateChange(this.store.registerPrice, baseCosts.N_sale, this.store.state.changeMode);
       const bankMemo = DoujinCalculator.generateBankMemo(changeData);
       try {
         await navigator.clipboard.writeText(bankMemo);
+        if (event?.isTrusted) reportOutcome('copy_bank');
         Toast.show('🏦 銀行両替メモをコピーしました！');
       } catch (err) {
         Toast.show('コピーに失敗しました', 'error');
@@ -295,12 +316,13 @@ class DoujinApp {
     });
 
     // 合同誌精算書コピー
-    d.btnCopyAnthoReport?.addEventListener('click', async () => {
+    d.btnCopyAnthoReport?.addEventListener('click', async (event) => {
       const baseCosts = DoujinCalculator.calculateCosts(this.store.state);
       const customPlan = DoujinCalculator.calculatePlan(this.store.state.customPrice, baseCosts);
       const anthoText = DoujinCalculator.generateAnthologyReport(this.store.state, baseCosts, customPlan);
       try {
         await navigator.clipboard.writeText(anthoText);
+        if (event?.isTrusted) reportOutcome('copy_anthology');
         Toast.show('👥 合同誌精算書をコピーしました！');
       } catch (err) {
         Toast.show('コピーに失敗しました', 'error');

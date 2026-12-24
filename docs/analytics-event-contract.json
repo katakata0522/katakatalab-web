@@ -89,6 +89,55 @@
         "content_group"
       ],
       "purpose": "記事50%到達"
+    },
+    "tool_outcome": {
+      "kind": "custom",
+      "params": [
+        "tool_id",
+        "action_id",
+        "content_group"
+      ],
+      "purpose": "固定された実利用の節目。copy_*はブラウザのコピー成功、result_*は比較結果の描画、出力はブラウザへの保存要求まで。compare_startは開始であり成果率の分子から除外。各操作種別1回/ページ。",
+      "allowed_actions": {
+        "font-lab": [
+          "compare_start",
+          "copy_css",
+          "copy_import"
+        ],
+        "text-diff": [
+          "result_compare",
+          "result_sample"
+        ],
+        "qrcode": [
+          "png",
+          "jpeg",
+          "webp",
+          "svg",
+          "pdf",
+          "zip_all",
+          "zip_partial"
+        ],
+        "screenshot-crop": [
+          "single",
+          "batch",
+          "zip",
+          "clipboard"
+        ],
+        "px-rem-converter": [
+          "copy_list",
+          "copy_clamp",
+          "copy_scale"
+        ],
+        "doujin-calc": [
+          "copy_menu",
+          "copy_plan",
+          "copy_bank",
+          "copy_anthology"
+        ]
+      },
+      "explicit_page_location": "canonical production tool page without query or hash",
+      "explicit_page_referrer": "empty",
+      "reporting": "同じセッション内で開始と成果を判定する。イベント回数同士の割り算ではない。"
     }
   },
   "custom_definitions_recommended": [

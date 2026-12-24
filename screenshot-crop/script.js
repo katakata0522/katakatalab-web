@@ -1175,7 +1175,7 @@
       const key = String(event.key || '').toLowerCase();
       if (key === 's') {
         event.preventDefault();
-        saveImage();
+        saveImage(event);
         return;
       }
       if (key === 'z' && !event.shiftKey && !isEditable && state.redactions.length > 0) {
@@ -2085,7 +2085,7 @@
     return true;
   }
 
-  async function copyImageToClipboard() {
+  async function copyImageToClipboard(event) {
     const item = currentItem();
     if (!item || !state.image || batchExportInProgress || !canCopyImageToClipboard()) return;
 
@@ -2105,6 +2105,7 @@
       const clipboardItem = new window.ClipboardItem({ 'image/png': blobPromise });
       await navigator.clipboard.write([clipboardItem]);
       if (messageVersion !== exportMessageVersion || currentItem() !== item) return;
+      if (event?.isTrusted) recordToolOutcome('clipboard');
       rememberSuccessfulItems([item]);
       setMessage(els.exportMessage, '加工画像をコピーしました。投稿先へそのまま貼り付けられます。', 'success');
     } catch (error) {
@@ -2134,6 +2135,17 @@
     };
   }
 
+  function recordToolOutcome(kind) {
+  if (!["single","batch","zip","clipboard"].includes(kind)) return;
+  try {
+    if (typeof window.KatakataAnalytics?.trackToolOutcome === 'function') {
+      window.KatakataAnalytics.trackToolOutcome(kind); return;
+    }
+    const pending = window.__katakataPendingToolOutcomes ||= [];
+    if (Array.isArray(pending) && pending.length < 16 && !pending.includes(kind)) pending.push(kind);
+  } catch (_) {}
+}
+
   function triggerDownload(blob, name) {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
@@ -2145,7 +2157,7 @@
     window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
-  async function saveImage() {
+  async function saveImage(event) {
     const item = currentItem();
     if (!item || !state.image || saveInProgress || batchExportInProgress) return;
     saveInProgress = true;
@@ -2164,6 +2176,7 @@
         exportOptions(state.redactions),
       );
       triggerDownload(blob, name);
+      if (event?.isTrusted && blob?.size > 0 && /^image\//.test(blob.type)) recordToolOutcome('single');
       // 保存中に編集・画像切替・別操作があれば、その画面の案内を優先する。
       if (messageVersion !== exportMessageVersion || currentItem() !== item) return;
       rememberSuccessfulItems([item]);
@@ -2195,7 +2208,7 @@
     }
   }
 
-  async function saveAllIndividually() {
+  async function saveAllIndividually(event) {
     if (state.items.length <= 1 || batchExportInProgress || saveInProgress) return;
     batchExportInProgress = true;
     storeCurrentItemState();
@@ -2240,6 +2253,7 @@
 
       if (!stillCurrent()) throw new Error('batch-changed');
       downloads.forEach(({ blob, name }) => triggerDownload(blob, name));
+      if (event?.isTrusted && downloads.length > 0 && downloads.every(({ blob }) => blob?.size > 0 && /^image\//.test(blob.type))) recordToolOutcome('batch');
       rememberSuccessfulItems(items);
       items.forEach((item) => { item.saved = true; });
       updateBatchUI();
@@ -2265,7 +2279,7 @@
     }
   }
 
-  async function saveAllAsZip() {
+  async function saveAllAsZip(event) {
     if (state.items.length <= 1 || batchExportInProgress || saveInProgress) return;
     batchExportInProgress = true;
     storeCurrentItemState();
@@ -2303,6 +2317,7 @@
       const zip = await createStoredZip(entries);
       if (!stillCurrent()) throw new Error('batch-changed');
       triggerDownload(zip, `screenshot-safe-${items.length}files.zip`);
+      if (event?.isTrusted && zip?.size > 22 && zip.type === 'application/zip') recordToolOutcome('zip');
       rememberSuccessfulItems(items);
       items.forEach((item) => { item.saved = true; });
       updateBatchUI();
