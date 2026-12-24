@@ -159,3 +159,97 @@ test('回数からIMEへ移った時: 遅延処理を先に確定し変換中に
     assert.equal(title.value, 'あ'.repeat(29) + 'かんじ'); assert.equal(sandbox.updates, 1);
     title.listeners.compositionend(); assert.equal(sandbox.updates, 2); assert.equal(title.value, 'あ'.repeat(29) + 'か');
 });
+
+function readGuardFixture(raw, initialReadFailure = false) {
+    let stored = raw, readFails = initialReadFailure, writeFails = false, writes = 0;
+    const { api, sandbox } = runtime({
+        localStorage: {
+            getItem() { if (readFails) throw new Error('read denied'); return stored; },
+            setItem(key, value) {
+                assert.equal(key, 'questBoardData');
+                writes++;
+                if (writeFails) throw new Error('quota');
+                stored = value;
+            }
+        }
+    });
+    Object.assign(api.elements, { questTitle: input(''), questReward: input(''), questCount: input('10') });
+    vm.runInContext('globalThis.warnings = []; showToast = (message) => warnings.push(message); updateBoard = () => {};', sandbox);
+    api.loadState();
+    api.questBoardState.persistedState ||= api.getState();
+    return {
+        api, sandbox,
+        setReadFailure(value) { readFails = value; },
+        setWriteFailure(value) { writeFails = value; },
+        setRaw(value) { stored = value; },
+        snapshot() { return { stored, writes, warningCount: sandbox.warnings.length }; }
+    };
+}
+
+test('読取自体が拒否された保存値: 編集や明示的なスタンプ操作でも上書きせず警告する', () => {
+    for (const raw of ['{broken', '', 'null', '[]', '123', '"旧形式"', 'false']) {
+        const f = readGuardFixture(raw);
+        f.setReadFailure(true);
+        const edited = { ...base(), title: '編集中' };
+        f.api.applyQuestState(edited);
+        assert.equal(f.api.saveState({ index: 3, stamped: true }), false);
+        assert.equal(f.api.saveState(), false);
+        assert.deepEqual(f.snapshot(), { stored: raw, writes: 0, warningCount: 1 });
+        assert.equal(f.api.getState().title, '編集中');
+        assert.equal(JSON.stringify(f.api.getState().stamps), JSON.stringify([true, true, true, false, false]));
+    }
+});
+
+test('一時的に保存値が読めない: 手元の編集と復旧後の別タブ変更を双方保持する', () => {
+    const b = base(), f = readGuardFixture(JSON.stringify(b));
+    f.api.applyQuestState({ ...b, title: '手元' });
+    f.setReadFailure(true);
+    assert.equal(f.api.saveState(), false);
+    assert.deepEqual(f.snapshot(), { stored: JSON.stringify(b), writes: 0, warningCount: 1 });
+    assert.equal(JSON.stringify(f.api.questBoardState.persistedState), JSON.stringify(b));
+    const remote = { ...b, reward: '別タブ', stamps: [true, true, true, false, false] };
+    f.setRaw(JSON.stringify(remote));
+    f.setReadFailure(false);
+    assert.equal(f.api.saveState(), true);
+    assert.deepEqual(JSON.parse(f.snapshot().stored), { ...remote, title: '手元' });
+    assert.equal(f.snapshot().writes, 1);
+    assert.equal(f.api.questBoardState.saveWarningShown, false);
+});
+
+test('初回の読取自体が失敗しても復旧するまで既存保存を保全する', () => {
+    const b = base(), f = readGuardFixture(JSON.stringify(b), true);
+    f.api.applyQuestState({ ...f.api.getState(), title: '手元' });
+    assert.equal(f.api.saveState(), false);
+    assert.equal(f.snapshot().stored, JSON.stringify(b));
+    f.setReadFailure(false);
+    assert.equal(f.api.saveState(), true);
+    assert.deepEqual(JSON.parse(f.snapshot().stored), { ...b, title: '手元' });
+    assert.equal(f.snapshot().writes, 1);
+});
+
+test('正常な新規・変更なし・書込失敗からの再試行は従来通り', () => {
+    const f = readGuardFixture(null);
+    f.api.applyQuestState(base());
+    assert.equal(f.api.saveState(), true);
+    assert.equal(f.api.saveState(), true);
+    assert.deepEqual(f.snapshot(), { stored: JSON.stringify(base()), writes: 1, warningCount: 0 });
+    f.api.applyQuestState({ ...base(), title: '再試行' });
+    f.setWriteFailure(true);
+    assert.equal(f.api.saveState(), false);
+    f.setWriteFailure(false);
+    assert.equal(f.api.saveState(), true);
+    assert.deepEqual(JSON.parse(f.snapshot().stored), { ...base(), title: '再試行' });
+    assert.equal(f.snapshot().warningCount, 1);
+    assert.equal(f.api.questBoardState.saveWarningShown, false);
+});
+
+test('読取できた破損値は従来仕様どおり明示的な編集で復旧できる', () => {
+    for (const raw of ['{broken', '', 'null', '[]', '123', '"旧形式"', 'false']) {
+        const f = readGuardFixture(raw);
+        assert.equal(f.snapshot().stored, raw);
+        f.api.applyQuestState({ ...base(), title: '復旧' });
+        assert.equal(f.api.saveState(), true);
+        assert.equal(JSON.parse(f.snapshot().stored).title, '復旧');
+        assert.equal(f.snapshot().warningCount, 0);
+    }
+});
