@@ -843,7 +843,7 @@ class SpeedReaderApp {
         const modal = this.els.parentsModal;
         if (!modal) return;
         if (modal.hasAttribute('open')) return;
-        this.pauseReader();
+        this.pauseReader({ preserveCompleted: true });
         if (triggerElement instanceof HTMLElement) {
             this.state.lastModalTrigger = triggerElement;
             triggerElement.setAttribute('aria-expanded', 'true');
@@ -1933,7 +1933,7 @@ class SpeedReaderApp {
     // ==========================================================================
 
     switchMainTab(tabId) {
-        this.pauseReader();
+        this.pauseReader({ preserveCompleted: true });
         const validTabs = ['input', 'library', 'settings'];
         if (!validTabs.includes(tabId)) {
             console.warn(`Invalid tab id: ${tabId}`);

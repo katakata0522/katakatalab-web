@@ -1227,3 +1227,39 @@ test('本棚の途中練習は読解クイズの最高成績や読了履歴に�
     assert.equal(runtime.storage.get('pikalab_speed_reader_comprehension_v1'), oldQuiz);
     assert.equal(runtime.document.getElementById('speed-reader-comprehension-modal').showCount, 1);
 });
+
+for (const destination of ['input', 'library', 'settings', 'parents']) {
+    test(`completion navigation: ${destination} saves completed reading once without opening feedback`, () => {
+        const r = createRuntime({ comprehension: true });
+        startAtPhase(r, 'completion');
+        assert.equal(r.app.state.completed, true);
+        assert.notEqual(r.app.state.completionTimer, null);
+        const navigate = () => destination === 'parents'
+            ? r.app.openParentsModal(r.app.els.parentsModalOpenBtn)
+            : r.app.switchMainTab(destination);
+        navigate();
+        navigate();
+        r.clock.advance(1000);
+        const h = JSON.parse(r.storage.get(HISTORY_KEY) || '{}');
+        assert.equal(h.readCount || 0, 1);
+        assert.equal(h.totalWords, 1);
+        assert.equal(r.document.getElementById('speed-reader-comprehension-modal')?.open ?? false, false);
+    });
+    test(`completion navigation: ${destination} keeps skipped-word practice out of history`, () => {
+        const r = createRuntime({ comprehension: true });
+        const prior = JSON.stringify({readCount:4, maxWpm:320, unlockedBadges:['first_read']});
+        r.storage.set(HISTORY_KEY, prior);
+        prepare(r, 'one two three');
+        r.app.stepForward(99);
+        r.app.executeStartReader();
+        r.clock.advance(240);
+        assert.equal(r.app.state.completed, true);
+        assert.equal(r.app.state.practiceOnly, true);
+        assert.notEqual(r.app.state.completionTimer, null);
+        if (destination === 'parents') r.app.openParentsModal(r.app.els.parentsModalOpenBtn);
+        else r.app.switchMainTab(destination);
+        r.clock.advance(1000);
+        assert.equal(r.storage.get(HISTORY_KEY), prior);
+        assert.equal(r.document.getElementById('speed-reader-comprehension-modal')?.open ?? false, false);
+    });
+}
