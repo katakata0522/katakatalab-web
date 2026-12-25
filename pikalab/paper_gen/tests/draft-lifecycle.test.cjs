@@ -225,3 +225,54 @@ test('空の新形式下書きは古い互換本文へ差し戻さない', () =>
     assert.equal(h.app.dom.draftTextarea.value, '');
     assert.match(h.alerts.at(-1), /からっぽ/);
 });
+
+test('不正な既存しおりは自動保存で上書きせず、画面の下書きは保持する', () => {
+    const key = 'bookReportQuestData_slot_1';
+    for (const invalid of ['{broken', '', 'null', '[]', '42', '"old"', 'false',
+        '{"formData":null,"draftText":"旧"}', '{"formData":[],"draftText":"旧"}',
+        '{"formData":"unknown","draftText":"旧"}', '{"formData":4}', '{"formData":true}']) {
+        const h = harness();
+        const other = h.storage.get('bookReportQuestData_slot_2');
+        h.storage.set(key, invalid);
+        h.input('手元の原稿');
+        h.advance(150);
+        assert.equal(h.storage.get(key), invalid);
+        assert.equal(h.storage.get('bookReportQuestData_slot_2'), other);
+        assert.equal(h.app.dom.draftTextarea.value, '手元の原稿');
+        assert.equal(h.app.saveErrorNotified, true);
+        assert.equal(h.alerts.length, 1);
+        h.input('続きも保持する');
+        h.advance(150);
+        assert.equal(h.storage.get(key), invalid);
+        assert.equal(h.app.dom.draftTextarea.value, '続きも保持する');
+        assert.equal(h.alerts.length, 1);
+    }
+});
+
+test('既存しおりが修復された後の再編集では、題名・作者を保持して保存する', () => {
+    const h = harness(), key = 'bookReportQuestData_slot_1';
+    h.storage.set(key, '[]');
+    h.input('保存待ちの原稿'); h.advance(150);
+    assert.equal(h.storage.get(key), '[]');
+    h.storage.set(key, JSON.stringify({ currentStep: 3, formData: { title: '本', author: '作者', draftText: '復旧内容' } }));
+    h.input('編集して保存'); h.advance(150);
+    const saved = JSON.parse(h.storage.get(key));
+    assert.equal(saved.currentStep, 3);
+    assert.equal(saved.formData.title, '本');
+    assert.equal(saved.formData.author, '作者');
+    assert.equal(saved.formData.draftText, '編集して保存');
+    assert.equal(saved.draftText, '編集して保存');
+    assert.equal(h.app.saveErrorNotified, false);
+    assert.equal(h.alerts.length, 1);
+});
+
+test('新規しおりとformDataのない従来の下書き形式は保存を継続する', () => {
+    const h = harness(), key = 'bookReportQuestData_slot_1';
+    h.storage.delete(key);
+    h.input('新規'); h.advance(150);
+    assert.deepEqual(JSON.parse(h.storage.get(key)), { formData: { draftText: '新規' }, draftText: '新規' });
+    h.storage.set(key, JSON.stringify({ currentStep: 2, draftText: '従来' }));
+    h.input('従来の編集'); h.advance(150);
+    assert.deepEqual(JSON.parse(h.storage.get(key)), { currentStep: 2, draftText: '従来の編集', formData: { draftText: '従来の編集' } });
+    assert.deepEqual(h.alerts, []);
+});
