@@ -103,11 +103,17 @@ function handleGlobalClick(e) {
         case 'select-mission': {
             const recipeId = target.getAttribute('data-recipe-id');
             if (recipeId) {
+                const restoreFocus = document.activeElement === target;
                 playSound('pop');
                 state.selectedRecipeId = recipeId;
                 hideSynthesizedView();
                 renderCraftMissionsAndPalette();
                 renderCraftChamber();
+                if (restoreFocus) {
+                    const missions = getEl('craftMissionButtons');
+                    [...missions.querySelectorAll('[data-action="select-mission"]')]
+                        .find(button => button.getAttribute('data-recipe-id') === recipeId)?.focus({ preventScroll: true });
+                }
             }
             break;
         }
@@ -179,8 +185,13 @@ function handleGlobalClick(e) {
         case 'select-stage': {
             const stageIdx = parseInt(target.getAttribute('data-stage-index'), 10);
             if (!isNaN(stageIdx)) {
+                const restoreFocus = document.activeElement === target;
                 playSound('pop');
                 loadBalanceStage(stageIdx);
+                if (restoreFocus) {
+                    const stages = getEl('balanceStageSelector');
+                    stages.querySelector(`[data-action="select-stage"][data-stage-index="${stageIdx}"]`)?.focus({ preventScroll: true });
+                }
             }
             break;
         }
