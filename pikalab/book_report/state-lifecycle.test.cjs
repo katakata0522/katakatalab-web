@@ -335,3 +335,82 @@ test('文字数は最終的に表示する構成メモの全段落を数え、�
         for (const id of ['opening-a', 'body-synopsis-ref', 'body-scene-ref', 'body-myself-ref', 'conclusion-text']) h.elements.get(id).textContent = '𠮷文';
     }); h.app.populateResults(); assert.equal(h.elements.get('total-char-count').textContent, '10'); assert.equal(h.elements.get('page-sheet-count').textContent, '0.0');
 });
+
+test('読み取れない保存値は編集しても上書きせず、入力・警告・しおりを保持する', () => {
+    const key = 'bookReportQuestData_slot_1';
+    for (const corrupt of [state('既存の本'), state('既存の本', { draftText: '大事な下書き' })]) {
+        const h = createHarness({ entries: { [key]: corrupt } });
+        h.app.loadSavedData();
+        h.controls.readFailure = true;
+        h.elements.get('book-title').value = '未保存の題名';
+        assert.equal(h.app.saveData(), false);
+        h.app.switchSlot(2);
+        assert.equal(h.app.activeSlot, 1);
+        assert.equal(h.elements.get('book-title').value, '未保存の題名');
+        assert.equal(h.data.get(key), corrupt);
+        assert.equal(h.writes.length, 0);
+        assert.equal(h.app.dirty, true);
+        assert.equal(h.notices.length, 1);
+    }
+});
+
+test('変更していない破損しおりは傷つけず、正常な別のしおりへ移動できる', () => {
+    const key = 'bookReportQuestData_slot_1';
+    const h = createHarness({ entries: { [key]: '[]', bookReportQuestData_slot_2: state('別作品') } });
+    h.app.loadSavedData();
+    h.app.switchSlot(2);
+    assert.equal(h.app.activeSlot, 2);
+    assert.equal(h.elements.get('book-title').value, '別作品');
+    assert.equal(h.data.get(key), '[]');
+    assert.equal(h.writes.filter(([name]) => name === key).length, 0);
+});
+
+test('一時読込例外から回復したら手元の編集と先行した別タブの入力を保存する', () => {
+    const key = 'bookReportQuestData_slot_1';
+    const h = createHarness({ entries: { [key]: state('本', { author: '旧' }) } });
+    h.app.loadSavedData();
+    h.elements.get('book-title').value = '手元の題名';
+    const remote = state('本', { author: '別タブの作者' });
+    h.data.set(key, remote);
+    h.controls.readFailure = true;
+    assert.equal(h.app.saveData(), false);
+    assert.equal(h.data.get(key), remote);
+    assert.equal(h.writes.length, 0);
+    h.controls.readFailure = false;
+    assert.equal(h.app.saveData(), true);
+    const saved = JSON.parse(h.data.get(key));
+    assert.equal(saved.formData.title, '手元の題名');
+    assert.equal(saved.formData.author, '別タブの作者');
+    assert.equal(h.app.dirty, false);
+    assert.equal(h.app.saveWarningShown, false);
+});
+
+test('共有取込の待機とステップ変更は読めない保存値への成功扱いにしない', () => {
+    const key = 'bookReportQuestData_slot_1';
+    const h = createHarness({ entries: { [key]: '[]' } });
+    h.app.loadSavedData();
+    h.controls.readFailure = true;
+    h.app.currentStep = 2;
+    assert.equal(h.app.saveStep(), false);
+    h.app.pendingImportData = 'pending';
+    h.app.persistedFormData = null;
+    h.app.formData.title = '共有の本';
+    assert.equal(h.app.persistState(), false);
+    assert.equal(h.app.pendingImportData, 'pending');
+    assert.equal(h.data.get(key), '[]');
+    assert.equal(h.historyCalls.length, 0);
+    assert.equal(h.writes.length, 0);
+});
+
+
+test('読取可能な破損しおりは本人の明示編集で従来通り復旧できる', () => {
+    const key = 'bookReportQuestData_slot_1';
+    for (const corrupt of ['{broken', '', 'null', '[]', '{}', '{"formData":[]}', '{"formData":null}', '42']) {
+        const h = createHarness({ entries: { [key]: corrupt } });
+        h.app.loadSavedData();
+        assert.equal(h.data.get(key), corrupt);
+        h.elements.get('book-title').value = '復旧した題名';
+        assert.equal(h.app.saveData(), true);
+        assert.equal(JSON.parse(h.data.get(key)).formData.title, '復旧した題名');
+    }
+});
