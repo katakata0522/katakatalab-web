@@ -819,6 +819,7 @@ class MojiGame {
         if (!this.mIv) return;
         this.elapsedMs += Date.now() - this.mSt;
         this.stopTimer();
+        if (this.timerEl) this.timerEl.textContent = (this.elapsedMs / 1000).toFixed(1);
     }
 
     resumeTimer() {
