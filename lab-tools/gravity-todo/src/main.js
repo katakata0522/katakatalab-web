@@ -1,4 +1,4 @@
-import { PhysicsEngine } from './PhysicsEngine.js?v=20261213-restore-hint-v2';
+import { PhysicsEngine } from './PhysicsEngine.js?v=20261225-gyro-race';
 import { SettingsManager } from './SettingsManager.js';
 import { normalizeTaskText } from './taskText.js';
 
@@ -91,19 +91,24 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   // 前回の設定を復元
+  let gyroAction = 0;
   if (gyro.loadPreference() && gyro.supported) {
-    gyro.enable().then(ok => updateGyroToggle(ok));
+    const action = ++gyroAction;
+    gyro.enable().then(ok => { if (action === gyroAction) updateGyroToggle(ok); });
   }
 
   gyroToggle?.addEventListener('click', async () => {
+    const action = ++gyroAction;
+    const turningOn = !gyro.desiredEnabled && !gyro.enabled;
     const result = await gyro.toggle();
+    if (action !== gyroAction) return;
     updateGyroToggle(result);
     // ONにした瞬間、いまの姿勢を基準にする
     if (result) {
       gyro.calibrate(gyro.currentBeta, gyro.currentGamma);
     }
 
-    if (!result && gyro.supported && !gyro.permissionGranted) {
+    if (turningOn && !result && gyro.supported && !gyro.permissionGranted) {
       alert('ジャイロセンサーの使用が許可されていません。ブラウザの設定を確認してください。');
     }
     if (!gyro.supported) {

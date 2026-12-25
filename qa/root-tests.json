@@ -19,6 +19,7 @@
   "tests/external-managed-links.test.cjs",
   "tests/first-party-js-syntax.test.cjs",
   "tests/font-lab-maintenance-batch3.test.cjs",
+  "tests/gravity-gyro-permission-race.test.cjs",
   "tests/gravity-persist-policy.test.cjs",
   "tests/gravity-todo-quality.test.cjs",
   "tests/gravity-visible-floor.test.cjs",

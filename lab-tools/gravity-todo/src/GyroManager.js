@@ -11,6 +11,10 @@ export class GyroManager {
     this.enabled = false;
     this.supported = false;
     this.permissionGranted = false;
+    this.desiredEnabled = false;
+    this.enableGeneration = 0;
+    this.permissionPending = null;
+    this.destroyed = false;
     this._handler = this._onOrientation.bind(this);
 
     // ジャイロの効き具合（1 = そのまま、0.5 = 半分）
@@ -49,11 +53,20 @@ export class GyroManager {
   }
 
   async enable() {
-    if (!this.supported) return false;
+    if (!this.supported || this.destroyed) return false;
+    this.desiredEnabled = true;
+    const generation = ++this.enableGeneration;
 
     if (!this.permissionGranted) {
-      const ok = await this.requestPermission();
-      if (!ok) return false;
+      const pending = this.permissionPending || (this.permissionPending = this.requestPermission());
+      const ok = await pending;
+      if (this.permissionPending === pending) this.permissionPending = null;
+      // An OFF action or a newer request wins even if permission arrives later.
+      if (generation !== this.enableGeneration || !this.desiredEnabled || this.destroyed) return this.enabled;
+      if (!ok) {
+        this.desiredEnabled = false;
+        return false;
+      }
     }
 
     window.addEventListener('deviceorientation', this._handler, true);
@@ -69,6 +82,8 @@ export class GyroManager {
   }
 
   disable() {
+    this.desiredEnabled = false;
+    this.enableGeneration++;
     window.removeEventListener('deviceorientation', this._handler, true);
     // 重力をデフォルトに戻す
     this.engine.gravity.x = this.defaultGravityX;
@@ -78,7 +93,7 @@ export class GyroManager {
   }
 
   async toggle() {
-    if (this.enabled) {
+    if (this.desiredEnabled || this.enabled) {
       this.disable();
       return false;
     } else {
@@ -127,6 +142,7 @@ export class GyroManager {
   }
 
   destroy() {
+    this.destroyed = true;
     this.disable();
   }
 }

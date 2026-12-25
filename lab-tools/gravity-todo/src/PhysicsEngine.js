@@ -7,7 +7,7 @@ import { SoundManager } from './SoundManager.js';
 import { SettingsManager } from './SettingsManager.js';
 import { TaskDetailPanel } from './TaskDetailPanel.js?v=20261121-task-controls';
 import { BGMManager } from './BGMManager.js';
-import { GyroManager } from './GyroManager.js';
+import { GyroManager } from './GyroManager.js?v=20261225-gyro-race';
 import { TimeTheme } from './TimeTheme.js';
 import { shouldPersistTaskState } from './persistPolicy.js';
 
