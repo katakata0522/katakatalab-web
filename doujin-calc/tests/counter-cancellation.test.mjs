@@ -152,3 +152,59 @@ test('価格の入力途中と書込失敗は売上にせず、復旧時に一�
   assert.equal(store.adjustCounter('newBook', 1), true);
   assert.equal(new StateStore().newBookRevenue, 1000);
 });
+
+test('壊れたレジ保存値を空の売上と扱わず、新規加算・取消で上書きしない', () => {
+  const key = 'doujin_calc_multi_counter_v1.4';
+  for (const malformed of ['{broken', '', 'null', '[]', '42', '"old"', 'false']) {
+    const { store, storage } = setup(malformed);
+    assert.deepEqual(store.multiCounter, { newBook: 0, set: 0, backNumber: 0, goods: 0 });
+    for (const product of ['newBook', 'set', 'backNumber', 'goods']) {
+      assert.equal(store.adjustCounter(product, 1), false);
+      assert.equal(store.adjustCounter(product, -1), false);
+      assert.equal(storage.get(key), malformed);
+    }
+    assert.equal(store.newBookRevenue, 0);
+    assert.match(store.counterError, /保存できません/);
+  }
+});
+
+test('外部の壊れた保存値は直前の確定売上を消さず、正常データに復旧後だけ加算する', () => {
+  const key = 'doujin_calc_multi_counter_v1.4';
+  const { store, storage } = setup();
+  store.setState({ customPrice: 800 });
+  assert.equal(store.adjustCounter('newBook', 1), true);
+  const confirmed = storage.get(key);
+  storage.set(key, '{broken');
+  store.refreshCounter();
+  assert.equal(store.multiCounter.newBook, 1);
+  assert.equal(store.newBookRevenue, 800);
+  assert.equal(store.adjustCounter('goods', 1), false);
+  assert.equal(storage.get(key), '{broken');
+  assert.equal(store.newBookRevenue, 800);
+  storage.set(key, confirmed);
+  assert.equal(store.adjustCounter('newBook', 1), true);
+  assert.equal(store.newBookRevenue, 1600);
+  assert.equal(new StateStore().multiCounter.newBook, 2);
+  assert.equal(store.counterError, '');
+});
+
+test('明示的なレジリセットは従来通り可能、保存値の読込例外はリセットも拒否する', () => {
+  const key = 'doujin_calc_multi_counter_v1.4';
+  const { store, storage } = setup('[]');
+  const read = localStorage.getItem;
+  localStorage.getItem = name => { if (name === key) throw Error('read denied'); return read(name); };
+  assert.equal(store.resetCounter(), false);
+  assert.equal(storage.get(key), '[]');
+  localStorage.getItem = read;
+  assert.equal(store.resetCounter(), true);
+  assert.deepEqual(JSON.parse(storage.get(key)), { newBook: 0, set: 0, backNumber: 0, goods: 0, newBookSales: [] });
+  assert.equal(store.adjustCounter('newBook', 1), true);
+});
+
+test('従来の数値・欠損フィールドの正規化と旧レジ移行を維持する', () => {
+  const { store } = setup(JSON.stringify({ newBook: '2', set: -1, backNumber: 1.5, goods: null, unknown: 9 }));
+  assert.deepEqual(store.multiCounter, { newBook: 2, set: 0, backNumber: 0, goods: 0 });
+  assert.equal(store.newBookRevenue, 1600);
+  assert.equal(store.adjustCounter('newBook', -1), true);
+  assert.equal(store.newBookRevenue, 800);
+});
