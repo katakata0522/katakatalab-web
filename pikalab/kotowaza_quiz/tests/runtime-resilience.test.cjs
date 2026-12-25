@@ -1051,6 +1051,45 @@ test('Storageの読み書きが拒否されても回答と復習は継続でき�
     }
 });
 
+test('最高記録の読取例外では低い点や別分類で既存記録を上書きせず、復旧後にだけ更新する', () => {
+    const initial = { meaning_10: 80, meaning_10_all_all: 90, fillin_20_yojijukugo_2: 270 };
+    const raw = JSON.stringify(initial);
+    const runtime = createRuntime({ storage: { [STORAGE_KEY]: raw } });
+    const store = runtime.api.StorageManager;
+    runtime.storageControl.failGet = true;
+    for (const args of [
+        ['meaning', 10, 50], ['meaning', 10, 150],
+        ['meaning', 10, 120, 'kotowaza', '2'],
+    ]) {
+        assert.equal(store.saveHighScore(...args), false);
+        assert.equal(runtime.storage.get(STORAGE_KEY), raw);
+    }
+    assert.equal(runtime.writes.filter(([key]) => key === STORAGE_KEY).length, 0);
+    runtime.storageControl.failGet = false;
+    assert.equal(store.saveHighScore('meaning', 10, 150), true);
+    assert.deepEqual(JSON.parse(runtime.storage.get(STORAGE_KEY)), {
+        meaning_10: 150, meaning_10_all_all: 150, fillin_20_yojijukugo_2: 270
+    });
+});
+
+test('読取例外で結果画面に新記録を誤表示せず、通常ゲームの完了は維持する', () => {
+    const raw = JSON.stringify({ fillin_20_yojijukugo_2: 270 });
+    const runtime = createRuntime({ storage: { [STORAGE_KEY]: raw } });
+    runtime.start('meaning', 1);
+    runtime.storageControl.failGet = true;
+    runtime.finish();
+    assert.equal(runtime.api.game.correctCount, 1);
+    assert.ok(runtime.api.game.totalScore > 0);
+    assert.equal(runtime.storage.get(STORAGE_KEY), raw);
+    assert.equal(runtime.api.elements.resultHighscore.textContent.includes('NEW!'), false);
+    assert.equal(runtime.writes.filter(([key]) => key === STORAGE_KEY).length, 0);
+    runtime.storageControl.failGet = false;
+    runtime.api.elements.retryBtn.click();
+    runtime.finish();
+    assert.equal(JSON.parse(runtime.storage.get(STORAGE_KEY)).fillin_20_yojijukugo_2, 270);
+    assert.equal(runtime.api.StorageManager.getHighScore('meaning', 1), runtime.api.game.totalScore);
+});
+
 test('ベストの不正な数値・型を読まず有限非負の数値だけ保存する', () => {
     for (const value of [-1, 'Infinity', 'NaN', '123', null, {}, [], 1e309]) {
         const runtime = createRuntime({ storage: { [STORAGE_KEY]: JSON.stringify({ meaning_10_all_all: value, meaning_10: value }) } });
