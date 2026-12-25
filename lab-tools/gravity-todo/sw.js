@@ -1,5 +1,5 @@
 const APP_SHELL_CACHE_PREFIX = 'gravity-todo-app-v';
-const APP_SHELL_CACHE = 'gravity-todo-app-v29-restore-hint';
+const APP_SHELL_CACHE = 'gravity-todo-app-v30-gyro-race';
 const APP_SHELL_URLS = [
   './',
   './index.html',
@@ -8,9 +8,9 @@ const APP_SHELL_URLS = [
   './icon.svg',
   './vendor/matter.min.js',
   './src/persistPolicy.js',
-  './src/main.js?v=20261213-restore-hint-v2',
+  './src/main.js?v=20261225-gyro-race',
   './src/taskText.js',
-  './src/PhysicsEngine.js?v=20261213-restore-hint-v2',
+  './src/PhysicsEngine.js?v=20261225-gyro-race',
   './src/ParticleSystem.js',
   './src/SoundManager.js',
   './src/StorageManager.js?v=20261213-save-conflict',
@@ -20,7 +20,7 @@ const APP_SHELL_URLS = [
   './src/SettingsManager.js',
   './src/TaskDetailPanel.js?v=20261121-task-controls',
   './src/BGMManager.js',
-  './src/GyroManager.js',
+  './src/GyroManager.js?v=20261225-gyro-race',
   './src/TimeTheme.js'
 ];
 
