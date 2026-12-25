@@ -258,7 +258,7 @@ document.addEventListener('DOMContentLoaded', () => {
     font-size: ${Math.round(size * 1.5)}px;
     font-weight: 700;
     letter-spacing: ${spacing}em;
-    line-height: 1.4;
+    line-height: ${height};
 }
 
 ${bodyRule}`;
