@@ -175,6 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Multi-task counter to prevent race conditions during rapid select switching
     let activeLoadTaskId = 0;
     const readyFaces = new Set();
+    let previewFaceTimer = null;
     let activeCopyTaskId = 0;
     const resetCopyStatus = (tab) => {
         if (!copyBtn) return;
@@ -332,8 +333,80 @@ ${bodyRule}`;
             .replace(/'/g, "&#039;");
     };
 
+    // Keep validation aligned with the actual title, body and button style.
+    const previewFontWeights = (weight) => ({
+        title: activeHeadingFont ? '700' : (weight === '900' ? '900' : (weight === '700' ? '700' : '500')),
+        button: weight === '900' ? '900' : '700'
+    });
+
+    const previewFaceRequests = (font, weight, weights) => {
+        const headingFont = activeHeadingFont || font;
+        const grouped = new Map();
+        const add = (family, requestedWeight, element) => {
+            const text = (element?.textContent || '').trim();
+            if (!text) return;
+            const key = JSON.stringify([family, requestedWeight]);
+            const current = grouped.get(key);
+            if (current) current[2] += ' ' + text;
+            else grouped.set(key, [family, requestedWeight, text]);
+        };
+        add(font, weight, previewPara);
+        add(headingFont, weights.title, previewTitle);
+        add(headingFont, weights.button, previewBtn);
+        return grouped.size ? [...grouped.values()] : [[font, weight, '日本語 ABC']];
+    };
+
+    const showFontLoading = () => {
+        fontLoadStatus.classList.remove('success');
+        fontLoadStatus.classList.add('active');
+        fontLoadStatus.querySelector('.status-text').textContent = message('フォント適用中...', 'Loading font...');
+        previewContainer.classList.add('loading');
+    };
+
+    const verifyPreviewFaces = (font, weight, weights = previewFontWeights(weight)) => {
+        const currentTaskId = ++activeLoadTaskId;
+        const requestedFaces = previewFaceRequests(font, weight, weights);
+        // A new text sample can need a different subset even when the family/weight is unchanged.
+        const faceKey = JSON.stringify(requestedFaces);
+        // Keep only a small in-memory cache; long pasted text is not retained in cache keys.
+        const cacheable = faceKey.length <= 16000;
+        if (cacheable && readyFaces.has(faceKey)) {
+            fontLoadStatus.classList.remove('active');
+            previewContainer.classList.remove('loading');
+            return;
+        }
+        showFontLoading();
+        Promise.all(requestedFaces.map(([family, requestedWeight, sample]) => loadFontOnDemand(family).then(() => {
+            if (currentTaskId !== activeLoadTaskId) return null;
+            if (!document.fonts || typeof document.fonts.load !== 'function') {
+                throw new Error('Font loading could not be verified');
+            }
+            const cleanFontName = family.split(',')[0].replace(/'/g, "");
+            return document.fonts.load(requestedWeight + ' 1em "' + cleanFontName + '"', sample);
+        }))).then(results => {
+            if (currentTaskId !== activeLoadTaskId) return;
+            if (!results.every(result => result && result.length > 0)) throw new Error('No matching font face loaded');
+            if (cacheable) {
+                readyFaces.add(faceKey);
+                if (readyFaces.size > 16) readyFaces.delete(readyFaces.values().next().value);
+            }
+            fontLoadStatus.querySelector('.status-text').textContent = message('適用完了！', 'Font applied!');
+            fontLoadStatus.classList.add('success');
+            previewContainer.classList.remove('loading');
+            window.setTimeout(() => {
+                if (currentTaskId === activeLoadTaskId) fontLoadStatus.classList.remove('active');
+            }, 1200);
+        }).catch(() => {
+            if (currentTaskId !== activeLoadTaskId) return;
+            fontLoadStatus.classList.remove('success');
+            previewContainer.classList.remove('loading');
+            fontLoadStatus.querySelector('.status-text').textContent = message('フォントの読み込みを確認できませんでした（代替書体で表示される場合があります）', 'Font loading could not be verified. A fallback font may be displayed.');
+        });
+    };
+
     const applyTypography = () => {
         if (!fontSelect || !previewContainer) return;
+        if (previewFaceTimer !== null) { window.clearTimeout(previewFaceTimer); previewFaceTimer = null; }
         ++activeCopyTaskId;
         resetCopyStatus();
         const font = fontSelect.value;
@@ -352,54 +425,14 @@ ${bodyRule}`;
         valSpacing.textContent = `${spacing}em`;
         valHeight.textContent = height;
 
-        // 💡 ADVANCED: Race condition secure Font Load and spinner control
-        const currentTaskId = ++activeLoadTaskId;
-
-        const headingFont = activeHeadingFont && activeHeadingFont !== font ? activeHeadingFont : null;
-        const faceKey = JSON.stringify([font, weight, headingFont]);
-        // A loaded stylesheet is not proof that the requested face has loaded.
-        if (!readyFaces.has(faceKey)) {
-            fontLoadStatus.classList.remove('success');
-            fontLoadStatus.classList.add('active');
-            fontLoadStatus.querySelector('.status-text').textContent = message('フォント適用中...', 'Loading font...');
-            previewContainer.classList.add('loading');
-            const requestedFaces = [[font, weight]];
-            if (headingFont) requestedFaces.push([headingFont, '700']);
-            Promise.all(requestedFaces.map(([family, requestedWeight]) => loadFontOnDemand(family).then(() => {
-                if (currentTaskId !== activeLoadTaskId) return null;
-                if (!document.fonts || typeof document.fonts.load !== 'function') {
-                    throw new Error('Font loading could not be verified');
-                }
-                const cleanFontName = family.split(',')[0].replace(/'/g, "");
-                const sample = `${previewTitle.textContent} ${previewPara.textContent} ${previewBtn.textContent}`.trim() || '日本語 ABC';
-                return document.fonts.load(`${requestedWeight} 1em "${cleanFontName}"`, sample);
-            }))).then((results) => {
-                const faces = results.every(result => result && result.length > 0) ? results[0] : null;
-                if (currentTaskId !== activeLoadTaskId) return;
-                if (!faces || faces.length === 0) throw new Error('No matching font face loaded');
-                readyFaces.add(faceKey);
-                fontLoadStatus.querySelector('.status-text').textContent = message('適用完了！', 'Font applied!');
-                fontLoadStatus.classList.add('success');
-                previewContainer.classList.remove('loading');
-                window.setTimeout(() => {
-                    if (currentTaskId === activeLoadTaskId) fontLoadStatus.classList.remove('active');
-                }, 1200);
-            }).catch(() => {
-                if (currentTaskId !== activeLoadTaskId) return;
-                fontLoadStatus.classList.remove('success');
-                previewContainer.classList.remove('loading');
-                fontLoadStatus.querySelector('.status-text').textContent = message('フォントの読み込みを確認できませんでした（代替書体で表示される場合があります）', 'Font loading could not be verified. A fallback font may be displayed.');
-            });
-        } else {
-            fontLoadStatus.classList.remove('active');
-            previewContainer.classList.remove('loading');
-        }
+        const weights = previewFontWeights(weight);
+        verifyPreviewFaces(font, weight, weights);
 
         // Apply styles to main preview paper
         previewContainer.style.fontFamily = font;
         previewTitle.style.fontFamily = activeHeadingFont || font;
         previewTitle.style.fontSize = `${Math.round(size * 1.5)}px`;
-        previewTitle.style.fontWeight = activeHeadingFont ? '700' : (weight === '900' ? '900' : (weight === '700' ? '700' : '500'));
+        previewTitle.style.fontWeight = weights.title;
         previewTitle.style.letterSpacing = `${spacing}em`;
         previewTitle.style.lineHeight = height;
 
@@ -410,7 +443,7 @@ ${bodyRule}`;
         previewPara.style.lineHeight = height;
 
         previewBtn.style.fontFamily = activeHeadingFont || font;
-        previewBtn.style.fontWeight = weight === '900' ? '900' : '700';
+        previewBtn.style.fontWeight = weights.button;
 
         // Cache raw code strings
         rawCSSCode = generateCSSString(font, size, weight, spacing, height, activeHeadingFont);
@@ -502,8 +535,20 @@ ${bodyRule}`;
     weightSelect.addEventListener('change', applyUserTypography);
     spacingSlider.addEventListener('input', applyUserTypography);
     heightSlider.addEventListener('input', applyUserTypography);
-    previewTitle.addEventListener('input', trackStart);
-    previewPara.addEventListener('input', trackStart);
+    const onPreviewTextInput = (event) => {
+        trackStart(event);
+        // Invalidate a pending result immediately, then recheck after typing pauses.
+        ++activeLoadTaskId;
+        if (previewFaceTimer !== null) window.clearTimeout(previewFaceTimer);
+        fontLoadStatus.classList.remove('active', 'success');
+        previewContainer.classList.remove('loading');
+        previewFaceTimer = window.setTimeout(() => {
+            previewFaceTimer = null;
+            verifyPreviewFaces(fontSelect.value, weightSelect.value);
+        }, 120);
+    };
+    previewTitle.addEventListener('input', onPreviewTextInput);
+    previewPara.addEventListener('input', onPreviewTextInput);
 
     updateWeightOptions(fontSelect.value);
     applyTypography();
