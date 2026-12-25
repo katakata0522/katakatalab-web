@@ -302,6 +302,60 @@ check('別タブの同一テーマ更新は未保存の結果欄を巻き戻さ�
     assert.equal(nodes.get('plan-result').value, '保存できなかった最新の結果');
 });
 
+check('結果マップを読めないときは空として書き換えず、復旧後に別テーマも保持する', () => {
+    const { ctx, nodes, storage } = harness();
+    const [a, b] = ctx.allTopics;
+    const key = 'scienceMakerReflection_v2';
+    const record = result => ({ result, outcome: '', discussion: '', nextQuestion: '' });
+    ctx.selectTopic(a.id);
+    const original = JSON.stringify({ [a.id]: record('Aの保存済み結果'), [b.id]: record('Bの保存済み結果') });
+    storage.set(key, original);
+    ctx.support.loadReflectionIntoPanel();
+    assert.equal(nodes.get('plan-result').value, 'Aの保存済み結果');
+    const originalRead = ctx.localStorage.getItem;
+    const originalWrite = ctx.localStorage.setItem;
+    const warnings = [];
+    let writes = 0;
+    ctx.showToast = (message, type) => warnings.push({ message, type });
+    ctx.localStorage.getItem = k => {
+        if (k === key) throw Error('SyntheticReflectionReadDenied');
+        return originalRead(k);
+    };
+    ctx.localStorage.setItem = (k, v) => {
+        if (k === key) writes++;
+        return originalWrite(k, v);
+    };
+    nodes.get('plan-result').value = 'Aの最新入力';
+    ctx.support.saveReflectionFromPanel();
+    assert.equal(writes, 0);
+    assert.equal(storage.get(key), original);
+    assert.equal(nodes.get('plan-result').value, 'Aの最新入力');
+    assert.equal(warnings.filter(w => w.type === 'error').length, 1);
+
+    ctx.localStorage.getItem = originalRead;
+    nodes.get('plan-result').value = 'Aの復旧後入力';
+    ctx.support.saveReflectionFromPanel();
+    const saved = JSON.parse(storage.get(key));
+    assert.equal(saved[a.id].result, 'Aの復旧後入力');
+    assert.equal(saved[b.id].result, 'Bの保存済み結果');
+    assert.equal(writes, 1);
+});
+
+check('読み取れる欠損・不正な結果マップは既存どおり最初の入力から復旧する', () => {
+    const key = 'scienceMakerReflection_v2';
+    for (const raw of [null, '', '{', '[]', 'null', '42']) {
+        const { ctx, nodes, storage } = harness();
+        const [a] = ctx.allTopics;
+        ctx.selectTopic(a.id);
+        if (raw !== null) storage.set(key, raw);
+        ctx.support.loadReflectionIntoPanel();
+        assert.equal(nodes.get('plan-result').value, '');
+        nodes.get('plan-result').value = '合成復旧入力';
+        ctx.support.saveReflectionFromPanel();
+        assert.equal(JSON.parse(storage.get(key))[a.id].result, '合成復旧入力');
+    }
+});
+
 function monitorTopicSelection(h) {
     const selections = ['step-quiz', 'step-results', 'step-plan'].map(id => {
         const node = h.nodes.get(id), classes = new Set();
