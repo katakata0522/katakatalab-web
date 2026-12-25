@@ -152,9 +152,17 @@
         return wordCount > 0 && elapsedSeconds > 0 ? Math.round((wordCount / elapsedSeconds) * 60) : 0;
     }
 
-    function loadComprehensionHistory() {
+    function loadComprehensionHistory(requireReadableStorage = false) {
+        let raw;
         try {
-            const parsed = JSON.parse(localStorage.getItem(SPEED_READER_EVOLUTION_CONFIG.STORAGE_KEY) || '[]');
+            raw = localStorage.getItem(SPEED_READER_EVOLUTION_CONFIG.STORAGE_KEY);
+        } catch (error) {
+            if (requireReadableStorage) throw error;
+            console.warn('Speed Reader comprehension history could not be loaded:', error);
+            return [];
+        }
+        try {
+            const parsed = JSON.parse(raw || '[]');
             return Array.isArray(parsed) ? parsed.filter(item => item && typeof item === 'object'
                 && typeof item.title === 'string' && Number.isFinite(item.wpm) && item.wpm >= 0
                 && Number.isInteger(item.total) && item.total > 0 && item.total <= SPEED_READER_EVOLUTION_CONFIG.QUIZ_COUNT
@@ -167,7 +175,7 @@
 
     function saveComprehensionAttempt(attempt) {
         try {
-            const history = loadComprehensionHistory();
+            const history = loadComprehensionHistory(true);
             history.push(attempt);
             localStorage.setItem(SPEED_READER_EVOLUTION_CONFIG.STORAGE_KEY, JSON.stringify(history.slice(-100)));
         } catch (error) {
