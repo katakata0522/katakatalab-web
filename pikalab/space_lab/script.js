@@ -704,7 +704,13 @@ const App = {
             }
             if (!State.solvedQuizzes[currentPlanetId].includes(this.currentQuizIndex)) {
                 State.solvedQuizzes[currentPlanetId].push(this.currentQuizIndex);
+                const visitedBeforeSave = State.visited.size;
                 State.save();
+                // 起動時に読めなかった過去の訪問が復旧した場合だけ表示も同期する。
+                if (State.visited.size !== visitedBeforeSave) {
+                    this.updateBadgeHeaderUI();
+                    this.renderMinimapDots();
+                }
             }
             
             const solvedCount = State.solvedQuizzes[currentPlanetId].length;
@@ -1180,8 +1186,9 @@ const App = {
         `;
     },
 
-    renderSecretTabs() {
+    renderSecretTabs(selectedId = null) {
         UI.DOM.secretTabsContainer.innerHTML = '';
+        let selectedButton = null;
         const total = PLANETS.length;
         const current = State.visited ? State.visited.size : 0;
 
@@ -1261,8 +1268,26 @@ const App = {
                     
                     // 既読化＆保存処理 (案⑥)
                     if (!State.readSecrets.includes(col.id)) {
+                        const visitedBeforeSave = State.visited.size;
+                        const readBeforeSave = State.readSecrets.length;
                         State.readSecrets.push(col.id);
                         State.save();
+                        const visitsRecovered = State.visited.size !== visitedBeforeSave;
+                        const readsRecovered = State.readSecrets.length > readBeforeSave + 1;
+                        if (visitsRecovered) {
+                            this.updateBadgeHeaderUI();
+                            this.renderMinimapDots();
+                        }
+                        if (visitsRecovered || readsRecovered) {
+                            // 初期タブクリック中の再構築を避け、復旧後も同じコラムを選択する。
+                            queueMicrotask(() => {
+                                if (this.modals.top !== UI.DOM.secretModal || !btn.isConnected) return;
+                                const hadFocus = document.activeElement === btn;
+                                this.renderBadgeStatus();
+                                const selected = this.renderSecretTabs(col.id);
+                                if (hadFocus) selected?.focus({ preventScroll: true });
+                            });
+                        }
                         if (unreadDot) {
                             unreadDot.remove();
                             unreadDot = null;
@@ -1286,8 +1311,12 @@ const App = {
             }
 
             UI.DOM.secretTabsContainer.appendChild(btn);
-            if (i === 0) btn.click();
+            if (selectedId === null ? i === 0 : col.id === selectedId) {
+                selectedButton = btn;
+                btn.click();
+            }
         });
+        return selectedButton;
     }
 };
 

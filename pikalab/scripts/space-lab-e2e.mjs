@@ -108,6 +108,31 @@ function browserEnvironment(options) {
     for (const [key, value] of Object.entries(options.storage || {})) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
     if (options.denyStorage) for (const method of ['getItem', 'setItem', 'removeItem']) Storage.prototype[method] = () => { throw new DOMException('Storage unavailable', 'SecurityError'); };
     if (options.quotaExceeded) Storage.prototype.setItem = () => { throw new DOMException('Storage full', 'QuotaExceededError'); };
+    if (options.unreadProgressKeys) {
+        // 指定された進捗キーの読取だけ、初期表示から拒否する。アプリ本体・状態は差し替えない。
+        const get = Storage.prototype.getItem, set = Storage.prototype.setItem, remove = Storage.prototype.removeItem;
+        const keys = options.progressKeys;
+        const fixture = {
+            readDenied: new Set(options.unreadProgressKeys),
+            writeDenied: false,
+            attempts: [],
+            restoreRead() { this.readDenied.clear(); },
+            clearProgress() { for (const key of keys) remove.call(localStorage, key); },
+            snapshot() { return Object.fromEntries(keys.map(key => [key, get.call(localStorage, key)])); },
+        };
+        Storage.prototype.getItem = function(key) {
+            if (this === localStorage && fixture.readDenied.has(key)) throw new DOMException('Synthetic progress read denial', 'SecurityError');
+            return get.call(this, key);
+        };
+        Storage.prototype.setItem = function(key, value) {
+            if (this === localStorage && keys.includes(key)) {
+                fixture.attempts.push(key);
+                if (fixture.writeDenied) throw new DOMException('Synthetic progress write denial', 'QuotaExceededError');
+            }
+            return set.call(this, key, value);
+        };
+        window.__spaceProgressBoundary = fixture;
+    }
     const observations = { clears: {}, audioContexts: 0, audioResumes: 0, audioSuspends: 0, ufoIntervals: 0 };
     if (options.observe) {
         Object.defineProperty(window, '__spaceE2EObservation', { value: observations });
@@ -625,6 +650,96 @@ async function loadingAndStorageSuite() {
         const data = await storage(page); record.saved = data;
         assert.equal(JSON.parse(data.solved).sun.length, 1); assert.deepEqual(JSON.parse(data.visited), []); assert.deepEqual(JSON.parse(data.read), []);
     }, { storage: values }));
+    const progressKeys = [KEYS.visited, KEYS.solved, KEYS.read];
+    const previous = {
+        [KEYS.visited]: JSON.stringify(['sun','mercury','earth']),
+        [KEYS.solved]: JSON.stringify({ sun:[0,1,2], mercury:[0,1,2], earth:[0,1,2] }),
+        [KEYS.read]: JSON.stringify(['blackhole','outside']),
+    };
+    for (const viewport of [
+        { width: 320, height: 568 }, { width: 390, height: 844 },
+        { width: 667, height: 375 }, { width: 768, height: 1024 },
+        { width: 1024, height: 768 }, { width: 1180, height: 820 },
+        { width: 1440, height: 900 },
+    ]) {
+        const tag = viewport.width+'x'+viewport.height;
+        const fixtureOptions = unreadProgressKeys => ({
+            storage: { ...previous, [PROFILE]: JSON.stringify({ isMuted:true, volumeDb:-40 }) },
+            progressKeys, unreadProgressKeys,
+        });
+        const snapshot = page => page.evaluate(() => window.__spaceProgressBoundary.snapshot());
+        const restore = page => page.evaluate(() => window.__spaceProgressBoundary.restoreRead());
+        const verifyOld = async page => {
+            const saved = await snapshot(page), visited = JSON.parse(saved[KEYS.visited]), solved=JSON.parse(saved[KEYS.solved]);
+            assert.deepEqual(visited, ['sun','mercury','earth']);
+            for (const id of visited) assert.deepEqual(solved[id], [0,1,2]);
+            assert.deepEqual(JSON.parse(saved[KEYS.read]), ['blackhole','outside']);
+            assert.equal(await page.locator('#minimap-markers [data-planet="sun"].bg-emerald-500').count(),1);
+            assert.equal(await page.locator('#minimap-markers [data-planet="mercury"].bg-emerald-500').count(),1);
+            return solved;
+        };
+        await runCase('unread-progress-persist-and-recover-'+tag, async (page, record) => {
+            await openPlanet(page,2,'keyboard');
+            await quizAnswer(page,PLANETS[2],record);
+            assert.deepEqual(await snapshot(page), previous);
+            assert.equal(await page.evaluate(() => window.__spaceProgressBoundary.attempts.length), 0);
+            assert.match(await content(page,'#quiz-section h3'),/1\/3/);
+            await restore(page);
+            await nextQuestion(page);
+            await quizAnswer(page,PLANETS[2],record);
+            const solved=await verifyOld(page);
+            assert.equal(solved.venus.length,2);
+            assert.match(await content(page,'#quiz-section h3'),/2\/3/);
+            await closePlanet(page);
+            await openSecret(page);
+            assert.match(await content(page,'#badge-status-container'),/3\s*\/\s*9/);
+            await closeSecret(page);
+            await noOverflow(page,record,'unread-progress-recovered');
+        }, fixtureOptions(progressKeys), viewport);
+
+        await runCase('unread-solved-recover-before-first-save-'+tag, async (page,record) => {
+            await restore(page);
+            await openPlanet(page,2,'keyboard'); await quizAnswer(page,PLANETS[2],record);
+            const solved=await verifyOld(page);assert.equal(solved.venus.length,1);
+            await closePlanet(page);
+            await noOverflow(page,record,'unread-solved-recovered');
+        }, fixtureOptions([KEYS.solved]), viewport);
+
+        await runCase('unread-progress-reset-during-write-failure-'+tag, async (page,record) => {
+            await restore(page);
+            await page.evaluate(() => { window.__spaceProgressBoundary.writeDenied = true; });
+            await openPlanet(page,2,'keyboard'); await quizAnswer(page,PLANETS[2],record);
+            assert.deepEqual(await snapshot(page),previous);
+            await page.evaluate(() => {
+                const fixture=window.__spaceProgressBoundary;
+                fixture.clearProgress();fixture.writeDenied=false;
+            });
+            await nextQuestion(page); await quizAnswer(page,PLANETS[2],record);
+            const saved=await snapshot(page);
+            assert.deepEqual(JSON.parse(saved[KEYS.visited]),[]);
+            assert.deepEqual(Object.keys(JSON.parse(saved[KEYS.solved])),['venus']);
+            assert.equal(JSON.parse(saved[KEYS.solved]).venus.length,2);
+            assert.deepEqual(JSON.parse(saved[KEYS.read]),[]);
+            await closePlanet(page);await noOverflow(page,record,'unread-reset-recovered');
+        }, fixtureOptions(progressKeys), viewport);
+
+        await runCase('unread-secret-recovers-indicators-and-selection-'+tag, async (page,record) => {
+            await openSecret(page);
+            assert.match(await content(page,'#secret-content-area'),/SC-BLACKHOLE/);
+            assert.deepEqual(await snapshot(page),previous);
+            assert.equal(await page.locator('#secret-tabs-container button').nth(2).locator('.animate-pulse').count(),1);
+            await restore(page);
+            await page.locator('#secret-tabs-container button').nth(1).focus();
+            await page.keyboard.press('Enter');
+            await page.waitForFunction(() => document.querySelector('#secret-content-area')?.textContent.includes('SC-ALIEN')
+                && !document.querySelector('#secret-tabs-container button:nth-child(3) .animate-pulse'));
+            assert.equal(await page.locator('#secret-tabs-container button').count(),SECRETS.length);
+            assert.equal(await page.locator('#secret-tabs-container button').nth(1).evaluate(el=>document.activeElement===el),true);
+            assert.deepEqual(JSON.parse((await snapshot(page))[KEYS.read]),['blackhole','outside','alien']);
+            await closeSecret(page);await noOverflow(page,record,'unread-secret-recovered');
+        }, fixtureOptions([KEYS.read]), viewport);
+    }
+
     await parallel(['denyStorage', 'quotaExceeded'], async failure => runCase(`${failure}-in-memory-continuity`, async (page, record) => {
         await toggleMute(page); const muted = await page.locator('#bgm-icon-off').isVisible();
         await toggleMute(page); assert.notEqual(await page.locator('#bgm-icon-off').isVisible(), muted);
