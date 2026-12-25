@@ -172,7 +172,7 @@ export class StateStore {
     }
   }
 
-  refreshCounter(strict = false) {
+  refreshCounter(strict = false, allowMalformedReset = false) {
     let saved;
     try {
       saved = localStorage.getItem(this.counterKey);
@@ -181,7 +181,20 @@ export class StateStore {
       if (this.multiCounter) return;
     }
     let raw = null;
-    try { raw = saved ? JSON.parse(saved) : null; } catch {}
+    try {
+      if (saved != null) {
+        raw = JSON.parse(saved);
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          throw new TypeError('Invalid counter storage');
+        }
+      }
+    } catch (error) {
+      // A malformed ledger is not the same as a missing ledger. Do not turn
+      // a failed read into zero sales and overwrite it during an increment.
+      if (strict && !allowMalformedReset) throw error;
+      if (this.multiCounter && !allowMalformedReset) return;
+      raw = null;
+    }
     this.multiCounter = normalizeMultiCounter(raw);
     this.newBookSales = [];
     this.needsCounterMigration = false;
@@ -299,7 +312,9 @@ export class StateStore {
 
   resetCounter(resetPlan = false) {
     return this.withCounterLock(() => {
-      this.refreshCounter(true);
+      // The explicit reset retains its existing ability to clear a malformed ledger.
+      // Storage access errors still abort the operation.
+      this.refreshCounter(true, true);
       this.newBookSales = [];
       this.multiCounter = normalizeMultiCounter(null);
       this.saveCounter();

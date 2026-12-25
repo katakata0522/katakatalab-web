@@ -4,7 +4,7 @@
  */
 
 import { DOUJIN_CONFIG } from './config.js?v=20261121-tools';
-import { StateStore, withSyncedCost } from './state.js?v=20261219-price';
+import { StateStore, withSyncedCost } from './state.js?v=20261225-counter-read-guard';
 import { createPlanLink } from './plan-link.js?v=20261203';
 import { UIRenderer } from './renderer.js?v=20261219-price';
 import { DoujinCalculator } from './calculator.js?v=20261219-price';
