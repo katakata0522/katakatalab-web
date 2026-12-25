@@ -66,9 +66,16 @@
         return getCorePlan()?.topicId || 'draft';
     }
 
-    function readReflectionMap() {
+    function readReflectionMap(requireReadableStorage = false) {
+        let raw;
         try {
-            const raw = localStorage.getItem(REFLECTION_STORAGE_KEY);
+            raw = localStorage.getItem(REFLECTION_STORAGE_KEY);
+        } catch (error) {
+            if (requireReadableStorage) throw error;
+            console.warn('Science reflection data could not be read:', error);
+            return {};
+        }
+        try {
             const parsed = raw ? JSON.parse(raw) : {};
             return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
         } catch (error) {
@@ -79,7 +86,7 @@
 
     function writeReflectionForCurrentTopic(data) {
         try {
-            const map = readReflectionMap();
+            const map = readReflectionMap(true);
             map[getCurrentTopicId()] = data;
             localStorage.setItem(REFLECTION_STORAGE_KEY, JSON.stringify(map));
         } catch (error) {
