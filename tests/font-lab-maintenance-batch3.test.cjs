@@ -82,3 +82,42 @@ for(const preset of ['blog','portfolio','event','docs'])test('paired export head
  const exported=x.writes[0].match(/\.font-lab-heading\s*\{[^}]*line-height:\s*([^;]+);/s);
  assert.ok(exported);assert.equal(exported[1],x.ids['preview-title'].style.lineHeight);
 });
+
+
+test('single selected 400 verifies actual body, title and button weights',async()=>{
+ const x=setup();x.select("'Noto Sans JP', sans-serif");x.ids['select-weight'].value='400';x.ids['select-weight'].events.change();x.links[0].onload();await flush();
+ assert.ok(x.faceRequests.some(r=>r.spec==='400 1em "Noto Sans JP"'&&r.sample==='本文'));
+ assert.ok(x.faceRequests.some(r=>r.spec==='500 1em "Noto Sans JP"'&&r.sample==='見出し'));
+ assert.ok(x.faceRequests.some(r=>r.spec==='700 1em "Noto Sans JP"'&&r.sample==='操作'));
+ assert.equal(status(x),'適用完了！');
+});
+test('same-family docs verifies body and bold heading/button',async()=>{
+ const x=setup();x.pair('docs');x.links[0].onload();await flush();
+ assert.ok(x.faceRequests.some(r=>r.spec==='400 1em "Noto Sans JP"'&&r.sample==='本文'));
+ assert.ok(x.faceRequests.some(r=>r.spec==='700 1em "Noto Sans JP"'&&r.sample==='見出し 操作'));
+ assert.equal(status(x),'適用完了！');
+});
+test('an empty matching face for a displayed heading warns rather than reporting success',async()=>{
+ const x=setup({fontLoad:s=>Promise.resolve(s==='500 1em "Noto Sans JP"'?[]:[{}])});
+ x.select("'Noto Sans JP', sans-serif");x.ids['select-weight'].value='400';x.ids['select-weight'].events.change();x.links[0].onload();await flush();
+ assert.match(status(x),/確認できません/);assert.equal(x.ids['font-load-status'].classList.contains('success'),false);
+ assert.equal(x.ids['preview-container'].classList.contains('loading'),false);
+});
+test('editing the local preview rechecks new sample without resetting CSS copy',async()=>{
+ const x=setup();await flush();x.click();await flush();const before=x.writes[0];
+ x.ids['preview-paragraph'].textContent='新しい漢字';x.ids['preview-paragraph'].events.input({isTrusted:true});
+ assert.equal(x.ids['font-load-status'].classList.contains('success'),false);
+ x.runTimers(120);await flush();
+ assert.ok(x.faceRequests.some(r=>r.sample.includes('新しい漢字')));
+ assert.equal(status(x),'適用完了！');assert.equal(x.ids['copy-css-btn'].querySelector('.btn-text').textContent,'CSSコピー成功！');
+ x.click();await flush();assert.equal(x.writes[1],before);
+});
+test('late old sample success cannot override failure of newer edited text',async()=>{
+ let resolveOld;const x=setup({fontLoad:(s,sample)=>sample.includes('旧サンプル')?new Promise(r=>resolveOld=r):Promise.resolve(sample.includes('新サンプル')?[]:[{}])});await flush();
+ x.ids['preview-paragraph'].textContent='旧サンプル';x.ids['preview-paragraph'].events.input({isTrusted:true});x.runTimers(120);await flush();
+ assert.equal(typeof resolveOld,'function');
+ x.ids['preview-paragraph'].textContent='新サンプル';x.ids['preview-paragraph'].events.input({isTrusted:true});x.runTimers(120);await flush();
+ assert.match(status(x),/確認できません/);
+ resolveOld([{}]);await flush();assert.match(status(x),/確認できません/);
+ assert.equal(x.ids['font-load-status'].classList.contains('success'),false);
+});
