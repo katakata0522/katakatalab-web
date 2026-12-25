@@ -90,7 +90,10 @@ export class AlbumManager {
     }
 
     private save(): void {
-        this.storage.save(Array.from(this.capturedIds));
+        if (this.storage.save(Array.from(this.capturedIds))) {
+            const recovered = this.storage.takeRecoveredCapturedIds();
+            if (recovered) this.capturedIds = new Set(recovered);
+        }
     }
 
     private updateHeaderUI(): void {
@@ -608,7 +611,10 @@ export class AlbumManager {
         if (isCorrect) {
             playSound('badge');
             this.solvedQuizIds.add(item.id);
-            this.storage.saveQuiz(Array.from(this.solvedQuizIds));
+            if (this.storage.saveQuiz(Array.from(this.solvedQuizIds))) {
+                const recovered = this.storage.takeRecoveredQuizIds();
+                if (recovered) this.solvedQuizIds = new Set(recovered);
+            }
 
             if (quizFeedback) {
                 quizFeedback.textContent = item.quiz.successFact;

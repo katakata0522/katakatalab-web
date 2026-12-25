@@ -75,3 +75,131 @@ describe('保存済みIDの形の検証', () => {
         vi.unstubAllGlobals();
     });
 });
+
+describe('初期読取だけ失敗した調査記録の保護と復旧', () => {
+    const key = 'deepsea_captured_ids';
+    const quizKey = key + '_quiz';
+    const previous = JSON.stringify({ v: 1, data: ['shark', 'whale'] });
+    const previousQuiz = JSON.stringify(['shark', 'whale']);
+    function boundary(captured: string | null = previous, quiz: string | null = previousQuiz) {
+        const raw = new Map<string, string>();
+        if (captured !== null) raw.set(key, captured);
+        if (quiz !== null) raw.set(quizKey, quiz);
+        const denied = new Set<string>();
+        const status = { denyWrite: false };
+        const getItem = vi.fn((k: string) => {
+            if (denied.has(k)) throw new Error('Synthetic read denied');
+            return raw.get(k) ?? null;
+        });
+        const setItem = vi.fn((k: string, value: string) => {
+            if (status.denyWrite) throw new Error('Synthetic write denied');
+            raw.set(k, value);
+        });
+        vi.stubGlobal('localStorage', { getItem, setItem, removeItem: (k: string) => { raw.delete(k); } });
+        return { storage: new StorageManager(), raw, denied, status, getItem, setItem };
+    }
+
+    it('図鑑・クイズを初期読取だけ拒否された間は書き換えない', () => {
+        const x = boundary();
+        try {
+            x.denied.add(key); x.denied.add(quizKey);
+            expect(x.storage.load()).toEqual([]);
+            expect(x.storage.loadQuiz()).toEqual([]);
+            expect(x.storage.save(['squid'])).toBe(false);
+            expect(x.storage.saveQuiz(['squid'])).toBe(false);
+            expect(x.raw.get(key)).toBe(previous);
+            expect(x.raw.get(quizKey)).toBe(previousQuiz);
+            expect(x.setItem).not.toHaveBeenCalled();
+        } finally { vi.unstubAllGlobals(); }
+    });
+
+    it.each([previous, JSON.stringify(['shark', 'whale'])])('読取復旧後は旧形式でも既存IDと新しい発見を合算する', (saved) => {
+        const x = boundary(saved);
+        try {
+            x.denied.add(key); x.storage.load(); x.denied.clear();
+            expect(x.storage.save(['squid', 'shark'])).toBe(true);
+            expect(JSON.parse(x.raw.get(key)!)).toEqual({ v: 1, data: ['shark', 'whale', 'squid'] });
+            expect(x.storage.takeRecoveredCapturedIds()).toEqual(['shark', 'whale', 'squid']);
+            expect(x.storage.takeRecoveredCapturedIds()).toBeNull();
+        } finally { vi.unstubAllGlobals(); }
+    });
+
+    it('クイズ復旧時も重複を作らず、図鑑には書き込まない', () => {
+        const x = boundary();
+        try {
+            x.denied.add(quizKey); x.storage.loadQuiz(); x.denied.clear();
+            expect(x.storage.saveQuiz(['squid', 'shark'])).toBe(true);
+            expect(JSON.parse(x.raw.get(quizKey)!)).toEqual(['shark', 'whale', 'squid']);
+            expect(x.storage.takeRecoveredQuizIds()).toEqual(['shark', 'whale', 'squid']);
+            expect(x.raw.get(key)).toBe(previous);
+        } finally { vi.unstubAllGlobals(); }
+    });
+
+    it('読取復旧後の書込例外では合算フラグを維持し、次の操作で復旧する', () => {
+        const x = boundary();
+        try {
+            x.denied.add(key); x.denied.add(quizKey);
+            x.storage.load(); x.storage.loadQuiz(); x.denied.clear();
+            x.status.denyWrite = true;
+            expect(x.storage.save(['squid'])).toBe(false);
+            expect(x.storage.saveQuiz(['squid'])).toBe(false);
+            expect(x.raw.get(key)).toBe(previous);
+            expect(x.raw.get(quizKey)).toBe(previousQuiz);
+            x.status.denyWrite = false;
+            expect(x.storage.save(['squid'])).toBe(true);
+            expect(x.storage.saveQuiz(['squid'])).toBe(true);
+            expect(JSON.parse(x.raw.get(key)!).data).toEqual(['shark', 'whale', 'squid']);
+            expect(JSON.parse(x.raw.get(quizKey)!)).toEqual(['shark', 'whale', 'squid']);
+        } finally { vi.unstubAllGlobals(); }
+    });
+
+    it('初期読取不能後に未知形式が残る場合は黙って置換しない', () => {
+        const unknown = JSON.stringify({ v: 99, data: ['shark'] });
+        const unknownQuiz = JSON.stringify({ future: ['shark'] });
+        const x = boundary(unknown, unknownQuiz);
+        try {
+            x.denied.add(key); x.denied.add(quizKey);
+            x.storage.load(); x.storage.loadQuiz(); x.denied.clear();
+            expect(x.storage.save(['squid'])).toBe(false);
+            expect(x.storage.saveQuiz(['squid'])).toBe(false);
+            expect(x.raw.get(key)).toBe(unknown);
+            expect(x.raw.get(quizKey)).toBe(unknownQuiz);
+        } finally { vi.unstubAllGlobals(); }
+    });
+
+    it('読取が戻り保存先が空なら現在の発見だけを正常に保存する', () => {
+        const x = boundary(null, null);
+        try {
+            x.denied.add(key); x.denied.add(quizKey);
+            x.storage.load(); x.storage.loadQuiz(); x.denied.clear();
+            expect(x.storage.save(['squid'])).toBe(true);
+            expect(x.storage.saveQuiz(['squid'])).toBe(true);
+            expect(JSON.parse(x.raw.get(key)!).data).toEqual(['squid']);
+            expect(JSON.parse(x.raw.get(quizKey)!)).toEqual(['squid']);
+        } finally { vi.unstubAllGlobals(); }
+    });
+
+    it('本人が明示的にリセットした後は消したIDを復活させない', () => {
+        const x = boundary();
+        try {
+            x.denied.add(key); x.denied.add(quizKey);
+            x.storage.load(); x.storage.loadQuiz(); x.denied.clear();
+            expect(x.storage.clear()).toBe(true);
+            expect(x.storage.save(['squid'])).toBe(true);
+            expect(x.storage.saveQuiz(['squid'])).toBe(true);
+            expect(JSON.parse(x.raw.get(key)!).data).toEqual(['squid']);
+            expect(JSON.parse(x.raw.get(quizKey)!)).toEqual(['squid']);
+        } finally { vi.unstubAllGlobals(); }
+    });
+
+    it('通常読取時は既存の保存操作と読取回数を変えない', () => {
+        const x = boundary();
+        try {
+            const ids = x.storage.load();
+            const n = x.getItem.mock.calls.length;
+            expect(x.storage.save([...ids, 'squid'])).toBe(true);
+            expect(x.getItem.mock.calls.length).toBe(n);
+            expect(x.storage.takeRecoveredCapturedIds()).toBeNull();
+        } finally { vi.unstubAllGlobals(); }
+    });
+});

@@ -10,6 +10,10 @@ function normalizeIds(value: unknown): string[] {
 export class StorageManager {
     private key: string;
     private version: number;
+    private captureReadFailed = false;
+    private quizReadFailed = false;
+    private recoveredCapturedIds: string[] | null = null;
+    private recoveredQuizIds: string[] | null = null;
 
     constructor() {
         this.key = CONFIG.STORAGE.KEY;
@@ -17,8 +21,16 @@ export class StorageManager {
     }
 
     load(): string[] {
+        let raw: string | null;
         try {
-            const raw = localStorage.getItem(this.key);
+            raw = localStorage.getItem(this.key);
+            this.captureReadFailed = false;
+        } catch (err) {
+            this.captureReadFailed = true;
+            console.error('Failed to load data from localStorage:', err);
+            return [];
+        }
+        try {
             if (!raw) return [];
 
             const parsed = JSON.parse(raw);
@@ -41,12 +53,27 @@ export class StorageManager {
     }
 
     save(dataArray: string[]): boolean {
+        this.recoveredCapturedIds = null;
         try {
+            let next = dataArray;
+            if (this.captureReadFailed) {
+                const raw = localStorage.getItem(this.key);
+                let prior: string[] = [];
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) prior = normalizeIds(parsed);
+                    else if (parsed && parsed.v === this.version && Array.isArray(parsed.data)) prior = normalizeIds(parsed.data);
+                    else return false;
+                }
+                next = Array.from(new Set([...prior, ...dataArray]));
+            }
             const payload = {
                 v: this.version,
-                data: dataArray
+                data: next
             };
             localStorage.setItem(this.key, JSON.stringify(payload));
+            if (this.captureReadFailed) this.recoveredCapturedIds = next;
+            this.captureReadFailed = false;
             return true;
         } catch (err) {
             console.error('Failed to save data to localStorage. Quota exceeded?', err);
@@ -54,9 +81,23 @@ export class StorageManager {
         }
     }
 
+    takeRecoveredCapturedIds(): string[] | null {
+        const recovered = this.recoveredCapturedIds;
+        this.recoveredCapturedIds = null;
+        return recovered;
+    }
+
     loadQuiz(): string[] {
+        let raw: string | null;
         try {
-            const raw = localStorage.getItem(this.key + '_quiz');
+            raw = localStorage.getItem(this.key + '_quiz');
+            this.quizReadFailed = false;
+        } catch (err) {
+            this.quizReadFailed = true;
+            console.error('Failed to load quiz from localStorage:', err);
+            return [];
+        }
+        try {
             if (!raw) return [];
             const parsed = JSON.parse(raw);
             return normalizeIds(parsed);
@@ -67,8 +108,22 @@ export class StorageManager {
     }
 
     saveQuiz(solvedIds: string[]): boolean {
+        this.recoveredQuizIds = null;
         try {
-            localStorage.setItem(this.key + '_quiz', JSON.stringify(solvedIds));
+            let next = solvedIds;
+            if (this.quizReadFailed) {
+                const raw = localStorage.getItem(this.key + '_quiz');
+                let prior: string[] = [];
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (!Array.isArray(parsed)) return false;
+                    prior = normalizeIds(parsed);
+                }
+                next = Array.from(new Set([...prior, ...solvedIds]));
+            }
+            localStorage.setItem(this.key + '_quiz', JSON.stringify(next));
+            if (this.quizReadFailed) this.recoveredQuizIds = next;
+            this.quizReadFailed = false;
             return true;
         } catch (err) {
             console.error('Failed to save quiz to localStorage:', err);
@@ -76,10 +131,20 @@ export class StorageManager {
         }
     }
 
+    takeRecoveredQuizIds(): string[] | null {
+        const recovered = this.recoveredQuizIds;
+        this.recoveredQuizIds = null;
+        return recovered;
+    }
+
     clear(): boolean {
         try {
             localStorage.removeItem(this.key);
+            this.captureReadFailed = false;
+            this.recoveredCapturedIds = null;
             localStorage.removeItem(this.key + '_quiz');
+            this.quizReadFailed = false;
+            this.recoveredQuizIds = null;
             return true;
         } catch (err) {
             console.error('Failed to clear localStorage:', err);

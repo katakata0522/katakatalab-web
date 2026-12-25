@@ -8,7 +8,7 @@ import { deepSeaData } from './data';
 import { createDomFixture, FakeElement } from './test-support/dom-fixture';
 
 vi.mock('./audio', () => ({ playSound: vi.fn() }));
-vi.mock('./core/StorageManager', () => ({ StorageManager: class { load() { return []; } loadQuiz() { return []; } save() { return true; } clear() { return true; } saveQuiz() { return true; } } }));
+vi.mock('./core/StorageManager', () => ({ StorageManager: class { load() { return []; } loadQuiz() { return []; } save() { return true; } takeRecoveredCapturedIds() { return null; } clear() { return true; } saveQuiz() { return true; } takeRecoveredQuizIds() { return null; } } }));
 vi.mock('./utils/confetti', () => ({ ConfettiManager: class { fire = vi.fn(); stop = vi.fn(); } }));
 
 let dom: ReturnType<typeof createDomFixture>;
