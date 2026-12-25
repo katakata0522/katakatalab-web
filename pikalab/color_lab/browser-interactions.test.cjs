@@ -207,3 +207,90 @@ test('いろのじっけんしつの保存・混色・コース・ダイアロ�
     fs.writeFileSync(path.join(artifacts, 'report.json'), JSON.stringify({ reports, malformedStorageErrors: errors, reducedAnimation }, null, 2));
 });
 
+
+// Initial storage read denial must not become an empty record on a later write.
+// Existing browser test entry remains the official CI route; this is independent of the visual baseline.
+test('Color Lab protects unread counters, best scores and stamp history', { skip: !enabled, timeout: 240000 }, async t => {
+    const { chromium } = require('playwright');
+    const root = path.resolve(__dirname, '../dist');
+    const server = http.createServer((req, res) => {
+        try {
+            const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+            assert.ok(pathname.startsWith('/pikalab/'));
+            let relative = pathname.slice('/pikalab/'.length);
+            if (relative.endsWith('/')) relative += 'index.html';
+            const file = path.resolve(root, relative);
+            assert.ok(file.startsWith(root + path.sep));
+            const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.webp':'image/webp'};
+            const bytes=fs.readFileSync(file);
+            res.writeHead(200, {'Content-Type': mime[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store'});
+            res.end(bytes);
+        } catch { res.writeHead(404); res.end(); }
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    let browser;
+    t.after(async () => { await browser?.close(); await new Promise(resolve => {server.close(resolve);server.closeAllConnections();}); });
+    browser = await chromium.launch({headless:true,args:['--mute-audio']});
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    const palette = JSON.stringify([{r:255,g:0,b:0,name:'R'},{r:0,g:0,b:255,name:'B'},null,null]);
+    const cases = {save:['color_lab_save_count','9'],blend:['color_lab_blend_count','9'],normal:['color_lab_best_normal','1000'],challenge:['color_lab_best_challenge','1000'],timeattack:['color_lab_best_timeattack','10'],stamp:['color_lab_daily_stamps','["2024-02-29","2026-10-01"]']};
+    async function answer(page, exact) {
+        const rgb = (await page.locator('#game-target-rgb').textContent()).match(/\d+/g).map(Number);
+        for (const [i, channel] of ['r','g','b'].entries()) await page.locator('#game-'+channel).evaluate((element, value) => {
+            element.value=String(value);element.dispatchEvent(new Event('input',{bubbles:true}));
+        }, exact?rgb[i]:(rgb[i]+128)%256);
+        await page.locator('#check-btn').click();await page.locator('#next-level-btn').click();
+    }
+    async function course(page, mode, low) {
+        await page.locator('#start-'+mode+'-game').click();
+        for (let i=0;i<10;i++) await answer(page,!low||i!==0);
+        await page.locator('#game-complete').waitFor({state:'visible'});
+    }
+    async function timeattack(page, answers) {
+        await page.locator('#start-timeattack-game').click();
+        for(let i=0;i<answers;i++)await answer(page,true);
+        const left=Number((await page.locator('#game-timer-display').textContent()).match(/\d+/)[0]);assert.ok(left>0);
+        await page.clock.runFor((left+1)*1000);await page.locator('#game-complete').waitFor({state:'visible'});
+    }
+    async function blend(page) {
+        await page.locator('.palette-use-btn').nth(0).click();await page.locator('.palette-use-btn').nth(1).click();
+        await page.locator('#blend-colors-btn').click();await page.clock.runFor(1500);
+        await page.waitForFunction(()=>document.querySelector('#hex-code').textContent==='#800080');
+    }
+    for (const viewport of [{width:390,height:844},{width:667,height:375}]) for (const [kind,[key,prior]] of Object.entries(cases)) await t.test(viewport.width+' '+kind, async () => {
+        const extra=kind==='normal'||kind==='challenge'?{['color_lab_award_medal_'+kind]:'prior medal',['color_lab_award_title_'+kind]:'prior title'}:{};
+        const context=await browser.newContext({viewport,reducedMotion:'reduce',serviceWorkers:'block'});
+        await context.addInitScript(({seed,key})=>{
+            Math.random=()=>0.1;
+            const get=Storage.prototype.getItem,set=Storage.prototype.setItem;
+            for(const [k,v] of Object.entries(seed))set.call(localStorage,k,v);
+            let denied=true;
+            window.__colorReadGuard={raw:()=>get.call(localStorage,key),restore:()=>{denied=false;},get:k=>get.call(localStorage,k)};
+            Storage.prototype.getItem=function(k){if(this===localStorage&&k===key&&denied)throw new DOMException('Synthetic read-only denial','SecurityError');return get.call(this,k);};
+        },{seed:{color_lab_saved_colors:palette,[key]:prior,...extra},key});
+        await context.route('**/*',route=>route.request().url().startsWith(origin+'/')&&route.request().resourceType()!=='media'?route.continue():route.abort());
+        const page=await context.newPage(), errors=[];page.on('pageerror',error=>errors.push(error.message));
+        try {
+            await page.goto(origin+'/pikalab/color_lab/',{waitUntil:'domcontentloaded'});
+            await page.locator('.palette-use-btn').first().waitFor();await page.clock.install();
+            const read=()=>page.evaluate(()=>window.__colorReadGuard.raw());
+            if(kind==='save')await page.locator('.palette-use-btn').nth(2).click();
+            else if(kind==='blend')await blend(page);
+            else {await page.locator('#tab-game').click();if(kind==='normal'||kind==='challenge')await course(page,kind,true);else await timeattack(page,kind==='timeattack'?1:0);}
+            assert.equal(await read(),prior,'existing unread progress must be preserved');
+            await page.evaluate(()=>window.__colorReadGuard.restore());
+            if(kind==='save')await page.locator('.palette-use-btn').nth(3).click();
+            else if(kind==='blend')await blend(page);
+            else{await page.locator('#exit-game-from-complete').click();if(kind==='normal'||kind==='challenge')await course(page,kind,false);else await timeattack(page,kind==='timeattack'?11:0);}
+            const after=await read();
+            if(kind==='save'||kind==='blend')assert.equal(after,'10');
+            if(kind==='normal'||kind==='challenge'){
+                assert.equal(after,'1000');assert.equal(await page.evaluate(k=>window.__colorReadGuard.get(k),'color_lab_award_medal_'+kind),'prior medal');
+                assert.equal(await page.evaluate(k=>window.__colorReadGuard.get(k),'color_lab_award_title_'+kind),'prior title');
+            }
+            if(kind==='timeattack')assert.equal(after,'11');
+            if(kind==='stamp'){const stamps=JSON.parse(after);assert.deepEqual(stamps.slice(0,2),JSON.parse(prior));assert.equal(stamps.length,3);}
+            assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false);
+        } finally {await context.close();}
+    });
+});

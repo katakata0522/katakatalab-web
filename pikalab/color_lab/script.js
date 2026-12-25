@@ -44,23 +44,25 @@
         }
     }
 
-    function safeLocalStorageGet(key) {
+    function safeLocalStorageGet(key, failOnReadError = false) {
         try {
             return localStorage.getItem(key);
         } catch (e) {
             console.warn(`[color_lab] localStorage の読み込みに失敗しました (${key}):`, e);
+            if (failOnReadError) throw e;
             return null;
         }
     }
 
-    function readStoredCount(key) {
-        const value = Number(safeLocalStorageGet(key));
+    function readStoredCount(key, failOnReadError = false) {
+        const value = Number(safeLocalStorageGet(key, failOnReadError));
         return Number.isSafeInteger(value) && value >= 0 ? value : 0;
     }
 
-    function readDailyStamps() {
+    function readDailyStamps(failOnReadError = false) {
+        const raw = safeLocalStorageGet('color_lab_daily_stamps', failOnReadError);
         try {
-            const value = JSON.parse(safeLocalStorageGet('color_lab_daily_stamps') || '[]');
+            const value = JSON.parse(raw || '[]');
             return Array.isArray(value) ? [...new Set(value.filter(date =>
                 typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) &&
                 Number.isFinite(Date.parse(date + 'T00:00:00Z')) &&
@@ -533,14 +535,14 @@
     }
 
     function incrementSaveOrBlendCount(actionType) {
-        if (actionType === 'save') {
-            const count = readStoredCount('color_lab_save_count') + 1;
-            safeLocalStorageSet('color_lab_save_count', String(count));
-            checkAccessoryUnlockConditions(false); // 解放チェック
-        } else if (actionType === 'blend') {
-            const count = readStoredCount('color_lab_blend_count') + 1;
-            safeLocalStorageSet('color_lab_blend_count', String(count));
-            checkAccessoryUnlockConditions(false); // 解放チェック
+        const key = actionType === 'save' ? 'color_lab_save_count' : actionType === 'blend' ? 'color_lab_blend_count' : null;
+        if (!key) return;
+        try {
+            const count = readStoredCount(key, true) + 1;
+            safeLocalStorageSet(key, String(count));
+            checkAccessoryUnlockConditions(false);
+        } catch (error) {
+            console.warn('[color_lab] count update skipped after storage read failure:', error);
         }
     }
 
@@ -1405,7 +1407,7 @@
     function markDailyStamp() {
         try {
             const today = getTodayString();
-            const stamps = readDailyStamps();
+            const stamps = readDailyStamps(true);
             if (!stamps.includes(today)) {
                 stamps.push(today);
                 safeLocalStorageSet('color_lab_daily_stamps', JSON.stringify(stamps));
@@ -1485,7 +1487,7 @@
     function saveHighScore(course, score) {
         try {
             const bestKey = `color_lab_best_${course}`;
-            const currentBest = readStoredCount(bestKey);
+            const currentBest = readStoredCount(bestKey, true);
             if (score > currentBest) {
                 if (!safeLocalStorageSet(bestKey, String(score))) return false;
                 
@@ -1507,7 +1509,7 @@
     function saveTimeAttackHighScore(solvedCount) {
         try {
             const bestKey = 'color_lab_best_timeattack';
-            const currentBest = readStoredCount(bestKey);
+            const currentBest = readStoredCount(bestKey, true);
             if (solvedCount > currentBest) {
                 safeLocalStorageSet(bestKey, String(solvedCount));
                 // 解放条件をチェック
