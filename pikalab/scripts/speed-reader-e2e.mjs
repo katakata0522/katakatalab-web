@@ -1288,6 +1288,57 @@ async function storageSuite() {
             assert.equal(attempts[0].score, 3);
         }, { storage: { [HISTORY]: value, [COMPREHENSION]: value } });
     }
+    // 読み取りだけが拒否されている時、内容チェックの既存記録を空配列として書き換えない。
+    for (const viewport of [
+        { width: 320, height: 568 }, { width: 390, height: 844 },
+        { width: 667, height: 375 }, { width: 768, height: 1024 },
+        { width: 1024, height: 768 }, { width: 1180, height: 820 },
+        { width: 1440, height: 900 },
+    ]) {
+        const seeded = [
+            { title: '合成記録A', wpm: 450, total: 3, score: 3 },
+            { title: '合成記録B', wpm: 200, total: 3, score: 2 },
+        ];
+        await runCase('comprehension-read-denial-preserves-history-'+viewport.width+'x'+viewport.height, async page => {
+            await loadMomotaro(page);
+            await setSpeed(page, 1000);
+            await complete(page);
+            await page.evaluate(key => {
+                const get = Storage.prototype.getItem;
+                const set = Storage.prototype.setItem;
+                const boundary = { fail: true, writes: 0, snapshot: () => get.call(localStorage, key) };
+                Storage.prototype.getItem = function(k) {
+                    if (this === localStorage && k === key && boundary.fail) throw new DOMException('Synthetic comprehension read denial', 'SecurityError');
+                    return get.call(this, k);
+                };
+                Storage.prototype.setItem = function(k, value) {
+                    if (this === localStorage && k === key) boundary.writes++;
+                    return set.call(this, k, value);
+                };
+                window.__comprehensionReadBoundary = boundary;
+            }, COMPREHENSION);
+            await answerQuiz(page);
+            const denied = await page.evaluate(() => ({
+                raw: window.__comprehensionReadBoundary.snapshot(),
+                writes: window.__comprehensionReadBoundary.writes,
+            }));
+            assert.equal(denied.raw, JSON.stringify(seeded), '読み取れない既存記録を置換しない');
+            assert.equal(denied.writes, 0);
+            await page.evaluate(() => { window.__comprehensionReadBoundary.fail = false; });
+            await page.locator(RESULT).getByRole('button', { name: '結果を閉じる', exact: true }).click();
+            await page.clock.runFor(20);
+            await loadMomotaro(page);
+            await setSpeed(page, 1000);
+            await complete(page);
+            await answerQuiz(page);
+            const after = await history(page, COMPREHENSION);
+            assert.equal(after.length, 3, '過去2件の後に復旧後の1件のみ追加する');
+            assert.deepEqual(after.slice(0, 2), seeded);
+            assert.equal(after[2].score, 3);
+            assert.equal(await page.evaluate(() => window.__comprehensionReadBoundary.writes), 1);
+        }, { storage: { [COMPREHENSION]: JSON.stringify(seeded) } }, viewport);
+    }
+
     for (const failure of ['denyStorage', 'quotaExceeded']) {
         await runCase(`storage-${failure}`, async page => {
             await custom(page, 'alpha beta gamma');
