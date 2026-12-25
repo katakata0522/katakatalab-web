@@ -39,9 +39,16 @@ const CONFIG = {
 // ストレージマネージャー
 // ============================================
 const StorageManager = {
-    _getData() {
+    _getData(requireReadableStorage = false) {
+        let raw;
         try {
-            const data = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEY) || '{}');
+            raw = localStorage.getItem(CONFIG.STORAGE_KEY);
+        } catch (error) {
+            if (requireReadableStorage) throw error;
+            return {};
+        }
+        try {
+            const data = JSON.parse(raw || '{}');
             return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
         } catch {
             return {};
@@ -70,7 +77,7 @@ const StorageManager = {
         if (!Number.isFinite(score) || score < 0) return false;
         try {
             const key = `${mode}_${count}_${category}_${difficulty}`;
-            const data = this._getData();
+            const data = this._getData(true);
             const currentHigh = this._readHighScoreFromData(data, mode, count, category, difficulty);
 
             const isNewRecord = score > currentHigh;
