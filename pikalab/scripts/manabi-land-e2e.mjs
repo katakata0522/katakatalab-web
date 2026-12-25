@@ -755,6 +755,56 @@ async function interactionSuite() {
         assert.equal(await page.locator('.moji-cell:disabled').count(), 0);
     });
 
+    // 停止時は最後の描画tickではなく、確定した経過時間を表示する。
+    for (const viewport of [
+        { width: 320, height: 568 }, { width: 390, height: 844 },
+        { width: 667, height: 375 }, { width: 768, height: 1024 },
+        { width: 1024, height: 768 }, { width: 1180, height: 820 },
+        { width: 1440, height: 900 },
+    ]) {
+        await runCase(`moji-freeze-time-${viewport.width}x${viewport.height}`, async page => {
+            const checkStopped = async () => {
+                const state = await page.evaluate(() => ({
+                    elapsed: window.__manabiE2EApp.mojiGame.elapsedMs,
+                    running: Boolean(window.__manabiE2EApp.mojiGame.mIv),
+                    shown: document.getElementById('timer').textContent,
+                }));
+                assert.equal(state.running, false);
+                assert.equal(state.shown, (state.elapsed / 1000).toFixed(1));
+                assert.equal(state.shown, '0.8');
+            };
+            await page.locator('#nav-moji').click();
+            await page.clock.runFor(758);
+            await page.locator('#nav-money').click();
+            await checkStopped();
+            await assertTimerPaused(page, '別ゲーム中は確定表示を維持する');
+            await page.locator('#nav-moji').click();
+            await page.locator('#btn-moji-next').click();
+
+            await page.clock.runFor(758);
+            await page.locator('[data-action="parents-modal-open"]').click();
+            await checkStopped();
+            await assertTimerPaused(page, 'モーダル中は確定表示を維持する');
+            await page.keyboard.press('Escape');
+            await page.locator('#btn-moji-next').click();
+
+            await page.clock.runFor(758);
+            await setHidden(page, true);
+            await checkStopped();
+            await assertTimerPaused(page, '非表示中は確定表示を維持する');
+            await setHidden(page, false);
+            await page.locator('#btn-moji-next').click();
+
+            await page.clock.runFor(758);
+            await (await correctMoji(page)).click();
+            await checkStopped();
+            await page.clock.runFor(200);
+            await checkStopped();
+            await page.clock.runFor(1300);
+            assert.equal(await page.locator('#timer').textContent(), '0.0');
+        }, {}, viewport);
+    }
+
     await runCase('moji-paused-tab-modal-hidden', async page => {
         await page.locator('#nav-moji').click();
         await page.clock.runFor(800);
