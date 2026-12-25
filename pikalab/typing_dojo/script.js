@@ -233,15 +233,25 @@ function getWordList(level, unitMode = 'auto', charTraining = 'all') {
 // ストレージマネージャー
 // ============================================
 const StorageManager = {
-    _readJSON(key, fallback) {
+    _readJSONResult(key, fallback) {
+        let raw;
         try {
-            const raw = localStorage.getItem(key);
-            if (!raw) return fallback;
-            const parsed = JSON.parse(raw);
-            return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : fallback;
+            raw = localStorage.getItem(key);
         } catch {
-            return fallback;
+            return { ok: false, data: fallback };
         }
+        // Preserve the existing recovery of readable but malformed values.
+        if (!raw) return { ok: true, data: fallback };
+        try {
+            const parsed = JSON.parse(raw);
+            return { ok: true, data: parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : fallback };
+        } catch {
+            return { ok: true, data: fallback };
+        }
+    },
+
+    _readJSON(key, fallback) {
+        return this._readJSONResult(key, fallback).data;
     },
 
     _writeJSON(key, value) {
@@ -269,7 +279,10 @@ const StorageManager = {
             const safeScore = Number(score);
             if (!Number.isFinite(safeScore) || safeScore < 0) return false;
 
-            const data = this._getData();
+            // 読めない既存記録を、空の記録として上書きしない。
+            const stored = this._readJSONResult(CONFIG.STORAGE_KEY, {});
+            if (!stored.ok) return false;
+            const data = stored.data;
             const normalizedScore = Math.floor(safeScore);
             const currentHighScore = Number.isFinite(Number(data[level]))
                 ? Math.max(0, Math.floor(Number(data[level])))

@@ -241,3 +241,72 @@ test('sw.js: オフライン用Service Workerが存在する', () => {
     assert.match(text, /self\.addEventListener\('install'/);
     assert.match(text, /self\.addEventListener\('fetch'/);
 });
+
+test('StorageManager.saveHighScore: 読取可能な破損値の既存復旧動作を維持する', async () => {
+    const { StorageManager } = await import(pathToFileURL(scriptPath).href);
+    const originalLocalStorage = globalThis.localStorage;
+    try {
+        for (const broken of ['{broken', '', 'null', '[]', '13', '"old"', 'false']) {
+            let raw = broken;
+            let writes = 0;
+            globalThis.localStorage = {
+                getItem: () => raw,
+                setItem: (_, value) => { writes++; raw = value; }
+            };
+            assert.equal(StorageManager.getHighScore('easy'), 0);
+            assert.equal(StorageManager.saveHighScore('easy', 20), true);
+            assert.equal(writes, 1);
+            assert.deepEqual(JSON.parse(raw), { easy: 20 });
+            assert.equal(StorageManager.getHighScore('easy'), 20);
+        }
+    } finally {
+        if (originalLocalStorage === undefined) delete globalThis.localStorage;
+        else globalThis.localStorage = originalLocalStorage;
+    }
+});
+
+test('StorageManager.saveHighScore: 一時読込拒否は既存の別難易度を保全し、復旧後に保存する', async () => {
+    const { StorageManager } = await import(pathToFileURL(scriptPath).href);
+    const originalLocalStorage = globalThis.localStorage;
+    let readable = false;
+    let raw = '{"normal":17,"hard":99}';
+    let writes = 0;
+    globalThis.localStorage = {
+        getItem() { if (!readable) throw Error('read denied'); return raw; },
+        setItem(key, value) { assert.equal(key, 'typing_dojo_highscore'); writes++; raw = value; }
+    };
+    try {
+        assert.equal(StorageManager.saveHighScore('easy', 20), false);
+        assert.equal(writes, 0);
+        assert.equal(raw, '{"normal":17,"hard":99}');
+        readable = true;
+        assert.equal(StorageManager.saveHighScore('easy', 21), true);
+        assert.equal(writes, 1);
+        assert.deepEqual(JSON.parse(raw), { normal: 17, hard: 99, easy: 21 });
+    } finally {
+        if (originalLocalStorage === undefined) delete globalThis.localStorage;
+        else globalThis.localStorage = originalLocalStorage;
+    }
+});
+
+test('StorageManager.saveHighScore: 初回登録と更新・既存難易度の値は従来のまま', async () => {
+    const { StorageManager } = await import(pathToFileURL(scriptPath).href);
+    const originalLocalStorage = globalThis.localStorage;
+    let raw = null, writes = 0;
+    globalThis.localStorage = {
+        getItem: () => raw,
+        setItem: (_, value) => { writes++; raw = value; }
+    };
+    try {
+        assert.equal(StorageManager.saveHighScore('easy', 15), true);
+        assert.equal(StorageManager.saveHighScore('hard', 30), true);
+        assert.equal(StorageManager.saveHighScore('easy', 15), false);
+        assert.equal(StorageManager.saveHighScore('easy', 14), false);
+        assert.equal(StorageManager.saveHighScore('easy', 21), true);
+        assert.equal(writes, 3);
+        assert.deepEqual(JSON.parse(raw), { easy: 21, hard: 30 });
+    } finally {
+        if (originalLocalStorage === undefined) delete globalThis.localStorage;
+        else globalThis.localStorage = originalLocalStorage;
+    }
+});
