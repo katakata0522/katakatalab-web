@@ -70,6 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let copyGeneration = 0;
   let comparisonGeneration = 0, compareTimer = null, lastComparison = null, comparisonDirty = true;
   const fileReads = new WeakMap();
+  const fileFeedbacks = new WeakMap();
   function cancelFileRead(area) {
     pasteReads.delete(area);
     const pending = fileReads.get(area);
@@ -90,6 +91,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentJumpIndex = -1;
   let unifiedLinesCache = []; // コピー用のプレーンテキスト行キャッシュ（DOM走査の負荷排除）
   let isSyncLocked = false;   // ジャンプ中のスクロール同期競合保護ロック
+  let jumpGeneration = 0;
+  const jumpRowGenerations = new WeakMap();
+  const jumpTargetGenerations = new WeakMap();
 
   /* =========================================
      INIT
@@ -335,9 +339,17 @@ document.addEventListener('DOMContentLoaded', () => {
       textarea.focus();
 
       // 1. 成功時のグリーン枠フラッシュエフェクトを発火
-      textarea.classList.add('flash-success');
-      setTimeout(() => {
+      const feedback = {};
+      fileFeedbacks.set(textarea, feedback);
+      const isCurrentFeedback = () => fileFeedbacks.get(textarea) === feedback;
+      clearTimeout(textarea.fileFlashTimeout);
+      if (textarea.classList.contains('flash-success')) {
         textarea.classList.remove('flash-success');
+        void textarea.offsetWidth;
+      }
+      textarea.classList.add('flash-success');
+      textarea.fileFlashTimeout = setTimeout(() => {
+        if (isCurrentFeedback()) textarea.classList.remove('flash-success');
       }, 1200);
 
       // 2. 読み込み成功バッジをフワッと表示する親切設計（安心フィードバック）
@@ -347,14 +359,18 @@ document.addEventListener('DOMContentLoaded', () => {
         // 表示名が長い場合は省略
         const displayName = file.name.length > 20 ? file.name.substring(0, 17) + '...' : file.name;
         badge.textContent = `✓ ${displayName} ${isEnglish ? 'loaded' : '読込済'}`;
+        clearTimeout(textarea.fileInfoTimeout);
+        clearTimeout(textarea.fileInfoHideTimeout);
+        badge.style.transition = '';
         badge.style.display = 'inline-flex';
         badge.style.opacity = '1';
-        
-        clearTimeout(textarea.fileInfoTimeout);
+
         textarea.fileInfoTimeout = setTimeout(() => {
+          if (!isCurrentFeedback()) return;
           badge.style.transition = 'opacity 0.3s ease-out';
           badge.style.opacity = '0';
-          setTimeout(() => {
+          textarea.fileInfoHideTimeout = setTimeout(() => {
+            if (!isCurrentFeedback()) return;
             badge.style.display = 'none';
             badge.style.opacity = '';
             badge.style.transition = '';
@@ -796,6 +812,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (target) {
       // スムーズジャンプ中の同期スクロール競合を完全ロック保護！
       isSyncLocked = true;
+      const generation = ++jumpGeneration;
 
       // ジャンプ先ターゲットを画面中央にスクロール
       target.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -803,8 +820,15 @@ document.addEventListener('DOMContentLoaded', () => {
       // 1. 親の行要素 (.diff-line) を特定し、面全体をふわっとパルス発光（超絶視認性）
       const parentLine = target.closest('.diff-line');
       if (parentLine) {
+        jumpRowGenerations.set(parentLine, generation);
+        if (parentLine.classList.contains('pulse-highlight')) {
+          parentLine.classList.remove('pulse-highlight');
+          void parentLine.offsetWidth; // 同じ行を再選択したときだけ既存の1秒アニメーションを再開
+        }
         parentLine.classList.add('pulse-highlight');
         setTimeout(() => {
+          if (jumpRowGenerations.get(parentLine) !== generation) return;
+          jumpRowGenerations.delete(parentLine);
           parentLine.classList.remove('pulse-highlight');
         }, 1000);
       }
@@ -813,10 +837,15 @@ document.addEventListener('DOMContentLoaded', () => {
       target.style.transition = 'outline 0.2s ease';
       target.style.outline = '3px solid var(--c-primary)';
       target.style.outlineOffset = '2px';
+      jumpTargetGenerations.set(target, generation);
       
       setTimeout(() => {
-        target.style.outline = 'none';
-        isSyncLocked = false; // スムーズスクロール完了後に安全にロック解除
+        if (jumpTargetGenerations.get(target) === generation) {
+          jumpTargetGenerations.delete(target);
+          target.style.outline = 'none';
+        }
+        // 古いジャンプの完了通知で、新しいジャンプの同期ロックを解除しない。
+        if (jumpGeneration === generation) isSyncLocked = false;
       }, 550);
     }
   }
