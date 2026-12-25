@@ -233,3 +233,81 @@ async function settleView(page, depth) {
     return r.bottom > 64 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
   }).every(img => img.complete && img.naturalWidth > 0));
 }
+
+
+test('Deep Sea preserves inaccessible album and quiz records and merges recovered discoveries', { skip: !enabled, timeout: 180000 }, async t => {
+  const { chromium } = require('playwright');
+  const server = http.createServer((req, res) => {
+    try {
+      let route = new URL(req.url, 'http://localhost').pathname;
+      assert.ok(route.startsWith('/pikalab/'));
+      let relative = decodeURIComponent(route.slice('/pikalab/'.length));
+      if (relative.endsWith('/')) relative += 'index.html';
+      const file = path.resolve(root, relative);
+      assert.ok(file.startsWith(root + path.sep));
+      const mime = { '.js':'text/javascript', '.css':'text/css', '.html':'text/html', '.png':'image/png', '.svg':'image/svg+xml', '.json':'application/json', '.woff2':'font/woff2' };
+      res.writeHead(200, {'Content-Type':mime[path.extname(file)]||'application/octet-stream'});
+      res.end(fs.readFileSync(file));
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  let browser;
+  t.after(async()=>{await browser?.close();await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});});
+  browser=await chromium.launch({headless:true,args:['--mute-audio'],...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+  const keys=['deepsea_captured_ids','deepsea_captured_ids_quiz'];
+  const previous=[JSON.stringify({v:1,data:['dolphin','coelacanth']}),JSON.stringify(['dolphin'])];
+  const origin='http://127.0.0.1:'+server.address().port;
+  const url=origin+'/pikalab/deepsea_lab/';
+  for(const viewport of [{width:390,height:844},{width:1024,height:768}])for(const withExisting of [true,false]){
+    const context=await browser.newContext({viewport,serviceWorkers:'block',reducedMotion:'reduce'});
+    try{
+      await context.route('**/*',r=>new URL(r.request().url()).origin===origin&&r.request().resourceType()!=='media'?r.continue():r.abort());
+      await context.addInitScript(({keys,previous,withExisting})=>{
+        const get=Storage.prototype.getItem,set=Storage.prototype.setItem;
+        if(!sessionStorage.getItem('deepsea-read-seeded')){
+          if(withExisting)keys.forEach((k,i)=>set.call(localStorage,k,previous[i]));
+          set.call(localStorage,'wonder_school_profile_v2',JSON.stringify({isMuted:true,volumeDb:-40}));
+          sessionStorage.setItem('deepsea-read-seeded','1');
+        }
+        let denied=sessionStorage.getItem('deepsea-read-restored')!=='1';
+        const writes=[0,0];
+        window.__deepseaReadFixture={restore(){denied=false;sessionStorage.setItem('deepsea-read-restored','1');},snapshot(){return{raw:keys.map(k=>get.call(localStorage,k)),writes:[...writes]}}};
+        Storage.prototype.getItem=function(k){if(this===localStorage&&keys.includes(k)&&denied)throw Error('Synthetic read denial');return get.call(this,k);};
+        Storage.prototype.setItem=function(k,v){if(this===localStorage&&keys.includes(k))writes[keys.indexOf(k)]++;return set.call(this,k,v);};
+      },{keys,previous,withExisting});
+      const page=await context.newPage(),errors=[];
+      page.on('pageerror',e=>errors.push(e.message));
+      const ready=async()=>{await page.waitForFunction(()=>document.querySelectorAll('#creatures-container [data-fact-id]').length>=25);await page.locator('#scroll-container').evaluate(el=>el.style.scrollBehavior='auto');};
+      const capture=async(id,answer)=>{
+        const creature=page.locator('#creatures-container [data-fact-id="'+id+'"]').first();
+        await creature.evaluate(el=>el.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
+        const hit=async()=>creature.evaluate(el=>{const r=el.getBoundingClientRect();for(const fx of [.5,.25,.75])for(const fy of [.5,.25,.75]){const x=r.left+r.width*fx,y=r.top+r.height*fy,h=document.elementFromPoint(x,y);if(h&&(h===el||el.contains(h)))return{x,y};}return null;});
+        let point=await hit();
+        if(!point){const hud=page.locator('#btn-hud-toggle');if(await hud.isVisible()){await hud.click();await page.waitForTimeout(350);}await creature.evaluate(el=>el.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));point=await hit();}
+        assert.ok(point,'native creature pointer must be reachable');
+        await page.mouse.click(point.x,point.y);
+        await page.locator('#sea-modal').waitFor({state:'visible'});
+        await page.locator('#sea-modal .quiz-opt-btn').nth(answer).click();
+        await page.locator('#quiz-feedback').waitFor({state:'visible'});
+        await page.locator('#btn-close-modal').click();
+        await page.locator('#sea-modal').waitFor({state:'hidden'});
+      };
+      await page.goto(url,{waitUntil:'domcontentloaded'});await ready();
+      await capture('clownfish',0);
+      const first=await page.evaluate(()=>window.__deepseaReadFixture.snapshot());
+      assert.deepEqual(first,{raw:withExisting?previous:[null,null],writes:[0,0]});
+      await page.evaluate(()=>window.__deepseaReadFixture.restore());
+      await capture('clione',1);
+      const expected=withExisting?['dolphin','coelacanth','clownfish','clione']:['clownfish','clione'];
+      const expectedQuiz=withExisting?['dolphin','clownfish','clione']:['clownfish','clione'];
+      const after=await page.evaluate(()=>window.__deepseaReadFixture.snapshot());
+      assert.deepEqual(JSON.parse(after.raw[0]).data,expected);
+      assert.deepEqual(JSON.parse(after.raw[1]),expectedQuiz);
+      assert.equal(Number((await page.locator('#album-count').textContent()).trim()),expected.length);
+      await page.reload({waitUntil:'domcontentloaded'});await ready();
+      assert.equal(Number((await page.locator('#album-count').textContent()).trim()),expected.length);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+      assert.deepEqual(errors,[]);
+    }finally{await context.close();}
+  }
+});
