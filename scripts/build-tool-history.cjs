@@ -62,6 +62,8 @@ function generate(language) {
   <title>${title}</title>
   <meta name="description" content="${i18n.description}">
   <link rel="canonical" href="${canonical}">
+  <meta name="twitter:description" content="${i18n.description}">
+  <meta name="twitter:title" content="${title}">
   <meta property="og:type" content="website">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${i18n.description}">
