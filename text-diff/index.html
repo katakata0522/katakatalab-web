@@ -9,12 +9,13 @@
   <title>テキスト差分チェックツール【無料】文章・コードの差分を比較（ブラウザ完結・安全） - KatakataLab</title>
   <meta name="description" content="文章やコードの違いを色で表示する差分ツール。文字単位と行単位、左右比較と統合表示に対応。入力は比較のために外部送信しません。">
   <link rel="canonical" href="https://katakatalab.com/text-diff/">
+  <meta name="twitter:description" content="文章やコードの違いを色で表示する差分ツール。文字単位と行単位、左右比較と統合表示に対応。入力は比較のために外部送信しません。">
   <link rel="alternate" hreflang="ja" href="https://katakatalab.com/text-diff/">
   <link rel="alternate" hreflang="en" href="https://katakatalab.com/text-diff/en/">
   <link rel="alternate" hreflang="x-default" href="https://katakatalab.com/text-diff/">
   
   <meta property="og:title" content="テキスト差分チェックツール【無料】文章・コードの差分を比較（ブラウザ完結・安全） - KatakataLab">
-  <meta property="og:description" content="ブラウザ完結で安全。文章・コードの差分を文字単位・行単位で比較表示。">
+  <meta property="og:description" content="文章やコードの違いを色で表示する差分ツール。文字単位と行単位、左右比較と統合表示に対応。入力は比較のために外部送信しません。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://katakatalab.com/text-diff/">
   <meta property="og:image" content="https://katakatalab.com/ogp.png">
@@ -362,7 +363,8 @@
       "price": "0",
       "priceCurrency": "JPY"
     },
-    "description": "ブラウザ完結型のテキスト差分チェックツール。Split/Unified表示切り替え対応。"
+    "description": "文章やコードの違いを色で表示する差分ツール。文字単位と行単位、左右比較と統合表示に対応。入力は比較のために外部送信しません。",
+    "inLanguage": "ja"
   },
   {
     "@context": "https://schema.org",
@@ -371,12 +373,18 @@
       {
         "@type": "Question",
         "name": "セキュリティは安全ですか？",
-        "acceptedAnswer": { "@type": "Answer", "text": "入力した文章は比較処理のために外部送信しません。差分計算は同サイト内のスクリプト（diff-engine.js）を使ってブラウザ内で完結し、この操作画面では広告スクリプトを読み込みません。" }
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "入力した文章は比較処理のために外部送信しません。差分計算は同サイト内のスクリプト（diff-engine.js）を使ってブラウザ内で完結し、この操作画面では広告スクリプトを読み込みません。"
+        }
       },
       {
         "@type": "Question",
         "name": "比較できる文字数に制限はありますか？",
-        "acceptedAnswer": { "@type": "Answer", "text": "推奨は5万文字以内です。" }
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "推奨は5万文字以内です。"
+        }
       }
     ]
   },
@@ -384,8 +392,18 @@
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "KatakataLab", "item": "https://katakatalab.com/" },
-      { "@type": "ListItem", "position": 2, "name": "テキスト差分チェックツール", "item": "https://katakatalab.com/text-diff/" }
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "KatakataLab",
+        "item": "https://katakatalab.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "テキスト差分チェックツール",
+        "item": "https://katakatalab.com/text-diff/"
+      }
     ]
   }
 ]

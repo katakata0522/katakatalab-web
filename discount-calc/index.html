@@ -11,6 +11,8 @@
   <meta name="description" content="【登録不要】金額を入力するだけで、10%OFF(1割引き)から半額、90%OFFまでの「税込価格」を一括で計算・一覧表示するツール。消費税(10%/8%)、さらに割引(レジ落ち)にも対応。買い物やセールの計算に。">
   
   <link rel="canonical" href="https://katakatalab.com/discount-calc/">
+  <meta name="twitter:description" content="【登録不要】金額を入力するだけで、10%OFF(1割引き)から半額、90%OFFまでの「税込価格」を一括で計算・一覧表示するツール。消費税(10%/8%)、さらに割引(レジ落ち)にも対応。買い物やセールの計算に。">
+  <meta name="twitter:title" content="割引計算ツール - Discount Calculator">
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,7 +20,7 @@
   <link rel="apple-touch-icon" href="/favicon.ico">
 
   <meta property="og:title" content="割引計算ツール - Discount Calculator">
-  <meta property="og:description" content="セールの値段がすぐわかる。税抜・税込、3割引きなどの計算に対応。">
+  <meta property="og:description" content="【登録不要】金額を入力するだけで、10%OFF(1割引き)から半額、90%OFFまでの「税込価格」を一括で計算・一覧表示するツール。消費税(10%/8%)、さらに割引(レジ落ち)にも対応。買い物やセールの計算に。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://katakatalab.com/discount-calc/">
   <meta property="og:site_name" content="KatakataLab">
@@ -318,7 +320,8 @@
       "price": "0",
       "priceCurrency": "JPY"
     },
-    "description": "金額を入力するだけで割引後の価格を一括表示するツール。消費税計算、複数割引対応。"
+    "description": "【登録不要】金額を入力するだけで、10%OFF(1割引き)から半額、90%OFFまでの「税込価格」を一括で計算・一覧表示するツール。消費税(10%/8%)、さらに割引(レジ落ち)にも対応。買い物やセールの計算に。",
+    "inLanguage": "ja"
   },
   {
     "@context": "https://schema.org",
@@ -327,12 +330,18 @@
       {
         "@type": "Question",
         "name": "「3割引き」は「30%オフ」と同じですか？",
-        "acceptedAnswer": { "@type": "Answer", "text": "はい、同じです。「割」は10分の1を表す単位なので、3割＝30%となります。" }
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "はい、同じです。「割」は10分の1を表す単位なので、3割＝30%となります。"
+        }
       },
       {
         "@type": "Question",
         "name": "消費税の計算方法は？",
-        "acceptedAnswer": { "@type": "Answer", "text": "最後の支払額だけ1円未満を切り捨てます。税抜を選んだときだけ税率を掛けます。" }
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "最後の支払額だけ1円未満を切り捨てます。税抜を選んだときだけ税率を掛けます。"
+        }
       }
     ]
   },
@@ -340,8 +349,18 @@
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "KatakataLab", "item": "https://katakatalab.com/" },
-      { "@type": "ListItem", "position": 2, "name": "割引計算ツール", "item": "https://katakatalab.com/discount-calc/" }
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "KatakataLab",
+        "item": "https://katakatalab.com/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "割引計算ツール",
+        "item": "https://katakatalab.com/discount-calc/"
+      }
     ]
   }
 ]
