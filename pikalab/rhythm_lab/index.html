@@ -186,9 +186,11 @@
                         aria-live="polite">いまのお手本: まだえらんでいません</p>
                 </div>
                 <div class="border-t-2 border-slate-100 dark:border-slate-600 pt-3">
-                    <span
+                    <span id="autosave-status-label"
                         class="text-xs font-bold text-pink-400 dark:text-pink-500 uppercase tracking-widest block mb-2">マイルーム
                         (自動保存)</span>
+                    <p id="autosave-guard-notice" class="hidden text-xs font-bold text-slate-500 dark:text-slate-300 mb-3"
+                        role="status" aria-live="polite"></p>
                     <div class="flex gap-2 mb-3">
                         <label for="preset-name" class="sr-only">リズムの名前</label>
                         <input id="preset-name"
@@ -440,7 +442,7 @@
     
 
     <script src="../js/qrcode.min.js?v=20261003a"></script>
-    <script src="script.js?v=20261003a"></script>
+    <script src="script.js?v=20261226-autosave-guard"></script>
 
 <!-- Parents Modal -->
 <dialog id="parents-modal"
