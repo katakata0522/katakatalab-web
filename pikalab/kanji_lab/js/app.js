@@ -6,6 +6,10 @@
 
     // 定数定義
     const STORAGE_KEY = 'pikalab_kanji_progress';
+    // 初回に読み込めなかった記録は、再読み込みするまで絶対に上書きしない。
+    let progressReadUnavailable = false;
+    let temporaryProgress = false;
+    let recoveryLayerObserver = null;
     const CLASS_SHINING = 'shining-card';
     const catalogByKanji = new Map(Data.KANJI_ALL.map(entry => [entry.k, entry]));
     const catalogIndexByKanji = new Map(Data.KANJI_ALL.map((entry, idx) => [entry.k, idx + 1]));
@@ -503,7 +507,9 @@
             'clear-daily-container', 'clear-daily-time', 'clear-daily-best-info',
             'clear-daily-newbest-alert', 'unlock-toast', 'toast-title-name',
             'wrong-grid', 'title-list-container', 'clear-review-list', 'game-menu',
-            'game-courses', 'game-play', 'game-header'
+            'game-courses', 'game-play', 'game-header',
+            'progress-recovery-modal', 'progress-recovery-content', 'progress-retry-btn',
+            'progress-temporary-btn', 'progress-temporary-notice'
         ];
         ids.forEach(id => {
             const propName = id.replace(/-([a-z])/g, (g) => g[1].toUpperCase());
@@ -668,6 +674,17 @@
             if (furiganaChk) furiganaChk.checked = configFurigana;
             
             App.ui.refreshFuriganaDisplays();
+            if (progressReadUnavailable) {
+                showModal(dom.progressRecoveryModal, dom.progressRecoveryContent, 'instant', 'progress-recovery-message');
+                // 遅れてbody直下に追加されるUXの操作バーも、復旧案内の背面では操作させない。
+                if (typeof MutationObserver === 'function' && dom.progressRecoveryModal) {
+                    recoveryLayerObserver?.disconnect();
+                    recoveryLayerObserver = new MutationObserver(() => {
+                        if (!temporaryProgress && getTopModal()?.modal === dom.progressRecoveryModal) syncModalLayers();
+                    });
+                    recoveryLayerObserver.observe(document.body, { childList: true });
+                }
+            }
         },
 
         // --- SUBMODULES ---
@@ -676,11 +693,21 @@
         storage: {
             getCollection: function () { return Array.from(col); },
             loadProgress: function () {
+                if (progressReadUnavailable || temporaryProgress) return;
                 let saved = null;
+                let raw = null;
                 try {
-                    saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                    raw = localStorage.getItem(STORAGE_KEY);
                 } catch (error) {
-                    console.warn('Failed to load progress (falling back to initial):', error);
+                    progressReadUnavailable = true;
+                    console.warn('Failed to read progress (temporary practice only):', error);
+                }
+                if (!progressReadUnavailable) {
+                    try {
+                        saved = JSON.parse(raw);
+                    } catch (error) {
+                        console.warn('Failed to load progress (falling back to initial):', error);
+                    }
                 }
                 const progress = window.KanjiLabProgress.normalizeProgress(saved, Data.KANJI_ALL, TITLES_CONFIG.map(title => title.name));
                 const replaceSet = (target, values) => { target.clear(); values.forEach(value => target.add(value)); };
@@ -703,6 +730,8 @@
             },
 
             saveProgress: function () {
+                // チケット・日次報酬・削除された記録を推測で合流させない。
+                if (progressReadUnavailable || temporaryProgress) return;
                 try {
                     const data = {
                         collection: Array.from(col),
@@ -843,6 +872,22 @@
             },
 
             bindGlobalEvents: function () {
+                if (dom.progressRetryBtn) {
+                    dom.progressRetryBtn.addEventListener('click', () => {
+                        if (progressReadUnavailable && !temporaryProgress) location.reload();
+                    });
+                }
+                if (dom.progressTemporaryBtn) {
+                    dom.progressTemporaryBtn.addEventListener('click', () => {
+                        if (!progressReadUnavailable || temporaryProgress) return;
+                        temporaryProgress = true;
+                        recoveryLayerObserver?.disconnect();
+                        recoveryLayerObserver = null;
+                        if (dom.progressTemporaryNotice) dom.progressTemporaryNotice.hidden = false;
+                        hideModal(dom.progressRecoveryModal, dom.progressRecoveryContent, 'instant');
+                        dom.tabLab?.focus();
+                    });
+                }
                 if (dom.closeHelpBtn) dom.closeHelpBtn.addEventListener('click', () => App.ui.closeHelp());
                 if (dom.helpOkBtn) dom.helpOkBtn.addEventListener('click', () => App.ui.closeHelp());
                 if (dom.helpModal) {
