@@ -805,6 +805,7 @@
 
         </div>
     </header>
+    <p id="progress-temporary-notice" role="status" class="bg-orange-50 text-orange-900 px-4 py-2 text-center text-sm font-bold" hidden>今はきろくを保存していません。</p>
 
     <!-- Main Content -->
     <main class="flex-1 w-full max-w-5xl mx-auto p-4 flex flex-col gap-6">
@@ -1097,6 +1098,15 @@
     </main>
 
     <!-- Modals -->
+    <div id="progress-recovery-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div id="progress-recovery-content" class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
+            <p id="progress-recovery-message" class="text-slate-700 font-black text-lg mb-6">きろくを読みこめませんでした。保存してあるきろくは上書きしないよ。</p>
+            <div class="space-y-4">
+                <button type="button" id="progress-retry-btn" class="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-xl font-black transition">もう一度読みこむ</button>
+                <button type="button" id="progress-temporary-btn" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 py-3 rounded-xl font-black transition">保存せずに練習する</button>
+            </div>
+        </div>
+    </div>
     <!-- 図鑑モーダル -->
     <div class="fixed inset-0 bg-slate-900/50 z-50 hidden transition-opacity" id="collection-modal">
         <div class="absolute right-0 top-0 bottom-0 w-full max-w-sm bg-white shadow-2xl p-6 flex flex-col transform transition-transform translate-x-full"
@@ -1280,7 +1290,7 @@
     <script src="js/data.js?v=20261202kanji1"></script>
     <script src="js/audio.js?v=20261202kanji1"></script>
     <script src="js/progress.js?v=20261202kanji1"></script>
-    <script src="js/app.js?v=20261202kanji1"></script>
+    <script src="js/app.js?v=20261226-progress-recovery"></script>
 
 
     <!-- Parents Modal -->

@@ -64,3 +64,73 @@ test('書込み拒否後もその場の起動記録が動き、次回保存を�
     assert.equal(attempts, 1); assert.equal(s.userProfile.playCounts[app.id], 1);
     s.launchApp(app.url,app.appName,app.id); assert.equal(attempts, 2);
 });
+
+test('初期読込失敗時は保存済みの現行キーも旧キーも上書きしない', () => {
+    for (const useLegacy of [false, true]) {
+        let s; let denied = true; const data = {}; let writes = 0;
+        s = setup({ storage: {
+            getItem(key) { if (denied && key === (useLegacy ? s.STORAGE_KEY_LEGACY : s.STORAGE_KEY)) throw Error('denied'); return data[key] ?? null; },
+            setItem(key, value) { writes++; data[key] = value; },
+            removeItem(key) { delete data[key]; }
+        }});
+        const key = useLegacy ? s.STORAGE_KEY_LEGACY : s.STORAGE_KEY;
+        const saved = JSON.stringify({ name: 'Existing', badges: ['color-lab'], loginCount: 9, playCounts: {'color-lab':21} });
+        data[key] = saved;
+        assert.equal(s.loadProfile(), false);
+        assert.equal(s.isProfileReadUnavailable(), true);
+        s.userProfile.name = 'Temporary';
+        assert.equal(s.saveProfile(), false);
+        denied = false;
+        assert.equal(s.saveProfile(), false);
+        assert.equal(data[key], saved);
+        assert.equal(writes, 0);
+    }
+});
+
+test('一時利用は明示選択後だけ入れ、読込復旧後も保存せず、ログアウトでも記録を削除しない', () => {
+    let s; let denied = true; const data = {}; const removed = [];
+    s = setup({ confirmReset: true, storage: {
+        getItem(key) { if (denied) throw Error('denied'); return data[key] ?? null; },
+        setItem(key, value) { data[key] = value; },
+        removeItem(key) { removed.push(key); delete data[key]; }
+    }});
+    const current = JSON.stringify({ name: 'Existing', loginCount: 9 });
+    const legacy = JSON.stringify({ name: 'Legacy' });
+    data[s.STORAGE_KEY] = current; data[s.STORAGE_KEY_LEGACY] = legacy;
+    assert.equal(s.beginTemporaryProfile(), false);
+    assert.equal(s.loadProfile(), false);
+    s.userProfile.name = 'Unconfirmed';
+    assert.equal(s.beginTemporaryProfile(), true);
+    assert.equal(s.userProfile.name, 'ゲスト');
+    assert.equal(s.isTemporaryProfile(), true);
+    assert.equal(s.isProfileReadUnavailable(), false);
+    const app = s.getTodayMissionApp().app;
+    s.launchApp(app.url, app.appName, app.id);
+    assert.equal(s.userProfile.playCounts[app.id], 1);
+    denied = false;
+    assert.equal(s.saveProfile(), false);
+    assert.equal(s.loadProfile(), false);
+    s.resetUserData();
+    assert.deepEqual(removed, []);
+    assert.equal(s.getReloadCount(), 1);
+    assert.equal(data[s.STORAGE_KEY], current);
+    assert.equal(data[s.STORAGE_KEY_LEGACY], legacy);
+});
+
+test('再読み込み後は既存記録を復元し、空の保存先だけ通常ログインを許可する', () => {
+    const seed = setup();
+    const saved = JSON.stringify({ name:'Existing', loginCount:9, badges:['color-lab'], playCounts:{'color-lab':21} });
+    const existing = setup({ stored: {[seed.STORAGE_KEY]: saved} });
+    assert.equal(existing.loadProfile(), true);
+    assert.equal(existing.isProfileReadUnavailable(), false);
+    assert.equal(existing.userProfile.name, 'Existing');
+    assert.equal(existing.userProfile.loginCount, 9);
+    assert.equal(existing.userProfile.playCounts['color-lab'], 21);
+    assert.equal(existing.beginTemporaryProfile(), false);
+    const empty = setup();
+    assert.equal(empty.loadProfile(), false);
+    assert.equal(empty.isProfileReadUnavailable(), false);
+    empty.userProfile.name = 'New';
+    assert.equal(empty.saveProfile(), true);
+    assert.equal(JSON.parse(empty.data[seed.STORAGE_KEY]).name, 'New');
+});
