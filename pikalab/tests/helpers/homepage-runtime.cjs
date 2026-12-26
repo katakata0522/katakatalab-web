@@ -3,10 +3,10 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
 
-function setup({ baseline, stored = {}, storage, catalog } = {}) {
+function setup({ baseline, stored = {}, storage, catalog, confirmReset = false } = {}) {
     const counts = { queries: 0, textReads: 0, classWrites: 0, writes: 0, listeners: 0, menuCloses: 0 };
     const elements = new Map();
-    let now = 0, sequence = 0;
+    let now = 0, sequence = 0, reloads = 0;
     const timers = new Map();
     function element(id = '') {
         let markup = '', text = '';
@@ -49,6 +49,7 @@ function setup({ baseline, stored = {}, storage, catalog } = {}) {
         removeItem(key) { delete data[key]; }
     };
     const context = { document, localStorage, console: { log() {}, warn() {}, error() {} },
+        confirm: () => confirmReset, location: { reload() { reloads++; } },
         APP_DATA: catalog || JSON.parse(fs.readFileSync(path.join(root, 'js/app-data.json'), 'utf8')),
         normalizeProfileName: (name, fallback = 'ゲスト') => typeof name === 'string' && name.trim() ? name.trim().slice(0, 40) : fallback,
         countVisitedLabs: (badges, ids) => new Set(badges.filter(id => ids.has(id))).size,
@@ -63,7 +64,7 @@ function setup({ baseline, stored = {}, storage, catalog } = {}) {
         if (baseline && file === 'apps.js') source = source.replace(/const TAB_BUTTON_IDS = \[.*?\];/, '');
         vm.runInContext(source, context, { filename });
     }
-    vm.runInContext('this.api = { renderAppCards, setCategory, setSearchTerm, filterApps, launchApp, getTodayMissionApp, loadProfile, saveProfile, addBadge, recordRecentApp, userProfile, updateRecentUI, STORAGE_KEY, STORAGE_KEY_LEGACY, TIMING, normalizeProfileData }; if (typeof batchProfileUpdates === "function") this.api.batchProfileUpdates = batchProfileUpdates;', context);
+    vm.runInContext('this.api = { renderAppCards, setCategory, setSearchTerm, filterApps, launchApp, getTodayMissionApp, loadProfile, saveProfile, addBadge, recordRecentApp, userProfile, updateRecentUI, STORAGE_KEY, STORAGE_KEY_LEGACY, TIMING, normalizeProfileData }; if (typeof batchProfileUpdates === "function") this.api.batchProfileUpdates = batchProfileUpdates; if (typeof beginTemporaryProfile === "function") Object.assign(this.api, { beginTemporaryProfile, isProfileReadUnavailable, isTemporaryProfile, resetUserData });', context);
     function advance(ms) {
         const end = now + ms;
         while (true) {
@@ -73,7 +74,7 @@ function setup({ baseline, stored = {}, storage, catalog } = {}) {
         }
         now = end;
     }
-    return { ...context.api, counts, data, elements, element, advance, timers,
+    return { ...context.api, counts, data, elements, element, advance, timers, getReloadCount: () => reloads,
         visible: () => elements.get('apps-grid').children.filter(c => !c.classList.contains('hidden')).map(c => c.dataset.appId),
         resetCounts: () => Object.keys(counts).forEach(key => counts[key] = 0)
     };
