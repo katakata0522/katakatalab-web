@@ -363,26 +363,36 @@
     }
 
     /* ==================== PALETTE MANAGEMENT ==================== */
+    let paletteInitialReadFailed = false;
+    function normalizeSavedColors(parsed) {
+        const colors = parsed.slice(0, CONSTANTS.MAX_SAVED_SLOTS).map(item => {
+            if (item && typeof item === 'object' && 'r' in item && 'g' in item && 'b' in item) {
+                return {
+                    r: ColorLogic.coerceRgbValue(item.r, 128),
+                    g: ColorLogic.coerceRgbValue(item.g, 128),
+                    b: ColorLogic.coerceRgbValue(item.b, 128),
+                    name: String(item.name || 'カスタムカラー')
+                };
+            }
+            return null;
+        });
+        while (colors.length < CONSTANTS.MAX_SAVED_SLOTS) colors.push(null);
+        return colors;
+    }
+
     function loadSavedColors() {
+        let data;
         try {
-            const data = safeLocalStorageGet('color_lab_saved_colors');
+            data = safeLocalStorageGet('color_lab_saved_colors', true);
+            paletteInitialReadFailed = false;
+        } catch (e) {
+            paletteInitialReadFailed = true;
+        }
+        try {
             if (data) {
                 const parsed = JSON.parse(data);
                 if (Array.isArray(parsed)) {
-                    state.lab.savedColors = parsed.slice(0, CONSTANTS.MAX_SAVED_SLOTS).map(item => {
-                        if (item && typeof item === 'object' && 'r' in item && 'g' in item && 'b' in item) {
-                            return {
-                                r: ColorLogic.coerceRgbValue(item.r, 128),
-                                g: ColorLogic.coerceRgbValue(item.g, 128),
-                                b: ColorLogic.coerceRgbValue(item.b, 128),
-                                name: String(item.name || 'カスタムカラー')
-                            };
-                        }
-                        return null;
-                    });
-                    while (state.lab.savedColors.length < CONSTANTS.MAX_SAVED_SLOTS) {
-                        state.lab.savedColors.push(null);
-                    }
+                    state.lab.savedColors = normalizeSavedColors(parsed);
                     return;
                 }
             }
@@ -394,7 +404,24 @@
 
     function saveColorsToStorage() {
         try {
-            return safeLocalStorageSet('color_lab_saved_colors', JSON.stringify(state.lab.savedColors));
+            let next = state.lab.savedColors;
+            if (paletteInitialReadFailed) {
+                const raw = safeLocalStorageGet('color_lab_saved_colors', true);
+                if (raw !== null) {
+                    const previous = JSON.parse(raw);
+                    // Unknown or conflicting slots must never be replaced by a temporary palette.
+                    if (!Array.isArray(previous) || previous.length > CONSTANTS.MAX_SAVED_SLOTS || previous.some(item => item !== null &&
+                        (!item || typeof item !== 'object' || !('r' in item) || !('g' in item) || !('b' in item)))) return false;
+                    if (previous.some((item, index) => item !== null && next[index] !== null)) return false;
+                    next = next.map((item, index) => previous[index] ?? item);
+                }
+            }
+            const saved = safeLocalStorageSet('color_lab_saved_colors', JSON.stringify(next));
+            if (saved && paletteInitialReadFailed) {
+                state.lab.savedColors = normalizeSavedColors(next);
+                paletteInitialReadFailed = false;
+            }
+            return saved;
         } catch (e) {
             console.error('[color_lab] お気に入りカラーの保存に失敗しました', e);
             return false;
