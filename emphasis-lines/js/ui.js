@@ -1,9 +1,9 @@
-import { store } from './state.js?v=20261119-review';
-import { BatchManager } from './managers/BatchManager.js?v=20261119-review';
-import { ImageService } from './services/ImageService.js?v=20261119-review';
-import { ExportService } from './services/ExportService.js?v=20261119-review';
-import { AnalyticsManager } from './utils/analytics.js?v=20261119-review';
-import { TOAST_DURATION_MS, DEBOUNCE_RESIZE_MS, ZOOM_MIN, ZOOM_MAX, ZOOM_STEP } from './constants.js?v=20261119-review';
+import { store } from './state.js?v=20261226-image-load-order';
+import { BatchManager } from './managers/BatchManager.js?v=20261226-image-load-order';
+import { ImageService } from './services/ImageService.js?v=20261226-image-load-order';
+import { ExportService } from './services/ExportService.js?v=20261226-image-load-order';
+import { AnalyticsManager } from './utils/analytics.js?v=20261226-image-load-order';
+import { TOAST_DURATION_MS, DEBOUNCE_RESIZE_MS, ZOOM_MIN, ZOOM_MAX, ZOOM_STEP } from './constants.js?v=20261226-image-load-order';
 
 /**
  * CSS class constants for button states
@@ -21,6 +21,7 @@ export class UIManager {
         this._sliderTooltip = null; // ツールチップ要素
         this._pinchStartDist = 0;  // ピンチズーム初期距離
         this._historyCaptureActive = false;
+        this._imageLoadGeneration = 0;
         const uploadLabel = document.getElementById('imageUploadLabel');
         this._emptyUploadText = uploadLabel?.querySelector('.text-sm')?.textContent;
         this._emptyUploadHint = uploadLabel?.querySelector('.text-xs')?.textContent;
@@ -747,19 +748,22 @@ export class UIManager {
      * Load image file (shared by file input and drag & drop)
      */
     async #loadImageFile(file) {
+        const generation = ++this._imageLoadGeneration;
         this.els.loading.classList.remove('hidden');
 
         try {
             const loaded = await ImageService.loadImage(file);
+            if (generation !== this._imageLoadGeneration) return;
             this.#finishLoad(loaded.image, loaded.width, loaded.height);
             if (loaded.resized) {
                 this.#showToast(`長辺を${loaded.width}×${loaded.height}に縮小しました（上限2048px）。`, 'info');
             }
         } catch (error) {
+            if (generation !== this._imageLoadGeneration) return;
             console.error('Failed to load image:', error);
             this.#showLoadError(error.message);
         } finally {
-            this.els.loading.classList.add('hidden');
+            if (generation === this._imageLoadGeneration) this.els.loading.classList.add('hidden');
         }
     }
 
