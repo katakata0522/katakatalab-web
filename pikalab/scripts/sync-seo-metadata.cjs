@@ -86,7 +86,7 @@ function syncPageMetadata(filePath) {
     const additions = [];
     const metaDefinitions = [
         ['property', 'og:url', canonical],
-        ['property', 'og:type', 'website'],
+        ['property', 'og:type', /"@type"\s*:\s*"BlogPosting"/.test(source) ? 'article' : 'website'],
         ['property', 'og:title', title],
         ['property', 'og:description', description],
         ['property', 'og:image', fallbackImage],
@@ -119,6 +119,10 @@ function syncPageMetadata(filePath) {
             let changed = false;
             for (const item of items) {
                 if (!['WebApplication', 'WebPage', 'CollectionPage', 'WebSite'].includes(item?.['@type'])) continue;
+                // CodeStudioのHTMLは配信済みの依存素材。同一バイトを次回のQAでも照合する。
+                if (filePath !== path.join(pikalabRoot, '.code-studio', 'index.html')) {
+                    item.inLanguage = source.match(/<html\b[^>]*\blang="([^"]+)"/i)?.[1] || 'ja';
+                }
                 item.name = title;
                 item.url = canonical;
                 item.description = description;
@@ -207,6 +211,8 @@ function addArticleMetadata() {
     for (const name of fs.readdirSync(articleDirectory).filter((file) => file.endsWith('.html') && file !== 'index.html')) {
         const filePath = path.join(articleDirectory, name);
         const source = fs.readFileSync(filePath, 'utf8');
+        const description = source.match(/<meta[^>]+name="description"[^>]+content="([^"]+)"/i)?.[1];
+        if (!description) throw new Error(`記事の説明文がありません: ${name}`);
         let foundBlogPosting = false;
         const nextSource = source.replace(
             /(<script[^>]+type="application\/ld\+json"[^>]*>)([\s\S]*?)(<\/script>)/gi,
@@ -214,6 +220,12 @@ function addArticleMetadata() {
                 const data = JSON.parse(jsonSource);
                 if (data['@type'] !== 'BlogPosting') return block;
                 foundBlogPosting = true;
+                data.description = description;
+                data.inLanguage = 'ja';
+                data.isPartOf = {
+                    '@type': 'CollectionPage',
+                    url: `${publicBaseUrl}articles/`
+                };
                 data.author = {
                     '@type': 'Person',
                     name: 'かたかた',

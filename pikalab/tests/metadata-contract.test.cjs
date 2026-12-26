@@ -97,6 +97,10 @@ test('トップと記事ページは機械可読な構造化データを持つ',
     for (const name of fs.readdirSync(articleDir).filter((file) => file.endsWith('.html') && file !== 'index.html')) {
         const html = fs.readFileSync(path.join(articleDir, name), 'utf8');
         const data = articleJsonLd(html, name);
+        assert.equal(data.description, html.match(/<meta[^>]+name="description"[^>]+content="([^"]+)"/i)?.[1], name);
+        assert.equal(data.inLanguage, 'ja', name);
+        assert.equal(data.isPartOf?.url, 'https://katakatalab.com/pikalab/articles/', name);
+        assert.match(html, /<meta property="og:type" content="article"/i, name);
         assert.equal(data.author?.['@type'], 'Person', `${name}: author type`);
         assert.equal(data.author?.name, 'かたかた', `${name}: author name`);
         assert.equal(data.author?.url, 'https://katakatalab.com/who-is-katakata.html', `${name}: author url`);
