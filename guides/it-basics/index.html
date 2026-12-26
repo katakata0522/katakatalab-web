@@ -4,12 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>かたかたの制作ノート｜ツール制作で出会ったIT用語30語 | KatakataLab</title>
-  <meta name="description" content="KatakataLabのツール制作で出会ったサーバー、Git、デプロイ、API、JSON、DNS、HTTPS、キャッシュ、OGP、CORSなど30のIT用語を、図解・実例・公式資料から整理した初心者向け制作ノートです。">
+  <meta name="description" content="「API」とは何か、DNSがどこで使われるのか。Web制作で出会う30のIT用語を、かたかたラボでの実例と図解で解説します。Gitの使い方や公開時のエラーも、用語ごとに調べられます。">
   <link rel="canonical" href="https://katakatalab.com/guides/it-basics/">
+  <meta name="twitter:description" content="「API」とは何か、DNSがどこで使われるのか。Web制作で出会う30のIT用語を、かたかたラボでの実例と図解で解説します。Gitの使い方や公開時のエラーも、用語ごとに調べられます。">
+  <meta name="twitter:title" content="かたかたの制作ノート｜ツール制作で出会ったIT用語30語">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="KatakataLab">
   <meta property="og:title" content="かたかたの制作ノート｜ツール制作で出会ったIT用語30語">
-  <meta property="og:description" content="KatakataLabのツール制作で出会ったサーバー、Git、デプロイ、API、JSON、DNS、HTTPS、キャッシュ、OGP、CORSなど30のIT用語を、図解・実例・公式資料から整理した初心者向け制作ノートです。">
+  <meta property="og:description" content="「API」とは何か、DNSがどこで使われるのか。Web制作で出会う30のIT用語を、かたかたラボでの実例と図解で解説します。Gitの使い方や公開時のエラーも、用語ごとに調べられます。">
   <meta property="og:url" content="https://katakatalab.com/guides/it-basics/">
   <meta property="og:image" content="https://katakatalab.com/ogp.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -22,13 +24,199 @@
   "@context": "https://schema.org",
   "@type": "CollectionPage",
   "name": "かたかたの制作ノート｜ツール制作で出会ったIT用語30語",
-  "description": "KatakataLabのツール制作で出会ったサーバー、Git、デプロイ、API、JSON、DNS、HTTPS、キャッシュ、OGP、CORSなど30のIT用語を、図解・実例・公式資料から整理した初心者向け制作ノートです。",
+  "description": "「API」とは何か、DNSがどこで使われるのか。Web制作で出会う30のIT用語を、かたかたラボでの実例と図解で解説します。Gitの使い方や公開時のエラーも、用語ごとに調べられます。",
   "url": "https://katakatalab.com/guides/it-basics/",
   "inLanguage": "ja",
   "author": {
     "@type": "Person",
     "name": "かたかた",
     "url": "https://katakatalab.com/who-is-katakata.html"
+  },
+  "mainEntity": {
+    "@type": "ItemList",
+    "numberOfItems": 30,
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "【IT用語】「サーバー」とは？雲の上ではなく、サービスを支える働き手",
+        "url": "https://katakatalab.com/guides/it-basics/server.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "【IT用語】「クラウド」とは？空の上ではなく、必要な時に使えるIT資源",
+        "url": "https://katakatalab.com/guides/it-basics/cloud.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "【IT用語】「データベース(DB)」とは？情報を整理して取り出す仕組み",
+        "url": "https://katakatalab.com/guides/it-basics/database.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 4,
+        "name": "【IT用語】「Git（ギット）」とは？変更履歴を残すタイムマシン",
+        "url": "https://katakatalab.com/guides/it-basics/git.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 5,
+        "name": "【IT用語】「コミット」とは？変更を履歴に残すセーブポイント",
+        "url": "https://katakatalab.com/guides/it-basics/commit.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 6,
+        "name": "【IT用語】「マージ」とは？別々の変更を1つに合流する作業",
+        "url": "https://katakatalab.com/guides/it-basics/merge.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 7,
+        "name": "【IT用語】「プルリクエスト」とは？変更を共有して相談する場所",
+        "url": "https://katakatalab.com/guides/it-basics/pull-request.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 8,
+        "name": "【IT用語】「デプロイ」とは？作ったものを利用できる場所へ届けること",
+        "url": "https://katakatalab.com/guides/it-basics/deploy.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 9,
+        "name": "【IT用語】「バグ」とは？期待した動きとの「ずれ」",
+        "url": "https://katakatalab.com/guides/it-basics/bug.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 10,
+        "name": "【IT用語】「デバッグ」とは？不具合の原因を一つずつ確かめる作業",
+        "url": "https://katakatalab.com/guides/it-basics/debug.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 11,
+        "name": "【IT用語】「先祖返り」とは？直した問題が戻ってくる現象",
+        "url": "https://katakatalab.com/guides/it-basics/senzogaeri.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 12,
+        "name": "【IT用語】「API」とは？ソフトウェア同士をつなぐ窓口とルール",
+        "url": "https://katakatalab.com/guides/it-basics/api.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 13,
+        "name": "【IT用語】「エンドポイント」とは？Web APIの具体的な受付場所",
+        "url": "https://katakatalab.com/guides/it-basics/endpoint.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 14,
+        "name": "【IT用語】「JSON」とは？データを受け渡すためのシンプルな書式",
+        "url": "https://katakatalab.com/guides/it-basics/json.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 15,
+        "name": "【IT用語】「HTTPステータスコード」とは？通信結果を伝える3桁の番号",
+        "url": "https://katakatalab.com/guides/it-basics/status-code.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 16,
+        "name": "【IT用語】「セキュリティ」とは？情報とサービスを守る考え方",
+        "url": "https://katakatalab.com/guides/it-basics/security.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 17,
+        "name": "DNSとは？ドメイン名をIPアドレスへつなぐインターネットの住所録",
+        "url": "https://katakatalab.com/guides/it-basics/dns.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 18,
+        "name": "HTTPSとSSL/TLSとは？鍵マークの意味と暗号化の仕組み",
+        "url": "https://katakatalab.com/guides/it-basics/https.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 19,
+        "name": "ドメインとサブドメインとは？URLの構造と使い分けの判断基準",
+        "url": "https://katakatalab.com/guides/it-basics/domain.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 20,
+        "name": "キャッシュとは？表示を速くする仕組みと「更新が反映されない」原因",
+        "url": "https://katakatalab.com/guides/it-basics/cache.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 21,
+        "name": "CookieとlocalStorageとは？ブラウザ内データ保存の違いと注意点",
+        "url": "https://katakatalab.com/guides/it-basics/cookie-storage.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 22,
+        "name": "静的サイトと動的サイトとは？仕組み・表示速度・運用の違い",
+        "url": "https://katakatalab.com/guides/it-basics/static-dynamic.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 23,
+        "name": "レスポンシブデザインとは？画面幅に合わせて崩れない設計のきほん",
+        "url": "https://katakatalab.com/guides/it-basics/responsive.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 24,
+        "name": "ビルドとトランスパイルとは？書いたコードから公開ファイルを作る工程",
+        "url": "https://katakatalab.com/guides/it-basics/build.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 25,
+        "name": "CDNとは？画像やWebフォントを世界中の拠点から高速配信する仕組み",
+        "url": "https://katakatalab.com/guides/it-basics/cdn.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 26,
+        "name": "OGPとメタタグとは？SNSシェア時のカード表示を制御する仕組み",
+        "url": "https://katakatalab.com/guides/it-basics/ogp.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 27,
+        "name": "環境変数と.envとは？APIキーや設定をソースコードから分離する理由",
+        "url": "https://katakatalab.com/guides/it-basics/env-vars.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 28,
+        "name": "CORSとは？ブラウザが異なるドメインへの通信を止める理由と直し方",
+        "url": "https://katakatalab.com/guides/it-basics/cors.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 29,
+        "name": "ライブラリとフレームワークとは？「道具を借りる」か「枠組みに乗る」か",
+        "url": "https://katakatalab.com/guides/it-basics/library-framework.html"
+      },
+      {
+        "@type": "ListItem",
+        "position": 30,
+        "name": "文字コードと改行コードとは？UTF-8・CRLF/LFと文字化け・差分ノイズの原因",
+        "url": "https://katakatalab.com/guides/it-basics/encoding-newline.html"
+      }
+    ]
   }
 }</script>
 </head>
