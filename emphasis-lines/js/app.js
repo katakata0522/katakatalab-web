@@ -1,7 +1,7 @@
-import { store } from './state.js?v=20261119-review';
-import { LineRenderer } from './renderers/renderer.js?v=20261119-review';
-import { UIManager } from './ui.js?v=20261119-review';
-import { DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT } from './constants.js?v=20261119-review';
+import { store } from './state.js?v=20261226-image-load-order';
+import { LineRenderer } from './renderers/renderer.js?v=20261226-image-load-order';
+import { UIManager } from './ui.js?v=20261226-image-load-order';
+import { DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT } from './constants.js?v=20261226-image-load-order';
 
 // Init Logic
 document.addEventListener('DOMContentLoaded', () => {

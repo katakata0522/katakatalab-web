@@ -1,7 +1,7 @@
-import { REFERENCE_SIZE } from '../constants.js?v=20261119-review';
-import { Random } from '../utils/random.js?v=20261119-review';
-import { validateRenderParams } from '../utils/validation.js?v=20261119-review';
-import { AnalyticsManager } from '../utils/analytics.js?v=20261119-review';
+import { REFERENCE_SIZE } from '../constants.js?v=20261226-image-load-order';
+import { Random } from '../utils/random.js?v=20261226-image-load-order';
+import { validateRenderParams } from '../utils/validation.js?v=20261226-image-load-order';
+import { AnalyticsManager } from '../utils/analytics.js?v=20261226-image-load-order';
 
 /**
  * @typedef {Object} LineParams

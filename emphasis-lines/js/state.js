@@ -1,4 +1,4 @@
-import { PRESETS, DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT } from './constants.js?v=20261119-review';
+import { PRESETS, DEFAULT_CANVAS_WIDTH, DEFAULT_CANVAS_HEIGHT } from './constants.js?v=20261226-image-load-order';
 
 export class Store {
     constructor() {
