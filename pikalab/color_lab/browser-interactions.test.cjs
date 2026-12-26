@@ -294,3 +294,38 @@ test('Color Lab protects unread counters, best scores and stamp history', { skip
         } finally {await context.close();}
     });
 });
+
+
+// Preserve unread palette slots and merge only disjoint temporary colors.
+test('Color Lab preserves existing palette while reads are unavailable', { skip: !enabled, timeout: 240000 }, async t => {
+    const { chromium } = require('playwright');
+    const { createHash } = require('node:crypto');
+    const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+    const root = path.resolve(__dirname, '../dist');
+    const next = fs.readFileSync(path.join(root, 'color_lab/script.js'));
+    const server = http.createServer((req,res)=>{try { const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname); assert(p.startsWith('/pikalab/')); let f=fs.realpathSync(path.resolve(root,'.'+p.slice('/pikalab'.length))); if(fs.statSync(f).isDirectory())f=fs.realpathSync(path.join(f,'index.html')); assert(f.startsWith(fs.realpathSync(root)+path.sep)); const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'}; res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'}).end(fs.readFileSync(f)); } catch { res.writeHead(404).end(); }});
+    await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+    let browser; t.after(async()=>{ await browser?.close(); await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}); });
+    browser=await chromium.launch({headless:true,args:['--mute-audio']});
+    const h={origin:'http://127.0.0.1:'+server.address().port};
+const key='color_lab_saved_colors',red={r:255,g:0,b:0,name:'R',extra:'prior'},blue={r:0,g:0,b:255,name:'B'};
+const seeds={disjoint:JSON.stringify([red,blue,null,null]),conflict:JSON.stringify([red,null,null,null]),absent:null,unknown:'{"unknown":true}',writeDenied:JSON.stringify([red,null,null,null])};
+async function run(browser,h,viewport,scenario,isNew){const initial=seeds[scenario];const ctx=await browser.newContext({viewport,reducedMotion:'reduce',serviceWorkers:'block'});
+ await ctx.addInitScript(({key,initial})=>{const g=Storage.prototype.getItem,s=Storage.prototype.setItem;if(initial!==null)s.call(localStorage,key,initial);let denied=true,writeDenied=false;window.__paletteGuard={raw:()=>g.call(localStorage,key),restore:()=>{denied=false;},write:value=>{writeDenied=value;}};Storage.prototype.getItem=function(k){if(this===localStorage&&k===key&&denied)throw new DOMException('Synthetic read-only denial','SecurityError');return g.call(this,k);};Storage.prototype.setItem=function(k,v){if(this===localStorage&&k===key&&writeDenied)throw new DOMException('Synthetic write denial','QuotaExceededError');return s.call(this,k,v);};},{key,initial});
+ await ctx.route('**/*',r=>r.request().url().startsWith(h.origin+'/')&&r.request().resourceType()!=='media'?r.continue():r.abort());
+ const p=await ctx.newPage(),err=[];p.on('pageerror',e=>err.push(e.message));try{
+ const pending=p.waitForResponse(r=>new URL(r.url()).pathname==='/pikalab/color_lab/script.js');await p.goto(h.origin+'/pikalab/color_lab/',{waitUntil:'domcontentloaded'});assert.equal(hash(await (await pending).body()),hash(next));await p.locator('.palette-use-btn').first().waitFor();
+ const save=i=>p.locator('.palette-use-btn').nth(i).click(),remove=i=>p.locator('.palette-slot').nth(i).locator('.palette-delete-btn').click(),raw=()=>p.evaluate(()=>window.__paletteGuard.raw());
+ const first=scenario==='disjoint'?2:scenario==='writeDenied'?1:0;await save(first);const during=await raw();
+ if(isNew){assert.equal(during,initial);assert.ok(await p.locator('.toast-warning').count());}else assert.notEqual(during,initial);
+ await p.evaluate(()=>window.__paletteGuard.restore());
+ if(scenario==='disjoint'){await save(3);const a=JSON.parse(await raw());if(isNew){assert.deepEqual(a[0],red);assert.deepEqual(a[1],blue);}else{assert.equal(a[0],null);assert.equal(a[1],null);}assert.ok(a[2]&&a[3]);}
+ if(scenario==='conflict'){await save(2);if(isNew)assert.equal(await raw(),initial);await remove(0);const a=JSON.parse(await raw());if(isNew)assert.deepEqual(a[0],red);else assert.equal(a[0],null);assert.ok(a[2]);}
+ if(scenario==='absent'){await save(1);const a=JSON.parse(await raw());assert.ok(a[0]&&a[1]);}
+ if(scenario==='unknown'){await save(1);if(isNew)assert.equal(await raw(),initial);else assert.ok(Array.isArray(JSON.parse(await raw())));}
+ if(scenario==='writeDenied'){await p.evaluate(()=>window.__paletteGuard.write(true));await save(2);if(isNew)assert.equal(await raw(),initial);await p.evaluate(()=>window.__paletteGuard.write(false));await save(3);const a=JSON.parse(await raw());if(isNew)assert.deepEqual(a[0],red);else assert.equal(a[0],null);assert.ok(a[1]&&a[2]&&a[3]);}
+ assert.deepEqual(err,[]);const g=await p.evaluate(()=>({w:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));assert.ok(g.scroll<=g.w+1);return{viewport,scenario,isNew,during,after:await raw(),geometry:g};
+ }finally{await ctx.close();}}
+
+    for(const viewport of [{width:390,height:844},{width:667,height:375}]) for(const scenario of Object.keys(seeds)) await t.test(viewport.width+' '+scenario,()=>run(browser,h,viewport,scenario,true));
+});

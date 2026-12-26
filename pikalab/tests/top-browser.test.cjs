@@ -265,7 +265,15 @@ test('ビルド済みTOPの入室・全カテゴリ・検索・設定復元・�
 
     const blocked = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
     await blocked.addInitScript(() => {
-        for (const method of ['getItem', 'setItem', 'removeItem']) Storage.prototype[method] = () => { throw new DOMException('Storage denied', 'SecurityError'); };
+        window.__blockedProfileMutations = [];
+        for (const method of ['getItem', 'setItem', 'removeItem']) {
+            Storage.prototype[method] = function (key) {
+                if (this === localStorage && method !== 'getItem' && ['pikalab_profile_v1', 'wonder_school_profile_v2'].includes(key)) {
+                    window.__blockedProfileMutations.push(method + ':' + key);
+                }
+                throw new DOMException('Storage denied', 'SecurityError');
+            };
+        }
         window.AudioContext = class { constructor() { throw new Error('Audio unavailable'); } };
     });
     const blockedPage = await blocked.newPage();
@@ -274,22 +282,30 @@ test('ビルド済みTOPの入室・全カテゴリ・検索・設定復元・�
     await blockedPage.goto(baseUrl, { waitUntil: 'domcontentloaded' });
     await blockedPage.setViewportSize({ width: 667, height: 375 });
     await blockedPage.locator('#login-modal').waitFor({ state: 'visible' });
+    await blockedPage.locator('#profile-recovery-login').waitFor({ state: 'visible' });
+    assert.equal(await blockedPage.locator('#profile-recovery-message').innerText(), 'きろくを読みこめませんでした。保存してあるきろくは上書きしないよ。');
+    assert.equal(await blockedPage.locator('#guest-enter-btn').isVisible(), false, '異常時は通常の入室では記録を上書きしない');
+    await blockedPage.waitForFunction(() => document.activeElement?.id === 'profile-read-retry-btn');
     const panel = await blockedPage.locator('#login-modal .modal-content').boundingBox();
     await blockedPage.mouse.move(panel.x + panel.width / 2, panel.y + panel.height / 2);
     await blockedPage.mouse.wheel(0, 900);
     // locator.clickは画面外のボタンを自動スクロールするため、指が届く座標を先に検証する。
     await blockedPage.waitForFunction(() => {
-        const btn = document.getElementById('guest-enter-btn');
+        const btn = document.getElementById('profile-temporary-enter-btn');
         const rect = btn.getBoundingClientRect();
         return btn.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
     });
-    await blockedPage.locator('#guest-enter-btn').click();
+    await blockedPage.locator('#profile-temporary-enter-btn').click();
     await entered(blockedPage);
     await ready(blockedPage);
+    assert.equal(await blockedPage.locator('#profile-temporary-notice').innerText(), '今はきろくを保存していません。');
+    assert.equal(await blockedPage.evaluate(() => document.activeElement?.id), 'main-content');
+    assert.deepEqual(await blockedPage.evaluate(() => window.__blockedProfileMutations), []);
     await openMenu(blockedPage);
     await blockedPage.locator('#dropdown-menu [data-action="open-settings"]').click();
     await blockedPage.locator('#text-large').click();
     assert.equal(await blockedPage.locator('body').evaluate(body => body.classList.contains('text-large')), true);
+    assert.deepEqual(await blockedPage.evaluate(() => window.__blockedProfileMutations), [], '一時利用中は設定を変更しても旧記録の書き込み・削除を試みない');
     assert.deepEqual(blockedErrors, [], '保存・音声が拒否されても操作は継続できる');
     await blocked.close();
 });

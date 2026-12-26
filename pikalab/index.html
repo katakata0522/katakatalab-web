@@ -104,7 +104,7 @@
             <h2 id="login-modal-title" class="text-3xl font-black text-slate-800 mb-2 font-pop">PikaLab</h2>
             <p id="login-greeting" class="text-slate-500 font-bold mb-8">こんにちは！ 研究日和だね！</p>
 
-            <div class="space-y-4">
+            <div id="profile-normal-login" class="space-y-4">
                 <div class="text-left">
                     <label class="block text-xs font-bold text-slate-600 mb-1 ml-1">おなまえ (ニックネーム)</label>
                     <input type="text" id="user-name-input"
@@ -153,10 +153,22 @@
                     <span>今はゲストとして入る</span>
                 </button>
             </div>
+            <div id="profile-recovery-login" class="space-y-4" hidden>
+                <p id="profile-recovery-message" role="alert" class="text-slate-700 font-bold mb-4">きろくを読みこめませんでした。保存してあるきろくは上書きしないよ。</p>
+                <button type="button" id="profile-read-retry-btn"
+                    class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-black py-4 rounded-xl shadow-lg transform active:scale-95 transition-all mt-4 flex items-center justify-center gap-2">
+                    もう一度読みこむ
+                </button>
+                <button type="button" id="profile-temporary-enter-btn"
+                    class="w-full text-slate-600 hover:text-slate-700 font-bold py-3 text-sm transition mt-1 flex items-center justify-center gap-1">
+                    保存せずに研究する
+                </button>
+            </div>
         </div>
     </div>
 
     <div id="main-interface" class="flex-1 flex flex-col transition-opacity duration-500 opacity-100">
+        <p id="profile-temporary-notice" role="status" class="bg-indigo-50 text-indigo-700 px-4 py-2 text-center text-sm font-bold" hidden>今はきろくを保存していません。</p>
 
         <header
             class="bg-white/90 backdrop-blur-md border-b-2 border-slate-200 sticky top-0 z-40 shadow-sm transition-colors duration-500">

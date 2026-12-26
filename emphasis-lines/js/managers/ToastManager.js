@@ -1,4 +1,4 @@
-import { TOAST_DURATION_MS } from '../constants.js?v=20261119-review';
+import { TOAST_DURATION_MS } from '../constants.js?v=20261226-image-load-order';
 
 /**
  * ToastManager - トースト通知を担当

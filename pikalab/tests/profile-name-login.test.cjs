@@ -45,3 +45,13 @@ test('入室時は名前とログイン回数をバッジ状態に依存せず�
     assert.match(main, /normalizeProfileName\(nameInput\?\.value,\s*''\)/);
     assert.match(main, /userProfile\.loginCount\+\+;[\s\S]*?addBadge\('first-login',[\s\S]*?saveProfile\(\);/);
 });
+
+test('復旧案内は通常時非表示で、一時利用の案内文言は承認内容と一致する', () => {
+    const html = read('index.html');
+    assert.match(html, /id="profile-normal-login"/);
+    assert.match(html, /<div id="profile-recovery-login"[^>]*hidden>/);
+    assert.match(html, /きろくを読みこめませんでした。保存してあるきろくは上書きしないよ。/);
+    assert.match(html, /id="profile-read-retry-btn"[\s\S]*?もう一度読みこむ/);
+    assert.match(html, /id="profile-temporary-enter-btn"[\s\S]*?保存せずに研究する/);
+    assert.match(html, /id="profile-temporary-notice"[^>]*hidden>今はきろくを保存していません。/);
+});

@@ -674,7 +674,14 @@ async function storageAndFailureSuite() {
 
     await runCase('settings-dark-volume-persist', async (page, record, current) => {
         const initial = await page.locator('html').evaluate(node => node.classList.contains('dark'));
-        await page.locator('#dark-mode-toggle-btn').click(); assert.equal(await page.locator('html').evaluate(node => node.classList.contains('dark')), !initial);
+        const [toneResponse] = await Promise.all([
+            page.waitForResponse(response =>
+                TONE_REQUEST.test(response.url()) && new URL(response.url()).origin === new URL(candidateUrl).origin),
+            page.locator('#dark-mode-toggle-btn').click()
+        ]);
+        assert.ok(toneResponse.ok(), 'Initial gesture loads actual same-origin Tone asset: HTTP ' + toneResponse.status());
+        assert.equal(await toneResponse.finished(), null, 'Tone response body completes before settings navigation');
+        assert.equal(await page.locator('html').evaluate(node => node.classList.contains('dark')), !initial);
         await drawer(page, true); const slider = page.locator('#chime-volume-slider'); await slider.press('Home'); await slider.press('ArrowRight');
         const volume = await slider.inputValue(); assert.equal((await storage(page)).volume, volume);
         await ready(current, candidateUrl, { reload: true });

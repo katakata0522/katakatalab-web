@@ -560,6 +560,16 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
             observe(page, result);
             try {
                 await ready(page);
+                if (fixture.unavailable) {
+                    await assertVisible(page.locator('#progress-recovery-modal'));
+                    await waitFocus(page, '#progress-retry-btn');
+                    await page.locator('#progress-temporary-btn').click();
+                    await assertVisible(page.locator('#progress-temporary-notice'));
+                    await page.locator('#progress-recovery-modal').waitFor({ state: 'hidden' });
+                } else {
+                    assert.equal(await page.locator('#progress-recovery-modal').isVisible(), false);
+                    assert.equal(await page.locator('#progress-temporary-notice').isVisible(), false);
+                }
                 await combine(page, '洞', 'lr');
                 await page.locator('#open-collection-btn').click();
                 await waitFocus(page, '#close-collection-btn');
@@ -593,6 +603,112 @@ test('漢字ラボの配信物・全問進行・保存・重ねたダイアロ�
                 await assertVisible(page.locator('#game-play'), '選択中のクイズタブを押しても中断しない');
                 assert.equal(await page.locator('#quiz-num').textContent(), '2');
                 await page.locator('#quiz-exit-btn').click();
+                assert.deepEqual(result.pageErrors, []);
+                assert.deepEqual(result.resourceErrors, []);
+                result.completed = true;
+            } finally { await context.close(); }
+        });
+    }
+
+    // 読取だけ拒否され書込可能な状態。初期化・練習・復旧・再読込の記録境界を実UIで検証する。
+    const previousRaw = JSON.stringify({
+        collection: ['林', '休'], quizScores: { combine_basic: 850 }, quizStars: { combine_basic: 2 },
+        theme: 'default', configAssist: false, configFurigana: true,
+        dailyClearHistory: ['2026-12-21'], dailyBestTimes: { '2026-12-21': 25 },
+        shiningKanji: ['林'], holoTickets: 7,
+        unlockedTitles: ['合体ビギナー', 'クイズファイター', 'デイリーランナー'],
+        unlockedThemes: ['default'], isMuted: true, selectedTitle: 'クイズファイター',
+        wrongKanjiList: ['休'], lastRewardedStreakDate: '2026-12-21'
+    });
+    for (const existing of [true, false]) {
+        await t.test('初回読取拒否: ' + (existing ? '既存進捗の保護と一時練習' : '空の記録を読み直して通常保存'), async () => {
+            const result = { name: existing ? 'initial-read-only-existing' : 'initial-read-only-empty' };
+            report.storage.push(result);
+            const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block', timezoneId: 'UTC' });
+            await context.addInitScript(({ key, seed }) => {
+                const get = Storage.prototype.getItem;
+                const set = Storage.prototype.setItem;
+                if (!get.call(sessionStorage, 'kanji-recovery-seeded')) {
+                    if (seed !== null) set.call(localStorage, key, seed);
+                    set.call(sessionStorage, 'kanji-recovery-seeded', '1');
+                }
+                let blocked = get.call(sessionStorage, 'kanji-recovery-readable') !== '1';
+                const writes = [];
+                window.__kanjiReadFixture = {
+                    raw: () => get.call(localStorage, key), writes,
+                    recover() { blocked = false; set.call(sessionStorage, 'kanji-recovery-readable', '1'); }
+                };
+                Storage.prototype.getItem = function (k) {
+                    if (this === localStorage && k === key && blocked) throw new DOMException('fixture read denied', 'SecurityError');
+                    return get.call(this, k);
+                };
+                Storage.prototype.setItem = function (k, v) {
+                    if (this === localStorage && k === key) writes.push(String(v));
+                    return set.call(this, k, v);
+                };
+            }, { key: STORAGE_KEY, seed: existing ? previousRaw : null });
+            const page = await context.newPage();
+            observe(page, result);
+            const snapshot = () => page.evaluate(() => ({ raw: window.__kanjiReadFixture.raw(), writes: [...window.__kanjiReadFixture.writes] }));
+            const reloadReady = async (button = null) => {
+                if (button) await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), button.click()]);
+                else await page.reload({ waitUntil: 'load' });
+                await page.waitForFunction(() => window.App?.__kanjiUxPatched && window.App?.__kanjiExposurePatched);
+                await page.locator('#list-p1 button').first().waitFor();
+            };
+            const checkRecovery = async () => {
+                await assertVisible(page.locator('#progress-recovery-modal'));
+                assert.equal(await page.locator('#progress-recovery-message').textContent(), 'きろくを読みこめませんでした。保存してあるきろくは上書きしないよ。');
+                await waitFocus(page, '#progress-retry-btn');
+                assert.equal(await page.locator('#game-header').evaluate(el => el.inert), true);
+                assert.equal(await page.locator('main').evaluate(el => el.inert), true);
+                // UXの初期化はApp.initの後。遅れて追加されたbody直下の操作バーも背面になっていること。
+                await page.waitForFunction(() => document.getElementById('kanji-mobile-result')?.inert === true);
+                await trapKeyboard(page, '#progress-recovery-content');
+                await page.keyboard.press('Escape');
+                await assertVisible(page.locator('#progress-recovery-modal'));
+                assert.deepEqual(await snapshot(), { raw: existing ? previousRaw : null, writes: [] });
+            };
+            try {
+                await ready(page);
+                await checkRecovery();
+                await reloadReady(page.locator('#progress-retry-btn'));
+                await checkRecovery();
+                if (existing) {
+                    await page.locator('#progress-temporary-btn').click();
+                    await waitFocus(page, '#tab-lab');
+                    await page.locator('#progress-recovery-modal').waitFor({ state: 'hidden' });
+                    assert.equal(await page.locator('#progress-temporary-notice').textContent(), '今はきろくを保存していません。');
+                    await assertVisible(page.locator('#progress-temporary-notice'));
+                    assert.equal(await page.locator('main').evaluate(el => el.inert), false);
+                    assert.equal(await page.locator('#kanji-mobile-result').evaluate(el => el.inert), false);
+                    await combine(page, '洞', 'lr');
+                    await page.evaluate(() => window.__kanjiReadFixture.recover());
+                    await page.locator('#open-settings-btn').click();
+                    await assertVisible(page.locator('#settings-modal'));
+                    await page.waitForFunction(() => document.activeElement?.closest('#settings-modal'));
+                    await page.locator('#setting-furigana').focus();
+                    await waitFocus(page, '#setting-furigana');
+                    await page.locator('#setting-furigana').press('Space');
+                    assert.equal(await page.locator('#setting-furigana').isChecked(), true);
+                    await page.locator('#settings-ok-btn').click();
+                    await page.locator('#settings-modal').waitFor({ state: 'hidden' });
+                    await page.locator('#mute-btn').click();
+                    assert.deepEqual(await snapshot(), { raw: previousRaw, writes: [] });
+                    await reloadReady();
+                    assert.equal(await page.locator('#progress-recovery-modal').isVisible(), false);
+                    assert.equal(await page.locator('#progress-temporary-notice').isVisible(), false);
+                    assert.deepEqual(JSON.parse((await snapshot()).raw), JSON.parse(previousRaw));
+                    assert.deepEqual(await page.evaluate(() => window.App.storage.getCollection()), ['林', '休']);
+                } else {
+                    await page.evaluate(() => window.__kanjiReadFixture.recover());
+                    await reloadReady(page.locator('#progress-retry-btn'));
+                    assert.equal(await page.locator('#progress-recovery-modal').isVisible(), false);
+                    assert.equal(await page.locator('#progress-temporary-notice').isVisible(), false);
+                    await combine(page, '洞', 'lr');
+                    assert.ok(JSON.parse((await snapshot()).raw).collection.includes('洞'));
+                }
+                await noOverflow(page);
                 assert.deepEqual(result.pageErrors, []);
                 assert.deepEqual(result.resourceErrors, []);
                 result.completed = true;

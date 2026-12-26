@@ -32,6 +32,9 @@ const RhythmLab = (function () {
     const AUDIO_ERROR_THROTTLE_MS = 10000;
     const SAVE_PRESET_LOCK_DURATION = 500; // 保存処理のロック時間
     const STORAGE_ERROR_MESSAGE = '保存できませんでした。ブラウザの保存容量や設定を確認してください。';
+    const AUTOSAVE_GUARD_MESSAGE = '自動保存を止めています。';
+    const AUTOSAVE_GUARD_LABEL = 'マイルーム（自動保存停止中）';
+    const AUTOSAVE_GUARD_NOTICE = '前のリズムは上書きしていません。今のリズムを残すには、なまえを入れて「保存」を試してください。';
 
     // 楽器の音符・再生設定
     const INSTRUMENT_CONFIG = {
@@ -282,6 +285,9 @@ const RhythmLab = (function () {
         domCache.clearBeatsBtn = document.getElementById('clear-beats-btn');
         domCache.savePresetBtn = document.getElementById('save-preset-btn');
         domCache.errorToast = document.getElementById('error-toast');
+        domCache.autosaveStatusLabel = document.getElementById('autosave-status-label');
+        domCache.autosaveDefaultLabel = domCache.autosaveStatusLabel?.textContent;
+        domCache.autosaveGuardNotice = document.getElementById('autosave-guard-notice');
         domCache.shareBtn = document.getElementById('share-btn');
         domCache.shareModal = document.getElementById('share-modal');
         domCache.shareCloseBtn = document.getElementById('share-close-btn');
@@ -1174,6 +1180,32 @@ const RhythmLab = (function () {
     let saveAutosaveTimeoutId = null;
     let lastAutosaveSnapshot = null;
     let autosaveDirty = false;
+    let autosaveInitialReadFailed = false;
+
+    function setAutosaveGuardNotice(active) {
+        const label = domCache.autosaveStatusLabel;
+        const notice = domCache.autosaveGuardNotice;
+        if (label) {
+            label.textContent = active ? AUTOSAVE_GUARD_LABEL : domCache.autosaveDefaultLabel;
+        }
+        if (notice) {
+            if (active) {
+                notice.classList.remove('hidden');
+                notice.textContent = AUTOSAVE_GUARD_NOTICE;
+            } else {
+                notice.textContent = '';
+                notice.classList.add('hidden');
+            }
+        }
+        if (!active && domCache.errorToast?.querySelector('.error-message')?.textContent === AUTOSAVE_GUARD_MESSAGE) {
+            if (errorToastTimeout) {
+                clearTimeout(errorToastTimeout);
+                errorToastTimeout = null;
+            }
+            domCache.errorToast.classList.add('hidden');
+            domCache.errorToast.classList.remove('animate-slide-in');
+        }
+    }
 
     function currentAutosaveProject() {
         return {
@@ -1212,10 +1244,29 @@ const RhythmLab = (function () {
             autosaveDirty = false;
             return true;
         }
+        if (autosaveInitialReadFailed) {
+            try {
+                // 初回に読めなかった作品を、空の画面から上書きしない。
+                // この間に作ったリズムは、明示的なプリセット保存で残せる。
+                if (localStorage.getItem(AUTOSAVE_STORAGE_KEY) !== null ||
+                    localStorage.getItem(LEGACY_AUTOSAVE_STORAGE_KEY) !== null) {
+                    showErrorToast(AUTOSAVE_GUARD_MESSAGE);
+                    return false;
+                }
+            } catch (error) {
+                console.error('オートセーブ読み込みエラー:', error);
+                showErrorToast(AUTOSAVE_GUARD_MESSAGE);
+                return false;
+            }
+        }
         const saved = writeJsonToStorage(() => localStorage, AUTOSAVE_STORAGE_KEY, {
             ...project, updatedAt: Date.now()
         }, showErrorToast);
         if (saved) {
+            if (autosaveInitialReadFailed) {
+                autosaveInitialReadFailed = false;
+                setAutosaveGuardNotice(false);
+            }
             lastAutosaveSnapshot = snapshot;
             autosaveDirty = false;
         }
@@ -1484,13 +1535,22 @@ const RhythmLab = (function () {
      * オートセーブされたデータを localStorage から読み込み復元する
      */
     function loadAutosaveFromStorage() {
+        let sourceKey = AUTOSAVE_STORAGE_KEY;
+        let saved;
         try {
-            let sourceKey = AUTOSAVE_STORAGE_KEY;
-            let saved = localStorage.getItem(AUTOSAVE_STORAGE_KEY);
+            saved = localStorage.getItem(AUTOSAVE_STORAGE_KEY);
             if (!saved) {
                 sourceKey = LEGACY_AUTOSAVE_STORAGE_KEY;
                 saved = localStorage.getItem(LEGACY_AUTOSAVE_STORAGE_KEY);
             }
+        } catch (error) {
+            autosaveInitialReadFailed = true;
+            setAutosaveGuardNotice(true);
+            showErrorToast(AUTOSAVE_GUARD_MESSAGE);
+            console.error('オートセーブ読み込みエラー:', error);
+            return false;
+        }
+        try {
             if (!saved) return false;
 
             const parsed = JSON.parse(saved);

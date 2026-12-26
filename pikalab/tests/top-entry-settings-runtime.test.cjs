@@ -23,25 +23,48 @@ function classList() {
     };
 }
 
-function setupEntry(startAudio) {
+function setupEntry(startAudio, { unavailable = false } = {}) {
+    let readUnavailable = unavailable;
+    let temporary = false;
+    let reloads = 0;
+    let focus = null;
     const timers = [];
     const saves = [];
     const sounds = [];
     const warnings = [];
-    const modal = { classList: classList(), style: {} };
+    const modal = { classList: classList(), style: {}, attributes: {},
+        setAttribute(key, value) { this.attributes[key] = value; },
+        removeAttribute(key) { delete this.attributes[key]; },
+        focus() { focus = 'modal'; } };
     const main = { classList: classList(), inert: true };
-    const elements = { 'login-modal': modal, 'main-interface': main, 'user-name-input': { value: '  はかせ  ' } };
+    const normal = { hidden: false }, recovery = { hidden: true }, greeting = { hidden: false }, notice = { hidden: true };
+    const retry = { focus() { focus = 'retry'; } };
+    const content = { attributes: {},
+        setAttribute(key, value) { this.attributes[key] = value; },
+        focus() { focus = 'content'; } };
+    const elements = {
+        'login-modal': modal, 'main-interface': main, 'main-content': content, 'user-name-input': { value: '  はかせ  ' },
+        'profile-normal-login': normal, 'profile-recovery-login': recovery, 'login-greeting': greeting,
+        'profile-temporary-notice': notice, 'profile-read-retry-btn': retry
+    };
     const context = loadModule('main.js', {
         startAudio, playSound: sound => sounds.push(sound),
         console: { warn: (...args) => warnings.push(args) },
         document: { getElementById: id => elements[id], addEventListener() {} },
         normalizeProfileName: value => value.trim(),
         userProfile: { loginCount: 0 }, addBadge() {}, batchProfileUpdates: callback => callback(),
-        saveProfile() { saves.push({ ...context.userProfile }); }, updateProfileUI() {},
+        isProfileReadUnavailable: () => readUnavailable && !temporary, isTemporaryProfile: () => temporary,
+        beginTemporaryProfile() {
+            if (!readUnavailable || temporary) return false;
+            temporary = true; context.userProfile.name = 'ゲスト'; context.userProfile.loginCount = 0; return true;
+        },
+        location: { reload() { reloads++; } }, restoreAudioSettings() {},
+        saveProfile() { if (!readUnavailable && !temporary) saves.push({ ...context.userProfile }); }, updateProfileUI() {},
         setTimeout: callback => timers.push(callback), TIMING: { TRANSITION: 300 },
         renderAppCards() {}, setCategory() {}
     });
-    return { context, timers, saves, sounds, warnings, modal, main };
+    return { context, timers, saves, sounds, warnings, modal, main, content, normal, recovery, greeting, notice,
+        getFocus: () => focus, getReloads: () => reloads };
 }
 
 test('音声が保留のままでもプロフィール保存と入室が進み、連打を一度にまとめる', async () => {
@@ -60,6 +83,8 @@ test('音声が保留のままでもプロフィール保存と入室が進み�
     assert.equal(s.modal.style.display, 'none');
     assert.equal(s.main.inert, false);
     assert.equal(s.main.classList.contains('opacity-100'), true);
+    assert.equal(s.content.attributes['aria-describedby'], undefined);
+    assert.notEqual(s.getFocus(), 'content');
     resolveAudio();
     await new Promise(resolve => setImmediate(resolve));
     assert.deepEqual(s.sounds, ['success']);
@@ -205,4 +230,52 @@ test('モーダル表示中はフッターを含む背景全体をinertにし、
     context.closeModal('settings-modal');
     assert.equal(wrapper.inert, false);
     assert.equal(header.inert, false);
+});
+
+test('読込拒否時だけ復旧画面と再読込を使い、隠れた通常ログインは開始しない', () => {
+    const s = setupEntry(() => Promise.resolve(), { unavailable: true });
+    s.context.showLogin();
+    assert.equal(s.normal.hidden, true);
+    assert.equal(s.recovery.hidden, false);
+    assert.equal(s.greeting.hidden, true);
+    assert.equal(s.modal.attributes['aria-describedby'], 'profile-recovery-message');
+    assert.equal(s.getFocus(), 'retry');
+    assert.equal(s.main.inert, true);
+    s.context.enterLab();
+    assert.equal(s.saves.length, 0);
+    assert.equal(s.context.userProfile.loginCount, 0);
+    assert.equal(s.timers.length, 0);
+    s.context.retryProfileRead();
+    assert.equal(s.getReloads(), 1);
+    assert.equal(s.saves.length, 0);
+});
+
+test('保存しない一時利用は専用案内を表示し、連打でも一度だけゲスト入室する', async () => {
+    const s = setupEntry(() => Promise.resolve(), { unavailable: true });
+    s.context.showLogin();
+    s.context.enterTemporaryLab();
+    s.context.enterTemporaryLab();
+    assert.equal(s.notice.hidden, false);
+    assert.equal(s.context.userProfile.name, 'ゲスト');
+    assert.equal(s.context.userProfile.loginCount, 1);
+    assert.equal(s.saves.length, 0);
+    assert.equal(s.timers.length, 1);
+    s.timers[0]();
+    assert.equal(s.main.inert, false);
+    assert.equal(s.getFocus(), 'content');
+    assert.equal(s.content.attributes['aria-describedby'], 'profile-temporary-notice');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(s.sounds, ['success']);
+});
+
+test('通常時のログイン画面と一時利用案内は変わらない', () => {
+    const s = setupEntry(() => Promise.resolve());
+    s.context.showLogin();
+    assert.equal(s.normal.hidden, false);
+    assert.equal(s.recovery.hidden, true);
+    assert.equal(s.greeting.hidden, false);
+    assert.equal(s.notice.hidden, true);
+    assert.equal(s.getFocus(), 'modal');
+    s.context.enterTemporaryLab();
+    assert.equal(s.timers.length, 0);
 });

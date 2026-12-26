@@ -1,3 +1,4 @@
+import {verifyEmphasisImageLoadOrder} from './emphasis-image-load-order-e2e.mjs';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright');
 import os from 'node:os';
@@ -900,5 +901,6 @@ assert.ok(contentEvents.some(entry=>entry[1]==='content_progress'&&entry[2]?.pro
 await analyticsPage.close();
 await verifyStickerBookKeyboardSurface(browser, base+'/lab-tools/kids-smile-land/');
 await verifyGravityStaleTabProtection(browser, base);
+await verifyEmphasisImageLoadOrder(browser, base);
 console.log(JSON.stringify({analyticsPrivacy:'PASS',analyticsToolEvents:'PASS',analyticsSearch:'PASS',analyticsContentProgress:'PASS'}));
 }finally{await browser.close();if(server)await new Promise(r=>server.close(r));}
