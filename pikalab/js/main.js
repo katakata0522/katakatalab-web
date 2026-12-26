@@ -17,6 +17,9 @@ import {
 import {
     userProfile,
     loadProfile,
+    isProfileReadUnavailable,
+    isTemporaryProfile,
+    beginTemporaryProfile,
     saveProfile,
     batchProfileUpdates,
     resetUserData,
@@ -73,6 +76,11 @@ function bindUiEvents() {
         if (nameInput) nameInput.value = '';
         enterLab();
     });
+
+    const retryProfileBtn = document.getElementById('profile-read-retry-btn');
+    if (retryProfileBtn) retryProfileBtn.addEventListener('click', retryProfileRead);
+    const temporaryProfileBtn = document.getElementById('profile-temporary-enter-btn');
+    if (temporaryProfileBtn) temporaryProfileBtn.addEventListener('click', enterTemporaryLab);
 
     // ロゴクリック
     const headerLogo = document.getElementById('header-logo');
@@ -220,7 +228,7 @@ function trapLoginModalFocus(event) {
     if (!modal || modal.style.display === 'none') return;
 
     const focusable = Array.from(modal.querySelectorAll(LOGIN_MODAL_FOCUSABLE_SELECTOR))
-        .filter((element) => !element.hidden);
+        .filter((element) => !element.hidden && !element.closest?.('[hidden]'));
 
     if (focusable.length === 0) {
         event.preventDefault();
@@ -242,12 +250,27 @@ function trapLoginModalFocus(event) {
 // 音声の開始待ちや画面遷移中の連打でも、入室処理は一度だけ実行する。
 let hasEnteredLab = false;
 
+function retryProfileRead() {
+    if (isProfileReadUnavailable()) location.reload();
+}
+
+function enterTemporaryLab() {
+    if (hasEnteredLab || !beginTemporaryProfile()) return;
+    const nameInput = document.getElementById('user-name-input');
+    if (nameInput) nameInput.value = '';
+    restoreAudioSettings();
+    enterLab();
+}
+
 /**
  * ラボに入る（ログイン処理）
  */
 function enterLab() {
-    if (hasEnteredLab) return;
+    if (hasEnteredLab || isProfileReadUnavailable()) return;
     hasEnteredLab = true;
+
+    const temporaryNotice = document.getElementById('profile-temporary-notice');
+    if (temporaryNotice) temporaryNotice.hidden = !isTemporaryProfile();
 
     // 音声が保留・拒否されても、プロフィール保存と入室を妨げない。
     try {
@@ -286,6 +309,13 @@ function enterLab() {
             main.classList.add('opacity-100');
         }
         setCategory('low');
+        if (isTemporaryProfile()) {
+            const content = document.getElementById('main-content');
+            if (content) {
+                content.setAttribute('aria-describedby', 'profile-temporary-notice');
+                content.focus({ preventScroll: true });
+            }
+        }
     }, TIMING.TRANSITION);
 }
 
@@ -296,11 +326,21 @@ function showLogin() {
     const modal = document.getElementById('login-modal');
     const main = document.getElementById('main-interface');
     if (!modal || !main) return;
+    const recovery = isProfileReadUnavailable();
+    const normalLogin = document.getElementById('profile-normal-login');
+    const recoveryLogin = document.getElementById('profile-recovery-login');
+    const greeting = document.getElementById('login-greeting');
+    if (normalLogin) normalLogin.hidden = recovery;
+    if (recoveryLogin) recoveryLogin.hidden = !recovery;
+    if (greeting) greeting.hidden = recovery;
+    if (recovery) modal.setAttribute('aria-describedby', 'profile-recovery-message');
+    else modal.removeAttribute('aria-describedby');
     modal.style.display = 'flex';
     modal.classList.remove('opacity-0', 'pointer-events-none');
     main.inert = true;
     main.classList.add('opacity-0', 'pointer-events-none');
-    modal.focus({ preventScroll: true });
+    const retry = recovery ? document.getElementById('profile-read-retry-btn') : null;
+    (retry || modal).focus({ preventScroll: true });
 }
 
 /**

@@ -31,6 +31,25 @@ function createDefaultProfile() {
 const _userProfile = createDefaultProfile();
 let profileUpdateDepth = 0;
 let profileSavePending = false;
+let profileReadUnavailable = false;
+let temporaryProfile = false;
+
+/** 初回に記録を読めない状態と、本人が選んだ一時利用を区別する。 */
+export function isProfileReadUnavailable() {
+    return profileReadUnavailable && !temporaryProfile;
+}
+
+export function isTemporaryProfile() {
+    return temporaryProfile;
+}
+
+/** 保存しない一時利用は読み込み失敗画面から選んだときだけ始める。 */
+export function beginTemporaryProfile() {
+    if (!isProfileReadUnavailable()) return false;
+    temporaryProfile = true;
+    Object.assign(_userProfile, createDefaultProfile());
+    return true;
+}
 const _appUrlById = new Map(
     APP_DEFINITIONS
         .filter(app => app && typeof app.id === 'string' && typeof app.url === 'string' && app.url && app.url !== '#')
@@ -127,6 +146,7 @@ export const userProfile = new Proxy(_userProfile, {
  * LocalStorageの容量超過時のエラーハンドリングを追加
  */
 export function saveProfile() {
+    if (profileReadUnavailable || temporaryProfile) return false;
     if (profileUpdateDepth > 0) {
         profileSavePending = true;
         return false;
@@ -162,6 +182,7 @@ export function batchProfileUpdates(update) {
  * @returns {boolean} 読み込み成功したかどうか
  */
 export function loadProfile() {
+    if (temporaryProfile) return false;
     let savedData;
     let fromLegacy = false;
     try {
@@ -171,10 +192,12 @@ export function loadProfile() {
             fromLegacy = Boolean(savedData);
         }
     } catch (e) {
-        // 保存領域の読み取り拒否はデータ破損ではない。既存データを削除しない。
+        // 保存領域の読み取り拒否はデータ破損ではない。既存データを削除・上書きしない。
+        profileReadUnavailable = true;
         console.error('Saved profile error:', e);
         return false;
     }
+    profileReadUnavailable = false;
     if (!savedData) return false;
 
     let parsed;
@@ -208,6 +231,11 @@ export function loadProfile() {
  */
 export function resetUserData() {
     if (confirm('ほんとうに データを けしますか？ (ログアウト)')) {
+        // 一時利用中のログアウトで、読み込めなかった既存の記録を削除しない。
+        if (profileReadUnavailable || temporaryProfile) {
+            location.reload();
+            return;
+        }
         try {
             localStorage.removeItem(STORAGE_KEY);
         } catch (e) {
