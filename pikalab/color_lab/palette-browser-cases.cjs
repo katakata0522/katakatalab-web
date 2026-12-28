@@ -50,7 +50,7 @@ for(const [width,height] of views)for(const scenario of cases){const c=await bro
  }else if(scenario==='corrupt-latest'){
   await h.evaluate(k=>localStorage.setItem(k,'{bad'),key);await save(a,1);await warn(a);assert.equal(await raw(),'{bad');
  }else if(scenario==='preserve-metadata'){
-  await h.evaluate(({key,seed})=>{seed[0].future='external';seed[3]={r:0,g:255,b:0,name:'QA other',extra:9};localStorage.setItem(key,JSON.stringify(seed))},{key,seed});await color(a,0,0,255);await save(a,1);await settled();
+  await h.evaluate(({key,seed})=>{seed[0].future='external';seed[3]={r:0,g:255,b:0,name:'QA other',extra:9};localStorage.setItem(key,JSON.stringify(seed))},{key,seed});await color(a,0,0,255);const success=a.locator('.toast-success').getByText('おきにいりに 保存したよ！',{exact:true});assert.equal(await success.count(),0);await save(a,1);await success.first().waitFor({state:'visible'});await settled();
   const result=JSON.parse(await raw());assert.equal(result[0].future,'external');assert.equal(result[0].meta,7);assert.equal(result[3].extra,9);assert.ok(rgb(result[1],0,0,255));
  }
  assert.deepEqual(errors,[]);assert.ok(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));pass++;
