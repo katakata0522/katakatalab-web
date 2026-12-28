@@ -4,6 +4,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const enabled = process.env.RUN_PIKALAB_COLOR_BROWSER === '1';
+async function waitProgressSettled(page,key='color_lab_progress_v1') {
+    for (let i=0;i<100;i++) {
+        if (await page.evaluate(async key=>{const locks=navigator.locks;if(!locks)return true;const q=await locks.query();return !q.held.some(l=>l.name===key)&&!q.pending.some(l=>l.name===key);},key)) return;
+        await new Promise(resolve=>setTimeout(resolve,20));
+    }
+    throw new Error('Color Lab progress did not settle');
+}
+
 
 // 配信物の操作・CSS・フォーカスは許可されたCIの実ブラウザで検査する。
 test('いろのじっけんしつの保存・混色・コース・ダイアログを実ブラウザで確認する', { skip: !enabled, timeout: 180000 }, async t => {
@@ -107,6 +115,7 @@ test('いろのじっけんしつの保存・混色・コース・ダイアロ�
         await page.mouse.move(targetSlot.x + targetSlot.width / 2, targetSlot.y + targetSlot.height / 2 + 1);
         await page.mouse.up();
         assert.equal(await page.locator('.palette-slot').nth(2).evaluate(el => el.classList.contains('selected')), true, JSON.stringify({ viewport, sourceSlot, targetSlot, events: await page.evaluate(() => window.__paletteDrag) }));
+        await waitProgressSettled(page,'color_lab_saved_colors');
         assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('color_lab_saved_colors'))[2].r), 255);
         await page.locator('.palette-slot').nth(2).locator('.palette-delete-btn').click();
         assert.equal(await page.locator('.palette-use-btn').nth(2).evaluate(el => document.activeElement === el), true);
@@ -190,6 +199,7 @@ test('いろのじっけんしつの保存・混色・コース・ダイアロ�
     await page.keyboard.press('Escape');
     await page.locator('#tab-lab').click();
     await page.locator('.palette-use-btn').nth(0).click();
+    await waitProgressSettled(page);
     assert.equal(await page.evaluate(() => localStorage.getItem('color_lab_save_count')), '1');
     const reducedAnimation = await page.locator('#blob-character').evaluate(element => { element.classList.add('character-mixer-spin'); return getComputedStyle(element).animationName; });
     assert.equal(reducedAnimation, 'none');
@@ -277,11 +287,13 @@ test('Color Lab protects unread counters, best scores and stamp history', { skip
             if(kind==='save')await page.locator('.palette-use-btn').nth(2).click();
             else if(kind==='blend')await blend(page);
             else {await page.locator('#tab-game').click();if(kind==='normal'||kind==='challenge')await course(page,kind,true);else await timeattack(page,kind==='timeattack'?1:0);}
+            await waitProgressSettled(page);
             assert.equal(await read(),prior,'existing unread progress must be preserved');
             await page.evaluate(()=>window.__colorReadGuard.restore());
             if(kind==='save')await page.locator('.palette-use-btn').nth(3).click();
             else if(kind==='blend')await blend(page);
             else{await page.locator('#exit-game-from-complete').click();if(kind==='normal'||kind==='challenge')await course(page,kind,false);else await timeattack(page,kind==='timeattack'?11:0);}
+            await waitProgressSettled(page);
             const after=await read();
             if(kind==='save'||kind==='blend')assert.equal(after,'10');
             if(kind==='normal'||kind==='challenge'){
@@ -315,9 +327,9 @@ async function run(browser,h,viewport,scenario,isNew){const initial=seeds[scenar
  await ctx.route('**/*',r=>r.request().url().startsWith(h.origin+'/')&&r.request().resourceType()!=='media'?r.continue():r.abort());
  const p=await ctx.newPage(),err=[];p.on('pageerror',e=>err.push(e.message));try{
  const pending=p.waitForResponse(r=>new URL(r.url()).pathname==='/pikalab/color_lab/script.js');await p.goto(h.origin+'/pikalab/color_lab/',{waitUntil:'domcontentloaded'});assert.equal(hash(await (await pending).body()),hash(next));await p.locator('.palette-use-btn').first().waitFor();
- const save=i=>p.locator('.palette-use-btn').nth(i).click(),remove=i=>p.locator('.palette-slot').nth(i).locator('.palette-delete-btn').click(),raw=()=>p.evaluate(()=>window.__paletteGuard.raw());
+ const save=async i=>{await p.locator('.palette-use-btn').nth(i).click();await waitProgressSettled(p,'color_lab_saved_colors');},remove=async i=>{await p.locator('.palette-slot').nth(i).locator('.palette-delete-btn').click();await waitProgressSettled(p,'color_lab_saved_colors');},raw=()=>p.evaluate(()=>window.__paletteGuard.raw());
  const first=scenario==='disjoint'?2:scenario==='writeDenied'?1:0;await save(first);const during=await raw();
- if(isNew){assert.equal(during,initial);assert.ok(await p.locator('.toast-warning').count());}else assert.notEqual(during,initial);
+ if(isNew){assert.equal(during,initial);await p.locator('.toast-warning').first().waitFor({state:'visible'});assert.ok(await p.locator('.toast-warning').count());}else assert.notEqual(during,initial);
  await p.evaluate(()=>window.__paletteGuard.restore());
  if(scenario==='disjoint'){await save(3);const a=JSON.parse(await raw());if(isNew){assert.deepEqual(a[0],red);assert.deepEqual(a[1],blue);}else{assert.equal(a[0],null);assert.equal(a[1],null);}assert.ok(a[2]&&a[3]);}
  if(scenario==='conflict'){await save(2);if(isNew)assert.equal(await raw(),initial);await remove(0);const a=JSON.parse(await raw());if(isNew)assert.deepEqual(a[0],red);else assert.equal(a[0],null);assert.ok(a[2]);}
@@ -328,4 +340,28 @@ async function run(browser,h,viewport,scenario,isNew){const initial=seeds[scenar
  }finally{await ctx.close();}}
 
     for(const viewport of [{width:390,height:844},{width:667,height:375}]) for(const scenario of Object.keys(seeds)) await t.test(viewport.width+' '+scenario,()=>run(browser,h,viewport,scenario,true));
+});
+
+
+// Shared native locks are verified using real interaction, not synthetic storage-only clicks.
+test('Color Lab serializes progress across tabs and never loses newer best scores', {skip:!enabled,timeout:240000},async t=>{
+    const {chromium}=require('playwright'),{verifyColorProgress}=require('./progress-browser-cases.cjs');
+    const {verifyColorPalette}=require('./palette-browser-cases.cjs');
+    const root=path.resolve(__dirname,'../dist');
+    const types={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png'};
+    const server=http.createServer((req,res)=>{
+      try{
+        const url=new URL(req.url,'http://localhost');assert.ok(url.pathname.startsWith('/pikalab/'));
+        let filename=path.resolve(root,'.'+decodeURIComponent(url.pathname.slice('/pikalab'.length)));
+        assert.ok(filename.startsWith(root+path.sep));
+        if(fs.statSync(filename).isDirectory())filename=path.join(filename,'index.html');
+        res.writeHead(200,{'Content-Type':types[path.extname(filename)]||'application/octet-stream'});res.end(fs.readFileSync(filename));
+      }catch{res.writeHead(404).end();}
+    });
+    await new Promise(r=>server.listen(0,'127.0.0.1',r));
+    let browser;
+    t.after(async()=>{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));});
+    browser=await chromium.launch({headless:true});
+    await t.test('progress counts and scores',()=>verifyColorProgress(browser,'http://127.0.0.1:'+server.address().port));
+    await t.test('palette slots',()=>verifyColorPalette(browser,'http://127.0.0.1:'+server.address().port));
 });
