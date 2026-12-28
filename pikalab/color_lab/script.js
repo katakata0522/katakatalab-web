@@ -54,13 +54,16 @@
         }
     }
 
-    function readStoredCount(key, failOnReadError = false) {
-        const value = Number(safeLocalStorageGet(key, failOnReadError));
+    function normalizeStoredCount(raw) {
+        const value = Number(raw);
         return Number.isSafeInteger(value) && value >= 0 ? value : 0;
     }
 
-    function readDailyStamps(failOnReadError = false) {
-        const raw = safeLocalStorageGet('color_lab_daily_stamps', failOnReadError);
+    function readStoredCount(key, failOnReadError = false) {
+        return normalizeStoredCount(safeLocalStorageGet(key, failOnReadError));
+    }
+
+    function parseDailyStamps(raw) {
         try {
             const value = JSON.parse(raw || '[]');
             return Array.isArray(value) ? [...new Set(value.filter(date =>
@@ -69,6 +72,46 @@
                 new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) === date
             ))] : [];
         } catch { return []; }
+    }
+
+    function readDailyStamps(failOnReadError = false) {
+        return parseDailyStamps(safeLocalStorageGet('color_lab_daily_stamps', failOnReadError));
+    }
+
+    // Serialize monotonic progress, including the best score and its award
+    // metadata, before refreshing dependent unlock conditions.
+    function withProgressLock(operation) {
+        let locks;
+        try { locks = window.navigator?.locks; } catch {}
+        if (!locks || typeof locks.request !== 'function') return operation();
+        let entered = false;
+        const fallback = () => entered ? false : operation();
+        try {
+            return Promise.resolve(locks.request('color_lab_progress_v1', () => {
+                entered = true;
+                return operation();
+            })).catch(fallback);
+        } catch { return fallback(); }
+    }
+
+    function updateStoredProgress(key, decide, afterCommit) {
+        return withProgressLock(() => {
+            try {
+                for (let attempt = 0; attempt < 2; attempt++) {
+                    const raw = safeLocalStorageGet(key, true);
+                    const next = decide(raw);
+                    if (next === null) return false;
+                    // Safe sequential fallback if the native lock is unavailable.
+                    if (safeLocalStorageGet(key, true) !== raw) continue;
+                    if (!safeLocalStorageSet(key, next)) return false;
+                    afterCommit?.();
+                    return true;
+                }
+            } catch (e) {
+                console.warn('[color_lab] progress update skipped:', key, e);
+            }
+            return false;
+        });
     }
 
     // ===================================
@@ -364,6 +407,9 @@
 
     /* ==================== PALETTE MANAGEMENT ==================== */
     let paletteInitialReadFailed = false;
+    let paletteInitialRaw = null;
+    const palettePending = new Map();
+    const paletteKey = 'color_lab_saved_colors';
     function normalizeSavedColors(parsed) {
         const colors = parsed.slice(0, CONSTANTS.MAX_SAVED_SLOTS).map(item => {
             if (item && typeof item === 'object' && 'r' in item && 'g' in item && 'b' in item) {
@@ -383,7 +429,8 @@
     function loadSavedColors() {
         let data;
         try {
-            data = safeLocalStorageGet('color_lab_saved_colors', true);
+            data = safeLocalStorageGet(paletteKey, true);
+            paletteInitialRaw = data;
             paletteInitialReadFailed = false;
         } catch (e) {
             paletteInitialReadFailed = true;
@@ -402,30 +449,98 @@
         state.lab.savedColors = Array(CONSTANTS.MAX_SAVED_SLOTS).fill(null);
     }
 
-    function saveColorsToStorage() {
+    const sameSavedColor = (a, b) => a === null || b === null
+        ? a === b : a.r === b.r && a.g === b.g && a.b === b.b && a.name === b.name;
+    const copySavedColor = color => color === null ? null : { ...color };
+
+    function rememberPaletteChanges(changes) {
+        changes.forEach(({ index, before }) => {
+            const prior = palettePending.get(index);
+            const expected = prior ? prior.expected : copySavedColor(before);
+            const desired = copySavedColor(state.lab.savedColors[index]);
+            if (sameSavedColor(expected, desired)) palettePending.delete(index);
+            else palettePending.set(index, { expected, desired });
+        });
+    }
+
+    function withPaletteLock(operation) {
+        let locks;
+        try { locks = window.navigator?.locks; } catch {}
+        if (!locks || typeof locks.request !== 'function') return operation();
+        let entered = false;
+        const fallback = () => entered ? false : operation();
         try {
-            let next = state.lab.savedColors;
-            if (paletteInitialReadFailed) {
-                const raw = safeLocalStorageGet('color_lab_saved_colors', true);
-                if (raw !== null) {
-                    const previous = JSON.parse(raw);
-                    // Unknown or conflicting slots must never be replaced by a temporary palette.
-                    if (!Array.isArray(previous) || previous.length > CONSTANTS.MAX_SAVED_SLOTS || previous.some(item => item !== null &&
-                        (!item || typeof item !== 'object' || !('r' in item) || !('g' in item) || !('b' in item)))) return false;
-                    if (previous.some((item, index) => item !== null && next[index] !== null)) return false;
-                    next = next.map((item, index) => previous[index] ?? item);
+            return Promise.resolve(locks.request(paletteKey, () => {
+                entered = true;
+                return operation();
+            })).catch(fallback);
+        } catch { return fallback(); }
+    }
+
+    function finishPaletteCommit(next, writtenRaw) {
+        const localBefore = state.lab.savedColors;
+        const merged = normalizeSavedColors(next);
+        state.lab.savedColors = merged;
+        state.lab.selectedSlots = state.lab.selectedSlots.filter(index => sameSavedColor(localBefore[index], merged[index]));
+        palettePending.clear();
+        paletteInitialReadFailed = false;
+        paletteInitialRaw = writtenRaw;
+    }
+
+    function saveColorsToStorage(changes) {
+        rememberPaletteChanges(changes);
+        return withPaletteLock(() => {
+            try {
+                for (let attempt = 0; attempt < 2; attempt++) {
+                    const raw = safeLocalStorageGet(paletteKey, true);
+                    let previous;
+                    try { previous = raw === null ? [] : JSON.parse(raw); } catch { previous = null; }
+                    const known = Array.isArray(previous) && previous.length <= CONSTANTS.MAX_SAVED_SLOTS &&
+                        previous.every(item => item === null || (item && typeof item === 'object' && 'r' in item && 'g' in item && 'b' in item));
+                    let next;
+                    if (paletteInitialReadFailed) {
+                        // Preserve the previous initial-read recovery behavior: do not replace
+                        // a previously unread slot, and keep temporary colors until resolving conflicts.
+                        if (!known) return false;
+                        const local = state.lab.savedColors;
+                        if (previous.some((item,index) => item !== null && local[index] !== null)) return false;
+                        next = local.map((item,index) => previous[index] ?? item);
+                    } else {
+                        // An initially readable corrupt value can still be recovered as before.
+                        // Do not erase a value that became unreadable or unknown in another tab.
+                        if (!known && raw !== paletteInitialRaw) return false;
+                        const rows = known ? previous.slice() : Array.isArray(previous) ? normalizeSavedColors(previous) : [];
+                        while (rows.length < CONSTANTS.MAX_SAVED_SLOTS) rows.push(null);
+                        const normalized = normalizeSavedColors(rows);
+                        next = rows.slice();
+                        for (const [index, { expected, desired }] of palettePending) {
+                            if (sameSavedColor(normalized[index], desired)) continue;
+                            if (!sameSavedColor(normalized[index], expected)) return false;
+                            next[index] = desired;
+                        }
+                        if (palettePending.size === 0) {
+                            finishPaletteCommit(next, raw);
+                            return true;
+                        }
+                    }
+                    if (safeLocalStorageGet(paletteKey, true) !== raw) continue;
+                    const serialized = JSON.stringify(next);
+                    if (serialized !== raw && !safeLocalStorageSet(paletteKey, serialized)) return false;
+                    finishPaletteCommit(next, serialized);
+                    return true;
                 }
+            } catch (e) {
+                console.error('[color_lab] お気に入りカラーの保存に失敗しました', e);
             }
-            const saved = safeLocalStorageSet('color_lab_saved_colors', JSON.stringify(next));
-            if (saved && paletteInitialReadFailed) {
-                state.lab.savedColors = normalizeSavedColors(next);
-                paletteInitialReadFailed = false;
-            }
-            return saved;
-        } catch (e) {
-            console.error('[color_lab] お気に入りカラーの保存に失敗しました', e);
             return false;
-        }
+        });
+    }
+
+    // The normal UI is still updated immediately. When a lock finishes, update only
+    // the stable palette nodes from the confirmed merge.
+    function afterPaletteSave(result, callback) {
+        if (result && typeof result.then === 'function') return result.then(saved => { renderSavedColors(); callback(saved); });
+        callback(result);
     }
 
     // スロットを保持して内容だけ同期し、選択や保存でフォーカスを失わない。
@@ -502,15 +617,16 @@
             e.stopPropagation();
             const index = parseInt(deleteBtn.dataset.slotIndex, 10);
             if (!isNaN(index) && index >= 0 && index < CONSTANTS.MAX_SAVED_SLOTS) {
+                const before = copySavedColor(state.lab.savedColors[index]);
                 state.lab.savedColors[index] = null;
                 // 選択状態からも削除
                 const selIdx = state.lab.selectedSlots.indexOf(index);
                 if (selIdx !== -1) {
                     state.lab.selectedSlots.splice(selIdx, 1);
                 }
-                saveColorsToStorage();
+                const saved = saveColorsToStorage([{ index, before }]);
                 renderSavedColors();
-                showToast('パレットから けしたよ！', 'info');
+                afterPaletteSave(saved, ok => showToast(ok ? 'パレットから けしたよ！' : 'ほぞんは できなかったよ。ページを ひらきなおすと もとに もどることがあるよ。', ok ? 'info' : 'warning'));
             }
             return;
         }
@@ -535,10 +651,10 @@
                         const name = nameDisplay ? nameDisplay.textContent : 'カスタムカラー';
                         
                         state.lab.savedColors[index] = { r, g, b, name };
-                        const saved = saveColorsToStorage();
+                        const saved = saveColorsToStorage([{ index, before: null }]);
                         incrementSaveOrBlendCount('save'); // 保存回数カウント
                         renderSavedColors();
-                        showToast(saved ? 'おきにいりに 保存したよ！' : '保存できなかったよ。このページでは いろをつかえるよ。', saved ? 'success' : 'warning');
+                        afterPaletteSave(saved, ok => showToast(ok ? 'おきにいりに 保存したよ！' : '保存できなかったよ。このページでは いろをつかえるよ。', ok ? 'success' : 'warning'));
                     }
                 } else {
                     // 選択・ブレンドモード処理
@@ -564,13 +680,10 @@
     function incrementSaveOrBlendCount(actionType) {
         const key = actionType === 'save' ? 'color_lab_save_count' : actionType === 'blend' ? 'color_lab_blend_count' : null;
         if (!key) return;
-        try {
-            const count = readStoredCount(key, true) + 1;
-            safeLocalStorageSet(key, String(count));
-            checkAccessoryUnlockConditions(false);
-        } catch (error) {
-            console.warn('[color_lab] count update skipped after storage read failure:', error);
-        }
+        return updateStoredProgress(key, raw => {
+            const count = normalizeStoredCount(raw);
+            return count < Number.MAX_SAFE_INTEGER ? String(count + 1) : null;
+        }, () => checkAccessoryUnlockConditions(false));
     }
 
     function spawnBlendSparkles(r, g, b) {
@@ -731,6 +844,7 @@
             Number.isInteger(dropIndex) && dropIndex >= 0 && dropIndex < CONSTANTS.MAX_SAVED_SLOTS && dragIndex !== dropIndex) {
             // 要素の入れ替え
             const temp = state.lab.savedColors[dragIndex];
+            const beforeDrag = copySavedColor(temp), beforeDrop = copySavedColor(state.lab.savedColors[dropIndex]);
             state.lab.savedColors[dragIndex] = state.lab.savedColors[dropIndex];
             state.lab.savedColors[dropIndex] = temp;
 
@@ -741,9 +855,9 @@
                 return selIdx;
             });
 
-            saveColorsToStorage();
+            const saved = saveColorsToStorage([{ index: dragIndex, before: beforeDrag }, { index: dropIndex, before: beforeDrop }]);
             renderSavedColors();
-            showToast('おきにいりを ならびかえたよ！', 'info');
+            afterPaletteSave(saved, ok => showToast(ok ? 'おきにいりを ならびかえたよ！' : 'ほぞんは できなかったよ。ページを ひらきなおすと もとに もどることがあるよ。', ok ? 'info' : 'warning'));
         }
         handleDragEnd(e);
     }
@@ -1432,19 +1546,16 @@
     }
 
     function markDailyStamp() {
-        try {
-            const today = getTodayString();
-            const stamps = readDailyStamps(true);
-            if (!stamps.includes(today)) {
-                stamps.push(today);
-                safeLocalStorageSet('color_lab_daily_stamps', JSON.stringify(stamps));
-                showToast('きょうのスタンプを ゲットしたよ！', 'success');
-                // 解放条件をチェック
-                checkAccessoryUnlockConditions(false);
-            }
-        } catch (e) {
-            console.error('[color_lab] スタンプ保存エラー:', e);
-        }
+        const today = getTodayString();
+        return updateStoredProgress('color_lab_daily_stamps', raw => {
+            const stamps = parseDailyStamps(raw);
+            if (stamps.includes(today)) return null;
+            stamps.push(today);
+            return JSON.stringify(stamps);
+        }, () => {
+            showToast('きょうのスタンプを ゲットしたよ！', 'success');
+            checkAccessoryUnlockConditions(false);
+        });
     }
 
     function renderCalendar() {
@@ -1512,39 +1623,21 @@
     }
 
     function saveHighScore(course, score) {
-        try {
-            const bestKey = `color_lab_best_${course}`;
-            const currentBest = readStoredCount(bestKey, true);
-            if (score > currentBest) {
-                if (!safeLocalStorageSet(bestKey, String(score))) return false;
-                
+        const bestKey = `color_lab_best_${course}`;
+        return updateStoredProgress(bestKey, raw =>
+            Number.isSafeInteger(score) && score > normalizeStoredCount(raw) ? String(score) : null,
+            () => {
                 const award = ColorLogic.getAward(score);
                 safeLocalStorageSet(`color_lab_award_medal_${course}`, award.medalEmoji);
                 safeLocalStorageSet(`color_lab_award_title_${course}`, award.title);
-                
-                // 解放条件をチェック
                 checkAccessoryUnlockConditions(false);
-                
-                return true;
-            }
-        } catch (e) {
-            console.error('[color_lab] ハイスコア保存エラー:', e);
-        }
-        return false;
+            });
     }
-    
+
     function saveTimeAttackHighScore(solvedCount) {
-        try {
-            const bestKey = 'color_lab_best_timeattack';
-            const currentBest = readStoredCount(bestKey, true);
-            if (solvedCount > currentBest) {
-                safeLocalStorageSet(bestKey, String(solvedCount));
-                // 解放条件をチェック
-                checkAccessoryUnlockConditions(false);
-            }
-        } catch (e) {
-            console.error('[color_lab] タイムアタック自己ベスト保存エラー:', e);
-        }
+        return updateStoredProgress('color_lab_best_timeattack', raw =>
+            Number.isSafeInteger(solvedCount) && solvedCount > normalizeStoredCount(raw) ? String(solvedCount) : null,
+            () => checkAccessoryUnlockConditions(false));
     }
 
     function renderTrophies() {
