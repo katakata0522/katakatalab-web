@@ -439,6 +439,8 @@ function readVisitJournal(epoch) {
         if (op.kind === 'fields') {
             if (!op.changes || typeof op.changes !== 'object' || Array.isArray(op.changes)
                 || !Object.entries(op.changes).length || !Object.entries(op.changes).every(([key,value]) => validFieldIntent(key,value))) continue;
+        } else if (op.kind === 'badge') {
+            if (op.badge !== 'eduplay') continue;
         } else if ((op.kind !== undefined && op.kind !== 'visit') || _appUrlById.get(op.appId) !== op.url || typeof op.appName !== 'string'
             || typeof op.missionDate !== 'string' || (op.missionDate && !/^\d{4}-\d{2}-\d{2}$/.test(op.missionDate))) continue;
         entries.set(id, { op, durable: true });
@@ -460,6 +462,12 @@ function applyVisitJournal(payload, epoch) {
     for (const { op, durable } of entries) {
         if (!applied.has(op.id) && op.kind === 'fields') {
             Object.assign(payload, op.changes);
+            if (durable) applied.add(op.id);
+        } else if (!applied.has(op.id) && op.kind === 'badge') {
+            if (payload.badges !== undefined && !Array.isArray(payload.badges)) throw new Error('Invalid saved badges');
+            const badges = [...(payload.badges ?? [])];
+            if (!badges.includes(op.badge) && badges.length < 200) badges.push(op.badge);
+            payload.badges = badges;
             if (durable) applied.add(op.id);
         } else if (!applied.has(op.id)) {
             if (payload.badges !== undefined && !Array.isArray(payload.badges)) throw new Error('Invalid saved badges');
