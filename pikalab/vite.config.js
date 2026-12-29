@@ -30,7 +30,7 @@ function contentVersionedScript(directory, source, parameter = 'v', dependencies
 
 const lessonScripts = {
   'kotowaza_quiz/index.html': ['../data/idioms.js', 'script.js'],
-  'fraction_lab/index.html': ['script.js'],
+  'fraction_lab/index.html': ['../js/shared-profile-write.js', 'script.js'],
   'manabi_land/index.html': ['script.js'],
   'eduplay/index.html': ['../js/shared-profile-write.js', 'common.js'],
   'eduplay/hiragana.html': ['../js/shared-profile-write.js', 'common.js'],
@@ -51,8 +51,8 @@ function versionLessonScripts(html, context) {
     (tag, attribute, quote, source) => {
       if (!sources.includes(source)) return tag;
       const science = directory === 'science_maker';
-      const children = science && source === 'script.js' ? ['script-core.js', 'summer-support.js'] : (directory === 'eduplay' && source === 'common.js' ? ['../js/shared-profile-write.js'] : []);
-      const versionKey = source === '../js/shared-profile-write.js' ? 'profile_rev' : (directory === 'eduplay' ? 'eduplay_rev' : (science ? 'science_rev' : 'v'));
+      const children = science && source === 'script.js' ? ['script-core.js', 'summer-support.js'] : ((directory === 'eduplay' && source === 'common.js' || directory === 'fraction_lab' && source === 'script.js') ? ['../js/shared-profile-write.js'] : []);
+      const versionKey = source === '../js/shared-profile-write.js' ? 'profile_rev' : (directory === 'eduplay' ? 'eduplay_rev' : (science ? 'science_rev' : (directory === 'fraction_lab' ? 'fraction_rev' : 'v')));
       return attribute + quote + contentVersionedScript(directory, source, versionKey, children) + quote;
     });
 }
@@ -76,7 +76,7 @@ function pikalabLearningEvolution() {
       if (isLabPage(context, 'fraction_lab') && !hasScript(html, './concept-evolution.js')) {
         tags.push({
           tag: 'script',
-          attrs: { src: './concept-evolution.js', defer: true },
+          attrs: { src: contentVersionedScript('fraction_lab', './concept-evolution.js', 'fraction_rev'), defer: true },
           injectTo: 'body'
         });
       }
@@ -108,7 +108,8 @@ function pwaPrecacheAssets() {
   const assets = [
     'focus_studio/manifest.json', 'space_lab/manifest.json', 'science_maker/manifest.json',
     'science_maker/script.js', 'science_maker/script-core.js', 'science_maker/summer-support.js',
-    'science_maker/topics.js', 'js/qrcode.min.js', 'eduplay/common.js', 'js/shared-profile-write.js'
+    'science_maker/topics.js', 'js/qrcode.min.js', 'eduplay/common.js', 'js/shared-profile-write.js',
+    'fraction_lab/script.js', 'fraction_lab/concept-evolution.js'
   ];
   return {
     name: 'pikalab-pwa-precache-assets',
@@ -170,7 +171,7 @@ export default defineConfig({
         // 複数ページ構成なので、各ラボへの遷移をトップHTMLへ置き換えない
         navigateFallback: null,
         // 教材専用の版パラメーターだけを除外。汎用の ?v= は他教材に影響するので残す。
-        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^science_rev$/, /^eduplay_rev$/, /^profile_rev$/],
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^science_rev$/, /^eduplay_rev$/, /^profile_rev$/, /^fraction_rev$/],
         // 外部フォントはブラウザーのstyle-src・font-srcとHTTPキャッシュに任せる。
         // Workerのfetchは本番のconnect-src 'self'により外部へ接続できない。
         runtimeCaching: [

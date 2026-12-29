@@ -176,14 +176,16 @@ function createDocument(markup) {
     return document;
 }
 
-function harness({ profile = {}, initialize = true, concept = false } = {}) {
+function harness({ profile = {}, canonical = undefined, initialize = true, concept = false } = {}) {
     const document = createDocument(html); let stored = JSON.stringify(profile);
+    let current = canonical === undefined ? null : JSON.stringify(canonical);
+    const reads = [];
     let readFailure = false; let writeCount = 0;
     const context = vm.createContext({
         document, Event: TestEvent, queueMicrotask: callback => callback(), console: { error() {} },
         localStorage: {
-            getItem: () => { if (readFailure) throw new Error('読み取り不可'); return stored; },
-            setItem: (_, value) => { writeCount += 1; stored = value; }
+            getItem: key => { reads.push(key); if (readFailure) throw new Error('読み取り不可'); return key === 'pikalab_profile_v1' ? current : stored; },
+            setItem: (key, value) => { writeCount += 1; if (key === 'pikalab_profile_v1') current = value; else stored = value; }
         }
     });
     vm.runInContext(source, context, { filename: 'script.js' });
@@ -192,7 +194,8 @@ function harness({ profile = {}, initialize = true, concept = false } = {}) {
     return {
         context, document, get: id => document.getElementById(id),
         failStorageReads: () => { readFailure = true; }, get writeCount() { return writeCount; },
-        get profile() { return JSON.parse(stored); }, set profile(value) { stored = JSON.stringify(value); }
+        get profile() { return JSON.parse(stored); }, set profile(value) { stored = JSON.stringify(value); },
+        get canonical() { return JSON.parse(current); }, set canonical(value) { current = JSON.stringify(value); }, reads
     };
 }
 
@@ -456,4 +459,32 @@ test('設定の一項目変更は不正な既知フラグを正規化し、別�
     h.profile = { darkMode: false, reduceMotion: false, favoriteApps: ['fraction_lab'] };
     h.get('motion-toggle').dispatchEvent(new TestEvent('click'));
     assert.deepEqual(h.profile, { darkMode: false, reduceMotion: true, favoriteApps: ['fraction_lab'] });
+});
+
+test('現行TOP正本を旧設定より優先して表示・更新し、最新の別フィールドを保持する', () => {
+    const legacy = {darkMode:true,reduceMotion:false,keep:'old'};
+    const h = harness({profile:legacy,canonical:{darkMode:false,reduceMotion:true,keep:'new'}});
+    assert.equal(h.document.body.classList.contains('theme-light'),true);
+    assert.equal(h.document.body.classList.contains('reduced-motion'),true);
+    assert(h.reads.every(k=>k==='pikalab_profile_v1'));
+    h.canonical={darkMode:false,reduceMotion:true,keep:'updated'};
+    h.get('dark-mode-toggle').click();
+    assert.deepEqual(h.canonical,{darkMode:true,reduceMotion:true,keep:'updated'});
+    h.get('motion-toggle').click();
+    assert.deepEqual(h.canonical,{darkMode:true,reduceMotion:false,keep:'updated'});
+    assert.deepEqual(h.profile,legacy);
+});
+test('現行正本の破損・読み取り失敗で旧設定へ戻らず書き換えない', () => {
+    const legacy = {darkMode:false,reduceMotion:true,keep:'old'};
+    for (const canonical of [null,[],true,42,'broken']) {
+        const h=harness({profile:legacy,canonical});
+        assert.equal(h.document.body.classList.contains('theme-light'),false);
+        assert.equal(h.document.body.classList.contains('reduced-motion'),false);
+        h.get('dark-mode-toggle').click();assert.equal(h.writeCount,0);
+        assert.deepEqual(h.canonical,canonical);assert.deepEqual(h.profile,legacy);
+        assert(h.reads.every(k=>k==='pikalab_profile_v1'));
+    }
+    const h=harness({profile:legacy,canonical:{darkMode:true,reduceMotion:false}});
+    h.failStorageReads();h.get('motion-toggle').click();assert.equal(h.writeCount,0);
+    assert.deepEqual(h.profile,legacy);assert(h.reads.every(k=>k==='pikalab_profile_v1'));
 });

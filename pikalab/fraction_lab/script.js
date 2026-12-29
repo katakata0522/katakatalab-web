@@ -533,40 +533,62 @@ let userSettings = {
 };
 
 function readPortalProfile(requireReadableStorage = false) {
+    let key = 'pikalab_profile_v1';
     let stored;
     try {
-        stored = localStorage.getItem('wonder_school_profile_v2');
+        stored = localStorage.getItem(key);
+        if (stored === null) {
+            key = 'wonder_school_profile_v2';
+            stored = localStorage.getItem(key);
+        }
     } catch (error) {
         // 最新プロフィールを読めない場合は、不明な値を空データで上書きしない。
         if (requireReadableStorage) throw error;
         console.error('Failed to load settings:', error);
-        return {};
+        return { key, profile: {} };
     }
     try {
-        if (stored === null) return {};
+        if (stored === null) return { key, profile: {} };
         const data = JSON.parse(stored);
         if (!data || typeof data !== 'object' || Array.isArray(data)) {
             throw new TypeError('Invalid shared profile');
         }
-        return data;
+        return { key, profile: data };
     } catch (error) {
         if (requireReadableStorage) throw error;
         console.error('Failed to parse settings:', error);
-        return {};
+        return { key, profile: {} };
     }
 }
 
 function loadSettings() {
-    const data = readPortalProfile();
+    const { profile: data } = readPortalProfile();
     if (typeof data.darkMode === 'boolean') userSettings.darkMode = data.darkMode;
     if (typeof data.reduceMotion === 'boolean') userSettings.reduceMotion = data.reduceMotion;
     applySettings();
 }
 
+let settingsSaveRevision = 0;
 function saveSettings(changedKey) {
     try {
         // 共有プロフィールの、他のコンテンツが管理する値を保持する。
-        const profile = { ...readPortalProfile(true) };
+        const writer = globalThis.PikaProfileWriter;
+        if (writer?.supports(localStorage)) {
+            const revision = ++settingsSaveRevision;
+            const fields = changedKey ? { [changedKey]: userSettings[changedKey] } : { ...userSettings };
+            return writer.write(localStorage, { fields, defaults: { ...userSettings } }).then(result => {
+                if (result.saved && result.profile && revision === settingsSaveRevision) {
+                    for (const key of ['darkMode', 'reduceMotion']) {
+                        if (typeof result.profile[key] === 'boolean') userSettings[key] = result.profile[key];
+                    }
+                    applySettings();
+                }
+                return result.saved;
+            });
+        }
+        if (!writer && typeof globalThis.navigator?.locks?.request === 'function') return;
+        const selected = readPortalProfile(true);
+        const profile = { ...selected.profile };
         for (const key of ['darkMode', 'reduceMotion']) {
             if (typeof profile[key] !== 'boolean') profile[key] = userSettings[key];
         }
@@ -574,7 +596,7 @@ function saveSettings(changedKey) {
         for (const key of ['darkMode', 'reduceMotion']) {
             if (typeof profile[key] === 'boolean') userSettings[key] = profile[key];
         }
-        localStorage.setItem('wonder_school_profile_v2', JSON.stringify(profile));
+        localStorage.setItem(selected.key, JSON.stringify(profile));
     } catch (e) {
         console.error('Failed to save settings:', e);
     }
