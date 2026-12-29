@@ -114,20 +114,10 @@ export const State = {
             this.solvedQuizzes = normalized.solvedQuizzes;
             this.readSecrets = normalized.readSecrets;
             
-            // wonder_school_profile_v2 (ポータル設定) からミュートを同期
-            let isMutedSet = false;
-            try {
-                const portalRaw = StorageHelper.getItem('wonder_school_profile_v2');
-                if (portalRaw) {
-                    const portalData = JSON.parse(portalRaw);
-                    if (typeof portalData?.isMuted === 'boolean') {
-                        this.isMuted = portalData.isMuted;
-                        isMutedSet = true;
-                    }
-                }
-            } catch (e) {
-                console.warn('Failed to sync portal mute in space_lab:', e);
-            }
+            // 現行TOPの正本を優先し、存在しない場合のみ旧プロフィールを参照する。
+            const portalData = this.readPortalProfile()?.profile;
+            const isMutedSet = typeof portalData?.isMuted === 'boolean';
+            if (isMutedSet) this.isMuted = portalData.isMuted;
 
             if (!isMutedSet) {
                 const savedMuted = StorageHelper.getItem(CONFIG.STORAGE_KEY_BGM_MUTED);
@@ -141,13 +131,42 @@ export const State = {
         }
     },
     
+    readPortalProfile(fresh = false) {
+        try {
+            let key = 'pikalab_profile_v1';
+            let raw = localStorage.getItem(key);
+            if (raw === null) {
+                key = 'wonder_school_profile_v2';
+                raw = localStorage.getItem(key);
+            }
+            const persisted = parseStoredJson(raw, null);
+            if (!persisted || typeof persisted !== 'object' || Array.isArray(persisted)) return null;
+            // 保存失敗時はセッション内の設定を維持する。書込時には必ず実データを再読取する。
+            const cached = fresh ? persisted : parseStoredJson(StorageHelper.getItem(key, raw), null);
+            const profile = cached && typeof cached === 'object' && !Array.isArray(cached) ? cached : persisted;
+            return { key, profile };
+        } catch (error) {
+            console.warn('Failed to sync portal settings in space_lab:', error);
+            return null;
+        }
+    },
+
     saveMute() {
         StorageHelper.setItem(CONFIG.STORAGE_KEY_BGM_MUTED, String(this.isMuted));
-        const key = 'wonder_school_profile_v2';
-        const profile = parseStoredJson(StorageHelper.getItem(key), null);
-        // ポータルの既存設定だけを更新し、破損データや未作成のプロフィールは置き換えない。
-        if (profile && typeof profile === 'object' && !Array.isArray(profile)) {
-            StorageHelper.setItem(key, JSON.stringify({ ...profile, isMuted: this.isMuted }));
+        try {
+            const writer = globalThis.PikaProfileWriter;
+            if (writer?.supports(localStorage)) {
+                return writer.write(localStorage, { fields: { isMuted: this.isMuted }, createLegacy: false });
+            }
+            if (!writer && typeof globalThis.navigator?.locks?.request === 'function') return;
+        } catch (error) {
+            console.warn('Failed to sync portal settings in space_lab:', error);
+            return; // Local mute remains effective; inaccessible shared storage is not rewritten.
+        }
+        const selected = this.readPortalProfile(true);
+        // 正本の他フィールドを保ち、読取失敗・破損・未作成のプロフィールは置き換えない。
+        if (selected) {
+            StorageHelper.setItem(selected.key, JSON.stringify({ ...selected.profile, isMuted: this.isMuted }));
         }
     },
 

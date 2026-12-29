@@ -57,7 +57,7 @@ const cases=[
     ['Fraction setting',fraction,'userSettings.darkMode=true;saveSettings("darkMode")',p=>assert.equal(p.darkMode,true)],
     ['Space mute',space,'State.isMuted=true;State.saveMute()',p=>assert.equal(p.isMuted,true)]
 ];
-for(const [name,src,action,check] of cases.filter(c=>!c[0].startsWith('Space'))) for(const order of ['TOP first','child first']){
+for(const [name,src,action,check] of cases) for(const order of ['TOP first','child first']){
     test(name+' + actual TOP '+order+' preserve both updates and unrelated fields',async()=>{
         const f=fixture(),top=await startTop(f),child=f.child(src);
         let pending;
@@ -162,7 +162,7 @@ test('no generation on current profile: establish witness under lock and keep ra
     await f.drain();assert((await x).saved);assert((await y).saved);assert.equal(f.current().isMuted,false);assert.match(f.current().visitEpochV1,/^[\da-f-]{36}$/);
 });
 test('helper missing with native lock: child cannot fall back to unprotected canonical writes',async()=>{
-    for(const [,src,action] of cases.filter(c=>!c[0].startsWith('Space'))){const f=fixture(),c=f.child(src,false),before=f.data.get(CURRENT);await c.run(action);assert.equal(f.data.get(CURRENT),before);}
+    for(const [,src,action] of cases){const f=fixture(),c=f.child(src,false),before=f.data.get(CURRENT);await c.run(action);assert.equal(f.data.get(CURRENT),before);}
 });
 test('child field validation matches actual TOP contract for valid and ordinary invalid values',async()=>{
     const f=fixture(),a=f.child(),top=await startTop(f);
@@ -188,6 +188,12 @@ test('Fraction actual rapid theme and motion actions preserve both choices and d
     await f.drain();assert(await a);assert(await b);assert(await d);
     assert.equal(f.current().darkMode,false);assert.equal(f.current().reduceMotion,true);
     assert.equal(c.run('userSettings.darkMode'),false);assert.equal(c.run('userSettings.reduceMotion'),true);
+});
+test('Space local mute stays effective when localStorage property itself is inaccessible',()=>{
+    const f=fixture(),c=f.child(space);
+    c.run('Object.defineProperty(globalThis,"localStorage",{get(){throw Error("blocked")}})');
+    assert.doesNotThrow(()=>c.run('State.isMuted=true;State.saveMute()'));
+    assert.equal(c.run('State.isMuted'),true);assert.equal(f.current().isMuted,false);
 });
 test('already earned badge is a no-op without a redundant lock, journal, or canonical write',async()=>{
     const p=initial();p.badges.push('eduplay');const f=fixture(p),a=f.child();

@@ -37,15 +37,17 @@ function element() {
 function storageRuntime() {
     const values = new Map();
     let rejectWrites = false;
+    let unread = null;
+    const reads = [];
     const runtime = loadModule('state.js', ['StorageHelper', 'State'], {
         CONFIG: { STORAGE_KEY_BGM_MUTED: 'muted' }, normalizeSpaceLabState: () => ({ visited: [], solvedQuizzes: {}, readSecrets: [] }),
         localStorage: {
-            getItem(key) { return values.get(key) ?? null; },
+            getItem(key) { reads.push(key); if (key === unread) throw new Error("read denied"); return values.get(key) ?? null; },
             setItem(key, value) { if (rejectWrites) throw new Error('QuotaExceededError'); values.set(key, value); },
             removeItem(key) { values.delete(key); }
         }
     });
-    return { ...runtime, values, failWrites(value) { rejectWrites = value; } };
+    return { ...runtime, values, reads, failReads(key) { unread = key; }, failWrites(value) { rejectWrites = value; } };
 }
 test('保存途中の容量不足でも最新値を読み、保存復旧後は永続化した値を読む', () => {
     const r = storageRuntime();
@@ -80,7 +82,7 @@ function audioRuntime({ state = 'running', resumeFailure = false, constructorFai
         async close() { calls.close += 1; this.state = 'closed'; }
     };
     const document = { visibilityState: 'visible' };
-    const State = { isMuted: false, audioInit: false, bgmStarted: false, saveMute() {} };
+    const State = { isMuted: false, audioInit: false, bgmStarted: false, saveMute() {}, readPortalProfile() { return null; } };
     const runtime = loadModule('audio-manager.js', ['AudioManager'], {
         State, document, localStorage: { getItem() { return null; } },
         window: { AudioContext: function () { if (constructorFailure) throw new Error('unavailable'); return ctx; } }
@@ -424,6 +426,39 @@ test('ミュート保存で未作成・破損プロフィールを上書きせ�
     assert.equal(r.State.isMuted, false);
 });
 
+test('現行TOP正本のミュート・音量を旧キーより優先し、その正本だけを最新値で更新する', async () => {
+    const r = storageRuntime(), key = 'pikalab_profile_v1', old = 'wonder_school_profile_v2';
+    r.values.set(key, JSON.stringify({isMuted:true,volumeDb:-40,child:'original'}));
+    r.values.set(old, JSON.stringify({isMuted:false,volumeDb:0}));
+    r.State.init();
+    assert.equal(r.State.isMuted,true);
+    assert.equal(r.State.readPortalProfile().profile.volumeDb,-40);
+    assert.equal(r.reads.includes(old),false);
+    const a=audioRuntime();
+    a.State.readPortalProfile=()=>r.State.readPortalProfile();
+    a.State.isMuted=r.State.isMuted;
+    await a.audio.ensure();
+    assert.equal(a.audio.masterGain.gain.value,0);
+    assert.equal(a.audio._masterVolume,0);
+    r.values.set(key, JSON.stringify({isMuted:true,volumeDb:-40,child:'updated'}));
+    r.State.isMuted=false; r.State.saveMute();
+    assert.deepEqual(JSON.parse(r.values.get(key)),{isMuted:false,volumeDb:-40,child:'updated'});
+    assert.deepEqual(JSON.parse(r.values.get(old)),{isMuted:false,volumeDb:0});
+});
+test('現行正本の破損・拒否時は旧プロフィールを参照・変更しない', () => {
+    const key='pikalab_profile_v1', old='wonder_school_profile_v2';
+    for(const raw of ['{broken','[]','null','', 'true']) {
+        const r=storageRuntime();r.values.set(key,raw);r.values.set(old,'{"isMuted":true}');
+        r.State.init();assert.equal(r.State.isMuted,false);
+        r.State.isMuted=true;r.State.saveMute();
+        assert.equal(r.values.get(key),raw);assert.equal(r.values.get(old),'{"isMuted":true}');
+        assert.equal(r.reads.includes(old),false);
+    }
+    const r=storageRuntime();r.values.set(key,'{"isMuted":true}');r.values.set(old,'{"isMuted":false}');
+    r.failReads(key);r.State.init();r.State.isMuted=true;r.State.saveMute();
+    assert.equal(r.values.get(old),'{"isMuted":false}');
+    assert.equal(r.reads.includes(old),false);
+});
 test('停止中のリサイズは背景を一度だけ再描画し、ループ・慣性・ホバー・入力を進めない', () => {
     let requested = 0;
     const r = canvasRuntime({ requestAnimationFrame() { requested += 1; return requested; } });

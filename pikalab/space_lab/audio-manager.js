@@ -93,17 +93,10 @@ export const AudioManager = {
             try {
                 let volumeRatio = 1.0;
                 try {
-                    const stored = localStorage.getItem('wonder_school_profile_v2');
-                    if (stored) {
-                        const data = JSON.parse(stored);
-                        if (typeof data?.volumeDb === 'number' && Number.isFinite(data.volumeDb)) {
-                            const db = Math.max(-40, Math.min(0, data.volumeDb));
-                            if (db <= -40) {
-                                volumeRatio = 0;
-                            } else {
-                                volumeRatio = Math.pow(10, db / 40);
-                            }
-                        }
+                    const data = State.readPortalProfile()?.profile;
+                    if (typeof data?.volumeDb === 'number' && Number.isFinite(data.volumeDb)) {
+                        const db = Math.max(-40, Math.min(0, data.volumeDb));
+                        volumeRatio = db <= -40 ? 0 : Math.pow(10, db / 40);
                     }
                 } catch(e) {
                     console.warn('[AudioManager] Failed to sync volume in space_lab:', e);
