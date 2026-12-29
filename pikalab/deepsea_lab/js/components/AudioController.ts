@@ -13,6 +13,7 @@ export class AudioController {
     private audioButton = document.getElementById('btn-audio');
     private boundInit: (event: Event) => void;
     private boundToggle: (event: Event) => void;
+    private boundProfileSync: () => void;
     private boundUpdatePressure: (data: { depth: number }) => void;
 
     constructor() {
@@ -27,11 +28,13 @@ export class AudioController {
             if (event.isTrusted) this.init();
         };
         this.boundUpdatePressure = data => this.updatePressureFilter(data.depth);
+        this.boundProfileSync = () => this.syncMute();
 
         // 子要素がstopPropagationするクリックも起動できるようキャプチャ段階で受け取る。
         document.addEventListener('click', this.boundInit, true);
         document.addEventListener('touchstart', this.boundInit, { capture: true, passive: true });
         this.audioButton?.addEventListener('click', this.boundToggle);
+        if (typeof window.addEventListener === 'function') window.addEventListener('pikalab-profile-preferences-synced', this.boundProfileSync);
         eventBus.on(CONFIG.EVENTS.DEPTH_CHANGED, this.boundUpdatePressure);
         this.syncMute();
     }
@@ -42,6 +45,7 @@ export class AudioController {
         document.removeEventListener('click', this.boundInit, true);
         document.removeEventListener('touchstart', this.boundInit, true);
         this.audioButton?.removeEventListener('click', this.boundToggle);
+        if (typeof window.removeEventListener === 'function') window.removeEventListener('pikalab-profile-preferences-synced', this.boundProfileSync);
         eventBus.off(CONFIG.EVENTS.DEPTH_CHANGED, this.boundUpdatePressure);
         this.noise?.stop();
         this.noise?.disconnect();

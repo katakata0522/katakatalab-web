@@ -58,8 +58,17 @@ async function closeMenu(page) {
     await page.locator('#dropdown-menu').waitFor({ state: 'hidden' });
 }
 
+async function settleProfile(page) {
+    await page.evaluate(() => navigator.locks?.request('pikalab-profile-v1', () => true));
+}
 async function readProfile(page) {
+    await settleProfile(page);
     return page.evaluate(key => JSON.parse(localStorage.getItem(key)), storageKey);
+}
+// 保留ログの二重反映防止IDは専用テストで確認する。ここでは利用者データ全項目と世代は維持。
+function withoutVisitReceipts(profile) {
+    const { visitAppliedV1, ...records } = profile;
+    return records;
 }
 
 async function launch(page, link, baseUrl) {
@@ -361,17 +370,110 @@ test('別タブの設定変更をTOPに反映し、通知前の別設定操作�
                 if(width<768){await openMenu(page);await page.locator('#dropdown-menu [data-action="open-settings"]').click();}
                 else await page.locator('[data-action="open-settings"]').filter({visible:true}).click();
                 await page.locator('#dark-mode-toggle').click();
-                assert.deepEqual(await readProfile(page),{...original,...externalRecords,isMuted:false,volumeDb:-8,darkMode:true});
+                assert.deepEqual(withoutVisitReceipts(await readProfile(page)),{...withoutVisitReceipts(original),...externalRecords,isMuted:false,volumeDb:-8,darkMode:true});
                 await ui({...off,isMuted:false,volumeDb:-8,darkMode:true});
                 // 最小音量はミュートとし、通知前に他タブが設定した復帰音量を保持する。
                 await change({volumeDb:-16});
                 await page.locator('#volume-slider').fill('-40');
-                assert.deepEqual(await readProfile(page),{...original,...externalRecords,isMuted:true,volumeDb:-16,darkMode:true});
+                assert.deepEqual(withoutVisitReceipts(await readProfile(page)),{...withoutVisitReceipts(original),...externalRecords,isMuted:true,volumeDb:-16,darkMode:true});
                 await page.locator('#settings-sound-toggle').click();
-                assert.deepEqual(await readProfile(page),{...original,...externalRecords,isMuted:false,volumeDb:-16,darkMode:true});
+                assert.deepEqual(withoutVisitReceipts(await readProfile(page)),{...withoutVisitReceipts(original),...externalRecords,isMuted:false,volumeDb:-16,darkMode:true});
                 await ui({...off,isMuted:false,volumeDb:-16,darkMode:true});
                 assert.deepEqual(errors,[]);
             } finally { await context.close(); }
+        });
+    }
+});
+
+test('排他待ちの訪問・設定を閉じたタブから復旧し、同時起動を欠落・二重加算しない', { skip: !enabled, timeout: 120000 }, async t => {
+    const { chromium } = require('playwright');
+    const server=createBuiltServer();
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    let browser;
+    t.after(async()=>{await browser?.close();await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});});
+    const baseUrl='http://127.0.0.1:'+server.address().port+'/pikalab/';
+    const fixture=baseUrl+'profile-journal-fixture.html';
+    const prefix='pikalab_visit_pending_v1:';
+    browser=await chromium.launch({headless:true});
+    for(const [width,height] of [[390,844],[1366,850]]) {
+        await t.test(width+'x'+height, async()=>{
+            const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
+            const errors=[];
+            try {
+                await context.route(fixture,route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Profile journal fixture</title>'}));
+                await context.addInitScript(prefix=>{
+                    window.__denyCleanup=false;
+                    const remove=Storage.prototype.removeItem;
+                    Storage.prototype.removeItem=function(key){
+                        if(this===localStorage&&key.startsWith(prefix)&&window.__denyCleanup)throw new DOMException('test cleanup denied','SecurityError');
+                        return remove.call(this,key);
+                    };
+                    // 同時起動の検査のみ、新しいタブを大量に開く必要がないため既定遷移を止める。製品の委譲ハンドラはそのまま実行。
+                    window.addEventListener('click',e=>{if(e.target.closest?.('a[data-launch-app]'))e.preventDefault();},true);
+                },prefix);
+                const helper=await context.newPage();await helper.goto(fixture);
+                await helper.evaluate(key=>localStorage.setItem(key,JSON.stringify({name:'排他テスト',avatar:'face',badges:[],loginCount:1,recentApps:[],playCounts:{},isMuted:true,volumeDb:-28,extra:{keep:1}})),storageKey);
+                const open=async()=>{const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(baseUrl,{waitUntil:'domcontentloaded'});await entered(page);await ready(page);await settleProfile(page);return page;};
+                const journal=()=>helper.evaluate(prefix=>Object.keys(localStorage).filter(k=>k.startsWith(prefix)).map(k=>JSON.parse(localStorage.getItem(k))),prefix);
+                let a=await open();
+                const b=await open();
+                const clickLab=(page,id)=>page.locator('#apps-grid a[data-launch-app="'+id+'"]').evaluate(link=>link.click());
+                assert.equal(await a.evaluate(()=>typeof navigator.locks?.request),'function');
+                // 2画面の保存を同時に発生させ、排他完了を待って実際の保存値を確認。
+                for(let i=0;i<12;i++){
+                    const start=Date.now()+50;
+                    await Promise.all([a,b].map((page,j)=>page.evaluate(({start,id})=>new Promise(resolve=>setTimeout(()=>{document.querySelector('#apps-grid a[data-launch-app="'+id+'"]').click();resolve();},Math.max(0,start-Date.now()))),{start,id:j===0||i%2===0?'color-lab':'fraction-lab'})));
+                    const p=await readProfile(a);
+                    assert.equal((p.playCounts['color-lab']||0)+(p.playCounts['fraction-lab']||0),2*(i+1));
+                }
+                const previous=await readProfile(a);
+                assert.equal(previous.playCounts['color-lab'],18);
+                assert.equal(previous.playCounts['fraction-lab'],6);
+                assert.deepEqual(new Set(previous.badges),new Set(['color-lab','fraction-lab']));
+                assert.deepEqual(previous.extra,{keep:1});
+                // ロックを保持したまま訪問・設定操作をし、書込み開始前にタブを閉じる。
+                await helper.evaluate(()=>{navigator.locks.request('pikalab-profile-v1',()=>new Promise(resolve=>window.__releaseProfileLock=resolve));});
+                await helper.waitForFunction(()=>typeof window.__releaseProfileLock==='function');
+                await clickLab(a,'color-lab');await a.locator('#main-sound-toggle').click();
+                assert.equal((await journal()).length,2);
+                await a.close();
+                await helper.evaluate(()=>window.__releaseProfileLock());
+                a=await open();
+                const recovered=await readProfile(a);
+                assert.equal(recovered.playCounts['color-lab'],19);
+                assert.equal(recovered.playCounts['fraction-lab'],6);
+                assert.equal(recovered.isMuted,false);
+                assert.equal((await journal()).length,0);
+                // 本体保存の成功後、ログ削除のみ拒否されても再読込で増えない。
+                await a.evaluate(()=>window.__denyCleanup=true);
+                await clickLab(a,'fraction-lab');
+                const committed=await readProfile(a);
+                assert.equal(committed.playCounts['fraction-lab'],7);
+                const pending=await journal();
+                assert.equal(pending.length,1);
+                assert.ok(committed.visitAppliedV1.includes(pending[0].id));
+                await b.reload({waitUntil:'domcontentloaded'});await entered(b);await ready(b);
+                assert.equal((await readProfile(b)).playCounts['fraction-lab'],7);
+                assert.equal((await journal()).length,0);
+                // 旧版の同じ現行キーへの直接上書き（削除とは別）を模擬。
+                const latest=await readProfile(b);
+                await helper.evaluate(({key,latest})=>{
+                    const {visitEpochV1,visitAppliedV1,...old}=latest;
+                    localStorage.setItem(key,JSON.stringify({...old,playCounts:{'fraction-lab':8},badges:['fraction-lab'],recentApps:[{id:'fraction-lab',name:'Fraction Lab',url:'fraction_lab/'}]}));
+                },{key:storageKey,latest});
+                await b.waitForFunction(({key,epoch})=>JSON.parse(localStorage.getItem(key)).visitEpochV1===epoch,{key:storageKey,epoch:latest.visitEpochV1});
+                const repaired=await readProfile(b);
+                assert.equal(repaired.playCounts['color-lab'],19);
+                assert.equal(repaired.playCounts['fraction-lab'],8);
+                assert.ok(repaired.badges.includes('color-lab'));
+                // 削除→作成は世代剥離として扱わず、旧タブからデータを復活させない。
+                const replacement={name:'別プロフィール',loginCount:1,badges:[],playCounts:{},recentApps:[]};
+                await helper.evaluate(({key,replacement})=>{localStorage.removeItem(key);localStorage.setItem(key,JSON.stringify(replacement));},{key:storageKey,replacement});
+                await b.waitForTimeout(50);
+                await clickLab(b,'color-lab');
+                assert.deepEqual(await readProfile(b),replacement);
+                assert.deepEqual(errors,[]);
+            } finally {await context.close();}
         });
     }
 });

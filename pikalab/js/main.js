@@ -18,6 +18,8 @@ import {
     userProfile,
     loadProfile,
     syncExternalProfilePreferences,
+    syncExternalProfileRecords,
+    waitForProfileReady,
     isProfileReadUnavailable,
     isTemporaryProfile,
     beginTemporaryProfile,
@@ -413,7 +415,7 @@ function initNetworkStatusMonitoring() {
 /**
  * アプリケーション初期化
  */
-function init() {
+async function init() {
     // ネットワーク監視とオフライン検知の初期化
     initNetworkStatusMonitoring();
 
@@ -427,6 +429,8 @@ function init() {
     // プロフィール読み込み
     const hasProfile = loadProfile();
     restoreAudioSettings();
+    await Promise.race([waitForProfileReady(), new Promise(resolve => setTimeout(resolve, 500))]);
+    restoreAudioSettings();
     const refreshPreferences = () => {
         restoreAudioSettings();
         applyTheme();
@@ -435,8 +439,23 @@ function init() {
     window.addEventListener('storage', event => {
         if (event.storageArea !== localStorage || (event.key !== STORAGE_KEY && event.key !== null)) return;
         if (syncExternalProfilePreferences()) refreshPreferences();
+        syncExternalProfileRecords();
     });
     window.addEventListener('pikalab-profile-preferences-synced', refreshPreferences);
+    window.addEventListener('pikalab-profile-records-synced', event => {
+        const changed = event.detail;
+        // クリック中に履歴リンクを作り直して別タブ遷移を妨げない。
+        setTimeout(() => {
+            updateProfileUI();
+            if (changed.includes('recentApps')) updateRecentUI();
+            if (changed.includes('lastMissionClearedDate')) updateMissionUI();
+            const recordModal = document.getElementById('record-modal');
+            if (recordModal && !recordModal.classList.contains('hidden')) {
+                renderBadges();
+                renderRadarChart();
+            }
+        }, 0);
+    });
     const modal = document.getElementById('login-modal');
     const main = document.getElementById('main-interface');
 
