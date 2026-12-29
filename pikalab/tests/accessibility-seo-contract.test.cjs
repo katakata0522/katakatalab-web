@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const { pathToFileURL } = require('node:url');
 
 const pikalabRoot = path.resolve(__dirname, '..');
@@ -120,13 +121,19 @@ test('EduPlayの主要5ゲームは意味と状態を持つネイティブ操作
     assert.match(shopping, /\.disabled\s*=\s*true/);
 });
 
-test('EduPlayの音設定は全ページ共通キーで例外安全に保存・復元できる', () => {
+function createEduSoundRuntime(navigator) {
+    const scope = { module: { exports: {} }, navigator, console: { warn() {} } };
+    vm.runInNewContext(read('eduplay/common.js'), scope, { filename: 'eduplay/common.js' });
+    return scope.module.exports;
+}
+
+test('EduPlayの音設定はWeb Locks非対応でも共通キーで例外安全に保存・復元できる', () => {
     const {
         EDU_SOUND_STORAGE_KEY,
         getSafeLocalStorage,
         loadEduSoundSettings,
         saveEduSoundSettings
-    } = require(path.join(pikalabRoot, 'eduplay', 'common.js'));
+    } = createEduSoundRuntime({});
 
     const values = new Map();
     const storage = {
@@ -140,9 +147,9 @@ test('EduPlayの音設定は全ページ共通キーで例外安全に保存・�
 
     assert.equal(EDU_SOUND_STORAGE_KEY, 'wonder_school_profile_v2');
     assert.equal(saveEduSoundSettings(storage, false, 0.1), true);
-    assert.deepEqual(loadEduSoundSettings(storage), { isOn: false, volume: 0.1 });
+    assert.deepEqual({ ...loadEduSoundSettings(storage) }, { isOn: false, volume: 0.1 });
     assert.equal(saveEduSoundSettings(storage, true, 0.25), true);
-    assert.deepEqual(loadEduSoundSettings(storage), { isOn: true, volume: 0.25 });
+    assert.deepEqual({ ...loadEduSoundSettings(storage) }, { isOn: true, volume: 0.25 });
     assert.equal(getSafeLocalStorage({ localStorage: storage }), storage);
     assert.equal(getSafeLocalStorage({
         get localStorage() {
@@ -158,15 +165,28 @@ test('EduPlayの音設定は全ページ共通キーで例外安全に保存・�
             throw new Error('denied');
         }
     };
-    // 例外安全性だけを検証し、意図的に発生させる警告はテスト出力へ流さない。
-    const originalWarn = console.warn;
-    console.warn = () => {};
-    try {
-        assert.deepEqual(loadEduSoundSettings(deniedStorage), { isOn: true, volume: 0.1 });
-        assert.equal(saveEduSoundSettings(deniedStorage, false, 0.1), false);
-    } finally {
-        console.warn = originalWarn;
-    }
+    // 例外安全性だけを検証し、意図的に発生させる警告はVM内で抑制する。
+    assert.deepEqual({ ...loadEduSoundSettings(deniedStorage) }, { isOn: true, volume: 0.1 });
+    assert.equal(saveEduSoundSettings(deniedStorage, false, 0.1), false);
+});
+
+test('EduPlayはWeb Locks対応環境で共有保存ヘルパーが未読込なら旧経路で上書きしない', () => {
+    let locks = 0, writes = 0;
+    const { EDU_CURRENT_PROFILE_KEY, EDU_SOUND_STORAGE_KEY, loadEduSoundSettings, saveEduSoundSettings } =
+        createEduSoundRuntime({ locks: { request() { locks++; throw new Error('unexpected lock'); } } });
+    const current = JSON.stringify({ isMuted: false, volumeDb: -40, future: 7 });
+    const legacy = JSON.stringify({ isMuted: true, volumeDb: -20 });
+    const values = new Map([[EDU_CURRENT_PROFILE_KEY, current], [EDU_SOUND_STORAGE_KEY, legacy]]);
+    const storage = {
+        getItem(key) { return values.has(key) ? values.get(key) : null; },
+        setItem(key, value) { writes++; values.set(key, value); }
+    };
+    assert.deepEqual({ ...loadEduSoundSettings(storage) }, { isOn: true, volume: 0.1 });
+    assert.equal(saveEduSoundSettings(storage, false, 0.25), false);
+    assert.equal(locks, 0);
+    assert.equal(writes, 0);
+    assert.equal(values.get(EDU_CURRENT_PROFILE_KEY), current);
+    assert.equal(values.get(EDU_SOUND_STORAGE_KEY), legacy);
 });
 
 test('Space Labは保存データを既知の構造へ正規化する', async () => {
