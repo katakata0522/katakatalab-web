@@ -57,6 +57,20 @@ const cases=[
     ['Fraction setting',fraction,'userSettings.darkMode=true;saveSettings("darkMode")',p=>assert.equal(p.darkMode,true)],
     ['Space mute',space,'State.isMuted=true;State.saveMute()',p=>assert.equal(p.isMuted,true)]
 ];
+for(const [name,src,action,check] of cases.filter(c=>c[0].startsWith('EduPlay'))) for(const order of ['TOP first','child first']){
+    test(name+' + actual TOP '+order+' preserve both updates and unrelated fields',async()=>{
+        const f=fixture(),top=await startTop(f),child=f.child(src);
+        let pending;
+        if(order==='TOP first'){topChanges(top);pending=child.run(action);}
+        else {pending=child.run(action);topChanges(top);}
+        assert(f.queue.length>=2,'both operations wait on the same lock');
+        await f.drain();await pending;await top.waitForProfileReady();
+        const saved=f.current();check(saved);assert.equal(saved.textSize,'large');assert.equal(saved.loginCount,7);
+        assert.deepEqual(saved.future,{keep:1});assert.deepEqual(saved.playCounts,{'color-lab':2});
+        assert.equal([...f.data.keys()].filter(k=>k.startsWith(PREFIX)).length,0);
+        const fresh=await startTop(f);assert.equal(fresh.userProfile.textSize,'large');
+    });
+}
 test('two quick settings in same child are applied in intent order; independent fields and unknown fields preserved',async()=>{
     const f=fixture(),a=f.child(),b=f.child();
     const x=a.api.write(f.storage,{fields:{isMuted:true}});
@@ -147,11 +161,23 @@ test('no generation on current profile: establish witness under lock and keep ra
     const x=a.api.write(f.storage,{fields:{isMuted:true}}),y=a.api.write(f.storage,{fields:{isMuted:false}});
     await f.drain();assert((await x).saved);assert((await y).saved);assert.equal(f.current().isMuted,false);assert.match(f.current().visitEpochV1,/^[\da-f-]{36}$/);
 });
+test('helper missing with native lock: child cannot fall back to unprotected canonical writes',async()=>{
+    for(const [,src,action] of cases.filter(c=>c[0].startsWith('EduPlay'))){const f=fixture(),c=f.child(src,false),before=f.data.get(CURRENT);await c.run(action);assert.equal(f.data.get(CURRENT),before);}
+});
 test('child field validation matches actual TOP contract for valid and ordinary invalid values',async()=>{
     const f=fixture(),a=f.child(),top=await startTop(f);
     const fields=['name','avatar','textSize','darkMode','reduceMotion','isMuted','volumeDb','unknown'];
     const values=[undefined,null,'',' ', 'QA','a'.repeat(41),'face','robot_2','normal','large',true,false,0,-20,-40,-41,1,NaN,Infinity,{},[],['face']];
     for(const k of fields)for(const v of values)assert.equal(a.api.validField(k,v),top.validFieldIntent(k,v),k+':'+String(v));
+});
+test('EduPlay actual mute toggle does not overwrite latest volume; local button state is immediate',async()=>{
+    const f=fixture(),top=await startTop(f),a=f.child(edu);
+    top.userProfile.volumeDb=-12;top.saveProfile();
+    a.run('EduSound.toggle()');
+    assert.equal(a.run('EduSound.isOn'),false);
+    await f.drain();await top.waitForProfileReady();
+    assert.equal(f.current().isMuted,true);assert.equal(f.current().volumeDb,-12);
+    assert.equal(a.run('EduSound.isOn'),false);
 });
 test('already earned badge is a no-op without a redundant lock, journal, or canonical write',async()=>{
     const p=initial();p.badges.push('eduplay');const f=fixture(p),a=f.child();

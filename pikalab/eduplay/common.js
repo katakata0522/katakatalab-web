@@ -61,7 +61,9 @@ const LONGPRESS_TOOLTIP_STYLE = Object.freeze({
     border: '3px solid #ffffff'
 });
 
+// TOPの現行プロフィールが存在する場合は正本を利用する。旧キーは欠落時だけ参照。
 const EDU_SOUND_STORAGE_KEY = 'wonder_school_profile_v2';
+const EDU_CURRENT_PROFILE_KEY = 'pikalab_profile_v1';
 const EDU_SOUND_DEFAULTS = Object.freeze({ isOn: true, volume: 0.1 });
 
 function getSafeLocalStorage(scope = typeof globalThis !== 'undefined' ? globalThis : null) {
@@ -79,51 +81,61 @@ function normalizeEduSoundVolume(value) {
     return Math.min(1, Math.max(0.01, parsed));
 }
 
+function readEduProfile(storage) {
+    if (!storage || typeof storage.getItem !== 'function') throw new Error('Profile storage unavailable');
+    let key = EDU_CURRENT_PROFILE_KEY;
+    let raw = storage.getItem(key);
+    if (raw === null) {
+        key = EDU_SOUND_STORAGE_KEY;
+        raw = storage.getItem(key);
+    }
+    if (raw === null) return { key, profile: {} };
+    const profile = JSON.parse(raw);
+    if (!profile || typeof profile !== 'object' || Array.isArray(profile)) throw new Error('Invalid profile');
+    return { key, profile };
+}
+
+function settingsFromEduProfile(data) {
+    const isOn = typeof data.isMuted === 'boolean'
+        ? !data.isMuted
+        : EDU_SOUND_DEFAULTS.isOn;
+    const rawVolumeDb = data.volumeDb;
+    const validVolumeDb = typeof rawVolumeDb === 'number'
+        || (typeof rawVolumeDb === 'string' && rawVolumeDb.trim() !== '');
+    const volume = validVolumeDb && Number.isFinite(Number(rawVolumeDb))
+        ? normalizeEduSoundVolume(Math.pow(10, Number(rawVolumeDb) / 40))
+        : EDU_SOUND_DEFAULTS.volume;
+    return { isOn, volume };
+}
+
 function loadEduSoundSettings(storage) {
     try {
-        const stored = storage?.getItem(EDU_SOUND_STORAGE_KEY);
-        if (!stored) return { ...EDU_SOUND_DEFAULTS };
-
-        const data = JSON.parse(stored);
-        if (!data || typeof data !== 'object' || Array.isArray(data)) {
-            return { ...EDU_SOUND_DEFAULTS };
-        }
-
-        const isOn = typeof data.isMuted === 'boolean'
-            ? !data.isMuted
-            : EDU_SOUND_DEFAULTS.isOn;
-        const rawVolumeDb = data.volumeDb;
-        const validVolumeDb = typeof rawVolumeDb === 'number'
-            || (typeof rawVolumeDb === 'string' && rawVolumeDb.trim() !== '');
-        const volume = validVolumeDb && Number.isFinite(Number(rawVolumeDb))
-            ? normalizeEduSoundVolume(Math.pow(10, Number(rawVolumeDb) / 40))
-            : EDU_SOUND_DEFAULTS.volume;
-
-        return { isOn, volume };
+        return settingsFromEduProfile(readEduProfile(storage).profile);
     } catch (error) {
         console.warn('[EduSound] 音設定を読み込めませんでした。既定値を使用します。', error);
         return { ...EDU_SOUND_DEFAULTS };
     }
 }
 
-function saveEduSoundSettings(storage, isOn, volume) {
+function saveEduSoundSettings(storage, isOn, volume, muteOnly = false) {
     try {
         if (!storage || typeof storage.getItem !== 'function' || typeof storage.setItem !== 'function') {
             return false;
         }
 
-        let profile = {};
-        const stored = storage.getItem(EDU_SOUND_STORAGE_KEY);
-        if (stored !== null) {
-            const parsed = JSON.parse(stored);
-            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
-            profile = parsed;
-        }
-
         const normalizedVolume = normalizeEduSoundVolume(volume);
-        profile.isMuted = !Boolean(isOn);
-        profile.volumeDb = 40 * Math.log10(normalizedVolume);
-        storage.setItem(EDU_SOUND_STORAGE_KEY, JSON.stringify(profile));
+        const writer = globalThis.PikaProfileWriter;
+        const fields = { isMuted: !Boolean(isOn) };
+        if (!muteOnly) fields.volumeDb = 40 * Math.log10(normalizedVolume);
+        if (writer?.supports(storage)) {
+            return writer.write(storage, { fields }).then(result => result.saved);
+        }
+        // A missing/mixed-version helper must not silently bypass an available lock.
+        if (!writer && typeof globalThis.navigator?.locks?.request === 'function') return false;
+        const { key, profile } = readEduProfile(storage);
+        Object.assign(profile, fields);
+        if (muteOnly && profile.volumeDb === undefined) profile.volumeDb = 40 * Math.log10(normalizedVolume);
+        storage.setItem(key, JSON.stringify(profile));
         return true;
     } catch (error) {
         console.warn('[EduSound] 音設定を保存できませんでした。', error);
@@ -134,6 +146,8 @@ function saveEduSoundSettings(storage, isOn, volume) {
 // 音声管理モジュール
 const EduSound = {
     isOn: true,
+    soundRevision: 0,
+    pendingSoundSaves: 0,
     preferredVoice: null,
     volume: 0.1, // デフォルトボリューム (db = -20)
 
@@ -164,13 +178,40 @@ const EduSound = {
             window.speechSynthesis.onvoiceschanged = onVoicesChanged;
         }
 
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+            window.addEventListener('storage', event => {
+                if (event.key !== null && event.key !== EDU_CURRENT_PROFILE_KEY && event.key !== EDU_SOUND_STORAGE_KEY) return;
+                const currentStorage = getSafeLocalStorage();
+                if (!currentStorage || event.storageArea !== currentStorage || this.pendingSoundSaves) return;
+                this.syncFromStorage(currentStorage);
+            });
+        }
+
         // ミュートボタンの初期テキストを同期
         if (typeof document !== 'undefined') {
             setTimeout(() => this.syncButton(), 100);
         }
     },
     
+    syncFromStorage: function(storage) {
+        try {
+            const settings = settingsFromEduProfile(readEduProfile(storage).profile);
+            const changed = settings.isOn !== this.isOn;
+            if (changed) this.soundRevision++;
+            this.isOn = settings.isOn;
+            this.volume = settings.volume;
+            if (changed && !this.isOn && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            this.syncButton();
+        } catch (error) {
+            // 読取不可は既定値や旧キーで上書きせず、現在の音状態を維持する。
+            console.warn('[EduSound] 音設定を同期できませんでした。', error);
+        }
+    },
+
     toggle: function(btnElement) {
+        this.soundRevision++;
         this.isOn = !this.isOn;
         if (this.isOn) {
             if (this.volume <= 0) this.volume = 0.1;
@@ -182,7 +223,14 @@ const EduSound = {
         }
         this.syncButton(btnElement);
         const storage = getSafeLocalStorage();
-        saveEduSoundSettings(storage, this.isOn, this.volume);
+        const saved = saveEduSoundSettings(storage, this.isOn, this.volume, true);
+        if (saved && typeof saved.then === 'function') {
+            this.pendingSoundSaves++;
+            saved.then(ok => {
+                this.pendingSoundSaves--;
+                if (ok && !this.pendingSoundSaves) this.syncFromStorage(storage);
+            }, () => { this.pendingSoundSaves--; });
+        }
     },
     
     speak: function(text, rate = 0.9, pitch = 1.2) {
@@ -287,18 +335,23 @@ const EduUtils = {
         try {
             const storage = getSafeLocalStorage();
             if (!storage) return;
-            const profileRaw = storage.getItem(EDU_SOUND_STORAGE_KEY);
-            let profile = { badges: [] };
-            if (profileRaw !== null) {
-                profile = JSON.parse(profileRaw);
-                if (!profile || typeof profile !== 'object' || Array.isArray(profile)) return;
+            const writer = globalThis.PikaProfileWriter;
+            if (writer?.supports(storage)) {
+                return writer.write(storage, { badge: 'eduplay' }).then(result => {
+                    if (result.awarded) {
+                        console.log('Awarded badge: eduplay');
+                        setTimeout(() => EduSound.speak("「ひろばのスター」バッジをゲットしたよ！"), 1000);
+                    }
+                });
             }
+            if (!writer && typeof globalThis.navigator?.locks?.request === 'function') return;
+            const { key, profile } = readEduProfile(storage);
             if (!Array.isArray(profile.badges)) {
                 profile.badges = [];
             }
             if (!profile.badges.includes('eduplay')) {
                 profile.badges.push('eduplay');
-                storage.setItem(EDU_SOUND_STORAGE_KEY, JSON.stringify(profile));
+                storage.setItem(key, JSON.stringify(profile));
                 console.log('Awarded badge: eduplay');
                 setTimeout(() => {
                     EduSound.speak("「ひろばのスター」バッジをゲットしたよ！");
@@ -565,6 +618,7 @@ if (typeof document !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         EDU_SOUND_STORAGE_KEY,
+        EDU_CURRENT_PROFILE_KEY,
         getSafeLocalStorage,
         loadEduSoundSettings,
         saveEduSoundSettings

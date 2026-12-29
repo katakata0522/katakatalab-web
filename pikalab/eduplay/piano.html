@@ -21,6 +21,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,1,0&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="common.css">
+    <script src="../js/shared-profile-write.js"></script>
     <script src="common.js"></script>
     <style>
         /* 鍵盤を押したときのエフェクト */
@@ -224,7 +225,8 @@
                     const id = ++playId;
                     const instrument = currentInstrument;
                     const generation = soundGeneration;
-                    playSound(note, instrument, () => id === playId && generation === soundGeneration);
+                    const profileSoundRevision = EduSound.soundRevision;
+                    playSound(note, instrument, () => id === playId && generation === soundGeneration && profileSoundRevision === EduSound.soundRevision);
                     
                     spawnNoteEffect(key);
                     document.getElementById('message').innerText = key.getAttribute('data-label') + "！";
