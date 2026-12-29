@@ -6,7 +6,7 @@ const helper='../js/shared-profile-write.js';
 const version=(dir,f,deps=[])=>{const h=createHash('sha256').update(fs.readFileSync(path.join(root,dir,f)));for(const d of deps)h.update('\0').update(fs.readFileSync(path.join(root,dir,d)));return h.digest('hex').slice(0,16)};
 const scriptUrls=s=>[...s.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/g)].map(m=>m[1]);
 const normal=s=>s.replace(/(<script\b[^>]*?\bsrc=)(["'])([^"'?#]+)(?:\?[^"']*)?\2/gi,'$1$2$3$2');
-for(const [dir,files,caller,key] of [['eduplay',fs.readdirSync(path.join(root,'eduplay')).filter(f=>f.endsWith('.html')),'common.js','eduplay_rev'],['fraction_lab',['index.html'],'script.js','fraction_rev']])for(const f of files)test('shared writer script/version/order '+dir+'/'+f,()=>{
+for(const [dir,files,caller,key] of [['eduplay',fs.readdirSync(path.join(root,'eduplay')).filter(f=>f.endsWith('.html')),'common.js','eduplay_rev'],['fraction_lab',['index.html'],'script.js','fraction_rev'],['space_lab',['index.html'],'script.js',null]])for(const f of files)test('shared writer script/version/order '+dir+'/'+f,()=>{
  const file=path.join(root,dir,f),html=fs.readFileSync(file,'utf8'),out=c.version(html,{filename:file}),urls=scriptUrls(out);
  const writer=helper+'?profile_rev='+version(dir,helper);
  const main=key?caller+'?'+key+'='+version(dir,caller,[helper]):caller;

@@ -31,6 +31,7 @@ function contentVersionedScript(directory, source, parameter = 'v', dependencies
 const lessonScripts = {
   'kotowaza_quiz/index.html': ['../data/idioms.js', 'script.js'],
   'fraction_lab/index.html': ['../js/shared-profile-write.js', 'script.js'],
+  'space_lab/index.html': ['../js/shared-profile-write.js'],
   'manabi_land/index.html': ['script.js'],
   'eduplay/index.html': ['../js/shared-profile-write.js', 'common.js'],
   'eduplay/hiragana.html': ['../js/shared-profile-write.js', 'common.js'],
