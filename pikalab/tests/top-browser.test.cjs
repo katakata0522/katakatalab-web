@@ -310,3 +310,68 @@ test('ビルド済みTOPの入室・全カテゴリ・検索・設定復元・�
     await blocked.close();
 });
 
+
+test('別タブの設定変更をTOPに反映し、通知前の別設定操作でも最新設定を保護する', { skip: !enabled, timeout: 120000 }, async t => {
+    const { chromium } = require('playwright');
+    const server = createBuiltServer();
+    await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+    let browser;
+    t.after(async()=>{await browser?.close();await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});});
+    const baseUrl = 'http://127.0.0.1:'+server.address().port+'/pikalab/';
+    browser=await chromium.launch({headless:true});
+    for (const [width,height] of [[390,844],[768,1024],[1366,850]]) {
+        await t.test(width+'x'+height, async()=>{
+            const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
+            const errors=[];
+            try {
+                const fixture=baseUrl+'profile-fixture.html';
+                await context.route(fixture,route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Profile fixture</title>'}));
+                const other=await context.newPage();
+                await other.goto(fixture);
+                await other.evaluate(key=>localStorage.setItem(key,JSON.stringify({name:'同期テスト',avatar:'face',badges:['color-lab'],loginCount:9,playCounts:{'color-lab':21},darkMode:false,textSize:'normal',reduceMotion:false,volumeDb:-28,isMuted:true})),storageKey);
+                const page=await context.newPage();
+                page.on('pageerror',error=>errors.push(error.message));
+                await page.addInitScript(key=>{
+                    window.__blockStorageEvent=false;window.__profileWrites=0;
+                    window.addEventListener('storage',event=>{if(window.__blockStorageEvent)event.stopImmediatePropagation();},true);
+                    const set=Storage.prototype.setItem;
+                    Storage.prototype.setItem=function(k,v){if(this===localStorage&&k===key)window.__profileWrites++;return set.call(this,k,v);};
+                },storageKey);
+                await page.goto(baseUrl,{waitUntil:'domcontentloaded'});await entered(page);await ready(page);
+                const original=await readProfile(page);
+                const change=async prefs=>other.evaluate(({key,prefs})=>localStorage.setItem(key,JSON.stringify({...JSON.parse(localStorage.getItem(key)),...prefs})),{key:storageKey,prefs});
+                const ui=async values=>page.waitForFunction(p=>{
+                    const x=id=>document.getElementById(id);
+                    return x('sound-icon').textContent=== (p.isMuted?'volume_off':'volume_up') &&
+                        x('volume-slider').value===String(p.isMuted?-40:p.volumeDb) &&
+                        document.body.classList.contains('text-large')===p.textSize.includes('large') &&
+                        document.body.classList.contains('reduce-motion')===p.reduceMotion &&
+                        x('dark-mode-toggle').classList.contains('bg-indigo-500')===p.darkMode;
+                },values);
+                const writes=await page.evaluate(()=>window.__profileWrites);
+                const on={darkMode:true,textSize:'large',reduceMotion:true,volumeDb:-8,isMuted:false};
+                await change(on);await ui(on);
+                const off={darkMode:false,textSize:'normal',reduceMotion:false,volumeDb:-28,isMuted:true};
+                await change(off);await ui(off);
+                assert.equal(await page.evaluate(()=>window.__profileWrites),writes,'受信のみで保存しない');
+                await page.evaluate(()=>window.__blockStorageEvent=true);
+                const externalRecords={loginCount:10,playCounts:{'color-lab':22},extraRecord:{value:7}};
+                await change({isMuted:false,volumeDb:-8,...externalRecords});
+                await page.waitForTimeout(80);
+                if(width<768){await openMenu(page);await page.locator('#dropdown-menu [data-action="open-settings"]').click();}
+                else await page.locator('[data-action="open-settings"]').filter({visible:true}).click();
+                await page.locator('#dark-mode-toggle').click();
+                assert.deepEqual(await readProfile(page),{...original,...externalRecords,isMuted:false,volumeDb:-8,darkMode:true});
+                await ui({...off,isMuted:false,volumeDb:-8,darkMode:true});
+                // 最小音量はミュートとし、通知前に他タブが設定した復帰音量を保持する。
+                await change({volumeDb:-16});
+                await page.locator('#volume-slider').fill('-40');
+                assert.deepEqual(await readProfile(page),{...original,...externalRecords,isMuted:true,volumeDb:-16,darkMode:true});
+                await page.locator('#settings-sound-toggle').click();
+                assert.deepEqual(await readProfile(page),{...original,...externalRecords,isMuted:false,volumeDb:-16,darkMode:true});
+                await ui({...off,isMuted:false,volumeDb:-16,darkMode:true});
+                assert.deepEqual(errors,[]);
+            } finally { await context.close(); }
+        });
+    }
+});
