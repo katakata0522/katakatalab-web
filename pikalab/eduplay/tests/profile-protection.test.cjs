@@ -64,3 +64,68 @@ test('Invalid volume dB values keep the quiet default without changing the profi
         assert.equal(writes, 0, raw);
     }
 });
+
+
+function splitRuntime(values, deny = new Set()) {
+    const records = new Map(Object.entries(values)), writes = [], listeners = {};
+    const storage = {
+        getItem(key) { if (deny.has(key)) throw Error('blocked'); return records.has(key) ? records.get(key) : null; },
+        setItem(key, value) { writes.push(key); records.set(key, value); },
+    };
+    const spoken = [], canceled = [];
+    const scope = { localStorage: storage, console: { log() {}, warn() {}, error() {} },
+        setTimeout() {}, addEventListener(name, cb) { listeners[name] = cb; },
+        speechSynthesis: { getVoices: () => [], speak: u => spoken.push(u), cancel: () => canceled.push(true) } };
+    scope.window = scope;
+    const context = vm.createContext(scope); vm.runInContext(source, context);
+    return { records, writes, canceled, storage, deny,
+        read: () => vm.runInContext('({isOn:EduSound.isOn,volume:EduSound.volume})',context),
+        load: () => vm.runInContext('loadEduSoundSettings(localStorage)',context),
+        save: (on,volume) => vm.runInContext('saveEduSoundSettings(localStorage,'+on+','+volume+')',context),
+        award: () => vm.runInContext('EduUtils.awardEduplayBadge()',context),
+        event: (key, area=storage) => listeners.storage?.({key,storageArea:area}) };
+}
+const currentKey='pikalab_profile_v1', legacyKey='wonder_school_profile_v2';
+const currentProfile={name:'QA',isMuted:true,volumeDb:-40,badges:['current'],visitCounts:{eduplay:7},unknown:'keep'};
+const legacyProfile={name:'QA-old',isMuted:false,volumeDb:-20,badges:['legacy']};
+
+test('EduPlay prefers the current TOP profile and writes only the latest authoritative record',()=>{
+    const c=JSON.stringify(currentProfile), l=JSON.stringify(legacyProfile);
+    const t=splitRuntime({[currentKey]:c,[legacyKey]:l});
+    assert.equal(t.read().isOn,false);
+    assert.equal(t.read().volume,0.1);
+    assert.equal(t.save(true,0.25),true);
+    const after=JSON.parse(t.records.get(currentKey));
+    assert.equal(after.isMuted,false); assert.equal(after.unknown,'keep');
+    assert.deepEqual(after.visitCounts,{eduplay:7});
+    assert.equal(t.records.get(legacyKey),l);
+    t.award();t.award();
+    assert.deepEqual(JSON.parse(t.records.get(currentKey)).badges,['current','eduplay']);
+    assert.deepEqual(t.writes,[currentKey,currentKey]);
+});
+
+test('Missing current profile uses the legacy key, unreadable current is never replaced by legacy',()=>{
+    const l=JSON.stringify(legacyProfile);
+    const legacy=splitRuntime({[legacyKey]:l});
+    assert.equal(legacy.read().isOn,true);
+    assert.equal(legacy.save(false,0.2),true); assert.equal(legacy.writes[0],legacyKey);
+    for(const raw of ['{broken','', 'null','[]','false']) {
+        const t=splitRuntime({[currentKey]:raw,[legacyKey]:l});
+        assert.equal(t.save(false,0.2),false);t.award();
+        assert.equal(t.records.get(currentKey),raw);assert.equal(t.records.get(legacyKey),l);
+        assert.equal(t.writes.length,0);
+    }
+    const t=splitRuntime({[currentKey]:JSON.stringify(currentProfile),[legacyKey]:l},new Set([currentKey]));
+    assert.equal(t.save(false,0.2),false);t.award();assert.equal(t.writes.length,0);
+});
+
+test('EduPlay reads cross-tab current mute changes without writing, and ignores unrelated/denied updates',()=>{
+    const t=splitRuntime({[currentKey]:JSON.stringify({...currentProfile,isMuted:false})});
+    t.records.set(currentKey,JSON.stringify({...currentProfile,isMuted:true}));
+    t.event('unrelated');assert.equal(t.read().isOn,true);
+    t.event(currentKey,{});assert.equal(t.read().isOn,true);
+    t.event(currentKey);assert.equal(t.read().isOn,false);assert.equal(t.canceled.length,1);
+    t.records.set(currentKey,JSON.stringify({...currentProfile,isMuted:false}));
+    t.deny.add(currentKey);t.event(currentKey);assert.equal(t.read().isOn,false);
+    t.deny.delete(currentKey);t.event(currentKey);assert.equal(t.read().isOn,true);assert.equal(t.writes.length,0);
+});

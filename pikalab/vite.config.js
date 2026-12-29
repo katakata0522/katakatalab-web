@@ -32,7 +32,13 @@ const lessonScripts = {
   'kotowaza_quiz/index.html': ['../data/idioms.js', 'script.js'],
   'fraction_lab/index.html': ['script.js'],
   'manabi_land/index.html': ['script.js'],
-  'eduplay/zukan.html': ['common.js'],
+  'eduplay/index.html': ['../js/shared-profile-write.js', 'common.js'],
+  'eduplay/hiragana.html': ['../js/shared-profile-write.js', 'common.js'],
+  'eduplay/matching.html': ['../js/shared-profile-write.js', 'common.js'],
+  'eduplay/piano.html': ['../js/shared-profile-write.js', 'common.js'],
+  'eduplay/puzzle.html': ['../js/shared-profile-write.js', 'common.js'],
+  'eduplay/shopping.html': ['../js/shared-profile-write.js', 'common.js'],
+  'eduplay/zukan.html': ['../js/shared-profile-write.js', 'common.js'],
   'science_maker/index.html': ['topics.js', 'script.js'],
 };
 
@@ -45,8 +51,8 @@ function versionLessonScripts(html, context) {
     (tag, attribute, quote, source) => {
       if (!sources.includes(source)) return tag;
       const science = directory === 'science_maker';
-      const children = science && source === 'script.js' ? ['script-core.js', 'summer-support.js'] : [];
-      const versionKey = directory === 'eduplay' ? 'eduplay_rev' : (science ? 'science_rev' : 'v');
+      const children = science && source === 'script.js' ? ['script-core.js', 'summer-support.js'] : (directory === 'eduplay' && source === 'common.js' ? ['../js/shared-profile-write.js'] : []);
+      const versionKey = source === '../js/shared-profile-write.js' ? 'profile_rev' : (directory === 'eduplay' ? 'eduplay_rev' : (science ? 'science_rev' : 'v'));
       return attribute + quote + contentVersionedScript(directory, source, versionKey, children) + quote;
     });
 }
@@ -102,7 +108,7 @@ function pwaPrecacheAssets() {
   const assets = [
     'focus_studio/manifest.json', 'space_lab/manifest.json', 'science_maker/manifest.json',
     'science_maker/script.js', 'science_maker/script-core.js', 'science_maker/summer-support.js',
-    'science_maker/topics.js', 'js/qrcode.min.js', 'eduplay/common.js'
+    'science_maker/topics.js', 'js/qrcode.min.js', 'eduplay/common.js', 'js/shared-profile-write.js'
   ];
   return {
     name: 'pikalab-pwa-precache-assets',
@@ -164,7 +170,7 @@ export default defineConfig({
         // 複数ページ構成なので、各ラボへの遷移をトップHTMLへ置き換えない
         navigateFallback: null,
         // 教材専用の版パラメーターだけを除外。汎用の ?v= は他教材に影響するので残す。
-        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^science_rev$/, /^eduplay_rev$/],
+        ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^science_rev$/, /^eduplay_rev$/, /^profile_rev$/],
         // 外部フォントはブラウザーのstyle-src・font-srcとHTTPキャッシュに任せる。
         // Workerのfetchは本番のconnect-src 'self'により外部へ接続できない。
         runtimeCaching: [

@@ -148,3 +148,15 @@ test('再開待ちの古い同じ鍵盤を解除し再入力しても一度だ�
     r.resume(); await settle();
     assert.equal(r.calls.filter(c => c[0] === 'start').length, 1);
 });
+
+test('別タブの消音・解除で再開待ち中の旧鍵盤を発音しない', async () => {
+    const r = runtime('deferred');
+    r.context.EduSound.soundRevision = 0;
+    r.click();
+    r.context.EduSound.isOn = false; r.context.EduSound.soundRevision++;
+    r.context.EduSound.isOn = true; r.context.EduSound.soundRevision++;
+    r.resume(); await settle();
+    assert.equal(r.calls.filter(c => c[0] === 'start').length, 0);
+    r.release(); r.click(2); await settle();
+    assert.equal(r.calls.filter(c => c[0] === 'start').length, 1);
+});
