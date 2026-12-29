@@ -12,6 +12,7 @@ const dist = path.resolve(process.env.PIKALAB_DIST_ROOT || path.join(root, 'dist
 const baselineDist = process.env.FRACTION_LAB_BASELINE_ROOT ? path.resolve(process.env.FRACTION_LAB_BASELINE_ROOT) : null;
 const artifactDir = path.join(root, 'visual-guard-artifacts', 'fraction');
 const PROFILE = 'wonder_school_profile_v2';
+const CURRENT_PROFILE = 'pikalab_profile_v1';
 const VIEWPORTS = [{ width: 320, height: 740 }, { width: 390, height: 844 },
     { width: 667, height: 375 }, { width: 1280, height: 900 }];
 const TABS = ['whatis', 'visual', 'compare', 'calc', 'sub', 'secret'];
@@ -475,7 +476,14 @@ async function modalSuite() {
 async function storageSuite() {
     await runCase('settings-persist-and-preserve-shared-profile', async (page, record) => {
         await openModal(page, 'settings-modal'); await page.locator('#dark-mode-toggle').click(); await page.locator('#motion-toggle').click();
+        assert.equal(await page.locator('body').evaluate(node => node.classList.contains('theme-light')), true);
+        assert.equal(await page.locator('body').evaluate(node => node.classList.contains('reduced-motion')), true);
         await page.keyboard.press('Escape');
+        // 共有Web Locksの完了前に読み取ると古い値になる。画面反映と永続化を別々に検証する。
+        await page.waitForFunction(key => {
+            const saved = JSON.parse(localStorage.getItem(key));
+            return saved?.darkMode === false && saved.reduceMotion === true;
+        }, PROFILE);
         const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), PROFILE);
         assert.equal(stored.darkMode, false); assert.equal(stored.reduceMotion, true);
         assert.deepEqual(stored.unrelatedLab, { keep: 'shared-profile-value', count: 17 });
@@ -487,6 +495,27 @@ async function storageSuite() {
         await tab(page, 'visual'); await range(page, '#vis-denom', 8); await range(page, '#vis-numer', 3);
         assert.equal(await text(page, '#vis-display'), '3/8'); record.savedProfile = stored;
     }, { storage: { [PROFILE]: JSON.stringify({ darkMode: true, reduceMotion: false, unrelatedLab: { keep: 'shared-profile-value', count: 17 } }) } });
+    const legacyRecord = JSON.stringify({ darkMode: false, reduceMotion: true, legacyOnly: 'keep' });
+    const canonicalRecord = { darkMode: true, reduceMotion: false, visitEpochV1: '00000000-0000-4000-8000-000000000001',
+        playCounts: { 'color-lab': 3 }, badges: ['color-lab'], unrelatedLab: { keep: 17 } };
+    await runCase('settings-current-profile-preferred-and-legacy-preserved', async page => {
+        await openModal(page, 'settings-modal');
+        assert.equal(await page.locator('#dark-mode-toggle').getAttribute('aria-pressed'), 'true');
+        assert.equal(await page.locator('#motion-toggle').getAttribute('aria-pressed'), 'false');
+        await page.locator('#dark-mode-toggle').click(); await page.locator('#motion-toggle').click();
+        await page.waitForFunction(key => { const saved = JSON.parse(localStorage.getItem(key));
+            return saved?.darkMode === false && saved.reduceMotion === true; }, CURRENT_PROFILE);
+        const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), CURRENT_PROFILE);
+        assert.equal(stored.darkMode, false); assert.equal(stored.reduceMotion, true);
+        assert.deepEqual(stored.playCounts, canonicalRecord.playCounts);
+        assert.deepEqual(stored.badges, canonicalRecord.badges);
+        assert.deepEqual(stored.unrelatedLab, canonicalRecord.unrelatedLab);
+        assert.equal(stored.visitEpochV1, canonicalRecord.visitEpochV1);
+        assert.equal(await page.evaluate(key => localStorage.getItem(key), PROFILE), legacyRecord);
+        await page.reload({ waitUntil: 'load' }); await page.locator('#fraction-check-question-area button').first().waitFor();
+        assert.equal(await page.locator('body').evaluate(node => node.classList.contains('theme-light')), true);
+        assert.equal(await page.locator('body').evaluate(node => node.classList.contains('reduced-motion')), true);
+    }, { storage: { [CURRENT_PROFILE]: JSON.stringify(canonicalRecord), [PROFILE]: legacyRecord } });
     const corrupt = [['malformed', '{broken'], ['null', 'null'], ['array', '[1,2]'], ['number', '42'],
         ['boolean', 'false'], ['string', '""'], ['empty', ''],
         ['wrong-types', JSON.stringify({ darkMode: 'false', reduceMotion: 1, unrelatedLab: 'keep' })]];
@@ -494,6 +523,10 @@ async function storageSuite() {
         assert.equal(await page.locator('body').evaluate(node => node.classList.contains('theme-light')), false);
         await openModal(page, 'settings-modal'); await page.locator('#dark-mode-toggle').click(); await page.keyboard.press('Escape');
         assert.equal(await page.locator('body').evaluate(node => node.classList.contains('theme-light')), true);
+        if (name === 'wrong-types') {
+            await page.waitForFunction(key => { const saved = JSON.parse(localStorage.getItem(key));
+                return saved?.darkMode === false && typeof saved.reduceMotion === 'boolean'; }, PROFILE);
+        }
         const raw = await page.evaluate(key => localStorage.getItem(key), PROFILE);
         if (name === 'wrong-types') {
             const stored = JSON.parse(raw);
