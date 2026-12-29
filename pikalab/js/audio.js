@@ -159,9 +159,8 @@ export function toggleMute() {
     // プロフィールへ保存
     userProfile.isMuted = isMuted;
     saveProfile();
-
-    updateSoundIcon();
-    updateVolumeSliderUI();
+    // 共通音声を使うLabでも、保存前の最新音量の取り込みを出力に反映する。
+    restoreAudioSettings();
 
     if (!isMuted && isAudioStarted) {
         playSound('click');
@@ -189,11 +188,11 @@ export function setVolume(val) {
 
     // プロフィールへ保存
     userProfile.isMuted = isMuted;
-    userProfile.volumeDb = preMuteVolumeDb;
+    // 最小位置は消音の選択だけ。別タブの最新の復帰音量を上書きしない。
+    if (db > -40) userProfile.volumeDb = preMuteVolumeDb;
     saveProfile();
-
-    updateSoundIcon();
-    updateVolumeSliderUI();
+    // 共通音声を使うLabでも、保存前の最新音量の取り込みを出力に反映する。
+    restoreAudioSettings();
 }
 
 /**

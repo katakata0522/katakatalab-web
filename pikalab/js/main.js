@@ -4,7 +4,7 @@
  * @version 7.5
  */
 
-import { TAB_BUTTON_IDS, TIMING, RADAR_CHART_CONFIG, GENRE_MAPPING } from './constants.js';
+import { TAB_BUTTON_IDS, TIMING, RADAR_CHART_CONFIG, GENRE_MAPPING, STORAGE_KEY } from './constants.js';
 import {
     startAudio,
     playSound,
@@ -17,6 +17,7 @@ import {
 import {
     userProfile,
     loadProfile,
+    syncExternalProfilePreferences,
     isProfileReadUnavailable,
     isTemporaryProfile,
     beginTemporaryProfile,
@@ -426,6 +427,16 @@ function init() {
     // プロフィール読み込み
     const hasProfile = loadProfile();
     restoreAudioSettings();
+    const refreshPreferences = () => {
+        restoreAudioSettings();
+        applyTheme();
+        applyUserSettings(true);
+    };
+    window.addEventListener('storage', event => {
+        if (event.storageArea !== localStorage || (event.key !== STORAGE_KEY && event.key !== null)) return;
+        if (syncExternalProfilePreferences()) refreshPreferences();
+    });
+    window.addEventListener('pikalab-profile-preferences-synced', refreshPreferences);
     const modal = document.getElementById('login-modal');
     const main = document.getElementById('main-interface');
 

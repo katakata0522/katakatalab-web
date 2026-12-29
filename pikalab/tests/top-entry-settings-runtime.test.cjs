@@ -279,3 +279,15 @@ test('通常時のログイン画面と一時利用案内は変わらない', ()
     s.context.enterTemporaryLab();
     assert.equal(s.timers.length, 0);
 });
+
+test('音量最小位置は別タブの復帰音量を古い値で書き換えない', () => {
+    const s = setupAudio({isMuted:false,volumeDb:-28});
+    s.context.restoreAudioSettings();
+    s.context.userProfile.volumeDb=-8;
+    s.context.setVolume('-40');
+    assert.equal(s.context.userProfile.volumeDb,-8);
+    assert.equal(s.context.userProfile.isMuted,true);
+    s.context.restoreAudioSettings();
+    s.context.toggleMute();
+    assert.equal(s.slider.value,-8);
+});

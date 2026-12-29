@@ -33,6 +33,14 @@ let profileUpdateDepth = 0;
 let profileSavePending = false;
 let profileReadUnavailable = false;
 let temporaryProfile = false;
+let canonicalWasStored = false;
+const preferenceKeys = new Set(['darkMode', 'textSize', 'reduceMotion', 'volumeDb', 'isMuted']);
+const dirtyPreferences = new Set();
+let lastLocalRecordSnapshot = null;
+
+function snapshotLocalRecords() {
+    return JSON.stringify(Object.fromEntries(Object.entries(_userProfile).filter(([key]) => !preferenceKeys.has(key))));
+}
 
 /** 初回に記録を読めない状態と、本人が選んだ一時利用を区別する。 */
 export function isProfileReadUnavailable() {
@@ -47,6 +55,7 @@ export function isTemporaryProfile() {
 export function beginTemporaryProfile() {
     if (!isProfileReadUnavailable()) return false;
     temporaryProfile = true;
+    dirtyPreferences.clear();
     Object.assign(_userProfile, createDefaultProfile());
     return true;
 }
@@ -137,27 +146,96 @@ export const userProfile = new Proxy(_userProfile, {
     },
     set(target, prop, value) {
         target[prop] = value;
+        if (preferenceKeys.has(prop)) dirtyPreferences.add(prop);
         return true;
     }
 });
 
-/**
- * プロフィールを保存
- * LocalStorageの容量超過時のエラーハンドリングを追加
- */
+/** 現行プロフィールだけを確認する。読込不能・破損時に旧キーへ戻さない。 */
+function readCurrentPreferences() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new Error('Invalid current profile');
+    }
+    return data;
+}
+
+/** 別タブからの変更は設定だけ反映し、このタブの未保存の選択は優先する。 */
+function mergeExternalPreferences(data) {
+    let changed = false;
+    for (const key of preferenceKeys) {
+        if (dirtyPreferences.has(key)) continue;
+        let value = data[key];
+        if (key === 'textSize') {
+            if (value !== 'normal' && value !== 'large') continue;
+        } else if (key === 'volumeDb') {
+            if (!Number.isFinite(value)) continue;
+            value = Math.max(-40, Math.min(0, value));
+        } else if (typeof value !== 'boolean') continue;
+        if (_userProfile[key] !== value) {
+            _userProfile[key] = value;
+            changed = true;
+        }
+    }
+    return changed;
+}
+
+export function syncExternalProfilePreferences() {
+    if (profileReadUnavailable || temporaryProfile || !canonicalWasStored) return false;
+    try {
+        const data = readCurrentPreferences();
+        if (!data) return false;
+        return mergeExternalPreferences(data);
+    } catch (e) {
+        console.error('Failed to sync profile preferences:', e);
+        return false;
+    }
+}
+
+function persistProfile(refreshPreferences) {
+    try {
+        let payload = _userProfile;
+        const recordSnapshot = snapshotLocalRecords();
+        if (refreshPreferences) {
+            const current = readCurrentPreferences();
+            // 別タブで削除された保存内容を、古いスナップショットから復活させない。
+            if (canonicalWasStored && !current) return false;
+            // 初回ログイン中に別タブが保存したプロフィールを上書きしない。
+            if (!canonicalWasStored && current) return false;
+            if (current && mergeExternalPreferences(current)) {
+                // storage通知が未到着でも、保存前に取り込んだ設定を画面に反映する。
+                if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+                    window.dispatchEvent(new Event('pikalab-profile-preferences-synced'));
+                }
+            }
+            // 設定保存だけなら、他タブで更新された訪問記録などを古い画面から上書きしない。
+            // 訪問記録自体の同時更新の統合は別の問題なので、既存の処理に任せる。
+            if (current && recordSnapshot === lastLocalRecordSnapshot) {
+                payload = { ...current };
+                for (const key of preferenceKeys) payload[key] = _userProfile[key];
+            }
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        lastLocalRecordSnapshot = recordSnapshot;
+        canonicalWasStored = true;
+        dirtyPreferences.clear();
+        return true;
+    } catch (e) {
+        console.error('Failed to save profile:', e);
+        return false;
+    }
+}
+
+/** 一時利用・読込不能状態は保存せず、連続更新は一度だけ保存する。 */
 export function saveProfile() {
     if (profileReadUnavailable || temporaryProfile) return false;
     if (profileUpdateDepth > 0) {
         profileSavePending = true;
         return false;
     }
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(_userProfile));
-        return true;
-    } catch (e) {
-        console.error('Failed to save profile:', e);
-        return false;
-    }
+    return persistProfile(true);
 }
 
 /**
@@ -213,7 +291,9 @@ export function loadProfile() {
         return false;
     }
     Object.assign(_userProfile, normalizeProfileData(parsed));
-    const persisted = saveProfile();
+    dirtyPreferences.clear();
+    canonicalWasStored = !fromLegacy;
+    const persisted = persistProfile(false);
     if (fromLegacy && persisted) {
         try {
             localStorage.removeItem(STORAGE_KEY_LEGACY);

@@ -346,17 +346,17 @@ export function toggleMotion(shouldSave = true) {
  * ユーザー設定を適用（ページロード時）
  * プロファイルから読み込んだ設定をUIに反映
  */
-export function applyUserSettings() {
+export function applyUserSettings(sync = false) {
     // テキストサイズを復元（ヘルパー関数を使用）
     const textSize = userProfile.textSize || 'normal';
-    if (textSize === 'large') {
+    if (sync || textSize === 'large') {
         updateTextSizeUI(textSize);
     }
 
     // 動きを減らすモードを復元
-    if (userProfile.reduceMotion) {
-        document.body.classList.add('reduce-motion');
-        updateToggleSwitch('motion-toggle', 'motion-knob', true);
+    if (userProfile.reduceMotion || sync) {
+        document.body.classList.toggle('reduce-motion', Boolean(userProfile.reduceMotion));
+        updateToggleSwitch('motion-toggle', 'motion-knob', Boolean(userProfile.reduceMotion));
     }
 }
 

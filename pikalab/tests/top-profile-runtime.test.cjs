@@ -134,3 +134,117 @@ test('再読み込み後は既存記録を復元し、空の保存先だけ通�
     assert.equal(empty.saveProfile(), true);
     assert.equal(JSON.parse(empty.data[seed.STORAGE_KEY]).name, 'New');
 });
+
+test('別タブの設定だけを読み取り、読取操作では保存しない', () => {
+    const s = setup();
+    s.data[s.STORAGE_KEY] = JSON.stringify({name:'Existing', loginCount:9, badges:['color-lab'], playCounts:{'color-lab':21}, darkMode:false, textSize:'normal', reduceMotion:false, volumeDb:-28, isMuted:true});
+    assert.equal(s.loadProfile(), true);
+    const original = JSON.parse(s.data[s.STORAGE_KEY]);
+    const external = {...original, darkMode:true, textSize:'large', reduceMotion:true, volumeDb:-8, isMuted:false};
+    s.data[s.STORAGE_KEY] = JSON.stringify(external);
+    s.resetCounts();
+    assert.equal(s.syncExternalProfilePreferences(), true);
+    for (const key of ['darkMode','textSize','reduceMotion','volumeDb','isMuted']) assert.equal(s.userProfile[key],external[key]);
+    assert.equal(s.userProfile.loginCount,9);
+    assert.equal(s.userProfile.playCounts['color-lab'],21);
+    assert.equal(s.counts.writes,0);
+    s.data[s.STORAGE_KEY] = JSON.stringify(original);
+    assert.equal(s.syncExternalProfilePreferences(),true);
+    for (const key of ['darkMode','textSize','reduceMotion','volumeDb','isMuted']) assert.equal(s.userProfile[key],original[key]);
+    assert.equal(s.counts.writes,0);
+});
+
+test('別タブ通知の到着前でも、操作対象以外の最新設定を古い値で上書きしない', () => {
+    const s = setup();
+    s.data[s.STORAGE_KEY] = JSON.stringify({name:'Existing', loginCount:9, badges:['color-lab'], playCounts:{'color-lab':21}, volumeDb:-28, isMuted:true});
+    s.loadProfile();
+    const external = {...JSON.parse(s.data[s.STORAGE_KEY]), isMuted:false, volumeDb:-8, textSize:'large', reduceMotion:true};
+    s.data[s.STORAGE_KEY] = JSON.stringify(external);
+    s.userProfile.darkMode = true;
+    assert.equal(s.saveProfile(),true);
+    assert.deepEqual(JSON.parse(s.data[s.STORAGE_KEY]),{...external,darkMode:true});
+});
+
+test('書込失敗後の明示的な選択を別タブの変更で消さず、再保存時に他設定を反映する', () => {
+    let s, denied=false; const data={};
+    s=setup({storage:{getItem:key=>data[key]??null,setItem(key,value){if(denied)throw Error('quota');data[key]=value;}}});
+    data[s.STORAGE_KEY]=JSON.stringify({name:'Existing',darkMode:false,isMuted:true,volumeDb:-28});
+    s.loadProfile();
+    denied=true;
+    s.userProfile.darkMode=true;
+    assert.equal(s.saveProfile(),false);
+    const external={...JSON.parse(data[s.STORAGE_KEY]),isMuted:false,volumeDb:-8};
+    data[s.STORAGE_KEY]=JSON.stringify(external);
+    assert.equal(s.syncExternalProfilePreferences(),true);
+    assert.equal(s.userProfile.darkMode,true);
+    assert.equal(s.userProfile.isMuted,false);
+    denied=false;
+    assert.equal(s.saveProfile(),true);
+    assert.deepEqual(JSON.parse(data[s.STORAGE_KEY]),{...external,darkMode:true});
+});
+
+test('表示後に読取拒否・破損・削除された現行キーを上書きしない', () => {
+    let s, denied=false,writes=0; const data={};
+    s=setup({storage:{getItem(key){if(denied)throw Error('denied');return data[key]??null;},setItem(key,value){writes++;data[key]=value;}}});
+    data[s.STORAGE_KEY]=JSON.stringify({name:'Existing',darkMode:false,isMuted:true});
+    s.loadProfile();
+    const original=data[s.STORAGE_KEY];
+    const initialWrites=writes;
+    denied=true;
+    s.userProfile.darkMode=true;
+    assert.equal(s.syncExternalProfilePreferences(),false);
+    assert.equal(s.saveProfile(),false);
+    assert.equal(data[s.STORAGE_KEY],original);
+    denied=false;
+    for (const raw of ['{','null','[]','42']) {
+        data[s.STORAGE_KEY]=raw;
+        assert.equal(s.syncExternalProfilePreferences(),false);
+        assert.equal(s.saveProfile(),false);
+        assert.equal(data[s.STORAGE_KEY],raw);
+    }
+    delete data[s.STORAGE_KEY];
+    assert.equal(s.saveProfile(),false);
+    assert.equal(data[s.STORAGE_KEY],undefined);
+    assert.equal(writes,initialWrites);
+});
+
+test('別タブの不正な設定型は採用しない', () => {
+    const s=setup();
+    s.data[s.STORAGE_KEY]=JSON.stringify({name:'Existing',darkMode:true,reduceMotion:true,textSize:'large',isMuted:true,volumeDb:-28});
+    s.loadProfile();
+    const current=JSON.parse(s.data[s.STORAGE_KEY]);
+    s.data[s.STORAGE_KEY]=JSON.stringify({...current,darkMode:'false',reduceMotion:null,textSize:'unknown',isMuted:0,volumeDb:'-8'});
+    assert.equal(s.syncExternalProfilePreferences(),false);
+    for(const key of ['darkMode','reduceMotion','textSize','isMuted','volumeDb']) assert.equal(s.userProfile[key],current[key]);
+});
+
+test('新規入室前に別タブが保存したプロフィールと一時利用時の元データを上書きしない', () => {
+    const s=setup();
+    assert.equal(s.loadProfile(),false);
+    s.data[s.STORAGE_KEY]=JSON.stringify({name:'Other tab',isMuted:true});
+    s.userProfile.name='New';
+    assert.equal(s.syncExternalProfilePreferences(),false);
+    assert.equal(s.saveProfile(),false);
+    assert.equal(JSON.parse(s.data[s.STORAGE_KEY]).name,'Other tab');
+    let denied=true; const guest=setup({storage:{getItem(){if(denied)throw Error('denied');return '{"name":"Existing","isMuted":true}';},setItem(){throw Error('must not write');}}});
+    assert.equal(guest.loadProfile(),false);
+    assert.equal(guest.beginTemporaryProfile(),true);
+    denied=false;
+    assert.equal(guest.syncExternalProfilePreferences(),false);
+    assert.equal(guest.saveProfile(),false);
+    assert.equal(guest.userProfile.name,'ゲスト');
+});
+
+test('設定だけを保存する場合は別タブで更新された訪問記録と未知の項目も保持する', () => {
+    const s=setup();
+    s.data[s.STORAGE_KEY]=JSON.stringify({name:'Existing',loginCount:9,playCounts:{'color-lab':21},isMuted:true});
+    s.loadProfile();
+    const external={...JSON.parse(s.data[s.STORAGE_KEY]),loginCount:10,playCounts:{'color-lab':22},extraRecord:{a:7},isMuted:false,volumeDb:-8};
+    s.data[s.STORAGE_KEY]=JSON.stringify(external);
+    s.userProfile.darkMode=true;
+    assert.equal(s.saveProfile(),true);
+    assert.deepEqual(JSON.parse(s.data[s.STORAGE_KEY]),{...external,darkMode:true});
+    s.userProfile.textSize='large';
+    assert.equal(s.saveProfile(),true);
+    assert.deepEqual(JSON.parse(s.data[s.STORAGE_KEY]),{...external,darkMode:true,textSize:'large'});
+});

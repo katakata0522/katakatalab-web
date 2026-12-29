@@ -64,7 +64,7 @@ function setup({ baseline, stored = {}, storage, catalog, confirmReset = false }
         if (baseline && file === 'apps.js') source = source.replace(/const TAB_BUTTON_IDS = \[.*?\];/, '');
         vm.runInContext(source, context, { filename });
     }
-    vm.runInContext('this.api = { renderAppCards, setCategory, setSearchTerm, filterApps, launchApp, getTodayMissionApp, loadProfile, saveProfile, addBadge, recordRecentApp, userProfile, updateRecentUI, STORAGE_KEY, STORAGE_KEY_LEGACY, TIMING, normalizeProfileData }; if (typeof batchProfileUpdates === "function") this.api.batchProfileUpdates = batchProfileUpdates; if (typeof beginTemporaryProfile === "function") Object.assign(this.api, { beginTemporaryProfile, isProfileReadUnavailable, isTemporaryProfile, resetUserData });', context);
+    vm.runInContext('this.api = { renderAppCards, setCategory, setSearchTerm, filterApps, launchApp, getTodayMissionApp, loadProfile, saveProfile, addBadge, recordRecentApp, userProfile, updateRecentUI, STORAGE_KEY, STORAGE_KEY_LEGACY, TIMING, normalizeProfileData }; if (typeof syncExternalProfilePreferences === "function") this.api.syncExternalProfilePreferences = syncExternalProfilePreferences; if (typeof batchProfileUpdates === "function") this.api.batchProfileUpdates = batchProfileUpdates; if (typeof beginTemporaryProfile === "function") Object.assign(this.api, { beginTemporaryProfile, isProfileReadUnavailable, isTemporaryProfile, resetUserData });', context);
     function advance(ms) {
         const end = now + ms;
         while (true) {
