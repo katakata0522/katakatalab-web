@@ -3,7 +3,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
 
-function setup({ baseline, stored = {}, storage, catalog, confirmReset = false } = {}) {
+function setup({ baseline, stored = {}, storage, catalog, confirmReset = false, locks } = {}) {
     const counts = { queries: 0, textReads: 0, classWrites: 0, writes: 0, listeners: 0, menuCloses: 0 };
     const elements = new Map();
     let now = 0, sequence = 0, reloads = 0;
@@ -57,6 +57,12 @@ function setup({ baseline, stored = {}, storage, catalog, confirmReset = false }
         setTimeout(fn, delay) { const id = ++sequence; timers.set(id, { fn, at: now + delay }); return id; },
         clearTimeout: id => timers.delete(id)
     };
+    if (locks) {
+        context.navigator = { locks };
+        context.window = { navigator: context.navigator, addEventListener() {}, dispatchEvent() {} };
+        context.crypto = require('node:crypto');
+        context.Event = class { constructor(type) { this.type = type; } };
+    }
     vm.createContext(context);
     for (const file of ['constants.js','profile.js','apps.js']) {
         const filename = baseline && file !== 'constants.js' ? path.join(baseline, file) : path.join(root,'js',file);
@@ -64,7 +70,7 @@ function setup({ baseline, stored = {}, storage, catalog, confirmReset = false }
         if (baseline && file === 'apps.js') source = source.replace(/const TAB_BUTTON_IDS = \[.*?\];/, '');
         vm.runInContext(source, context, { filename });
     }
-    vm.runInContext('this.api = { renderAppCards, setCategory, setSearchTerm, filterApps, launchApp, getTodayMissionApp, loadProfile, saveProfile, addBadge, recordRecentApp, userProfile, updateRecentUI, STORAGE_KEY, STORAGE_KEY_LEGACY, TIMING, normalizeProfileData }; if (typeof syncExternalProfileRecords === "function") this.api.syncExternalProfileRecords = syncExternalProfileRecords; if (typeof syncExternalProfilePreferences === "function") this.api.syncExternalProfilePreferences = syncExternalProfilePreferences; if (typeof batchProfileUpdates === "function") this.api.batchProfileUpdates = batchProfileUpdates; if (typeof beginTemporaryProfile === "function") Object.assign(this.api, { beginTemporaryProfile, isProfileReadUnavailable, isTemporaryProfile, resetUserData });', context);
+    vm.runInContext('this.api = { renderAppCards, setCategory, setSearchTerm, filterApps, launchApp, getTodayMissionApp, loadProfile, saveProfile, addBadge, recordRecentApp, userProfile, updateRecentUI, STORAGE_KEY, STORAGE_KEY_LEGACY, TIMING, normalizeProfileData }; if (typeof waitForProfileReady === "function") this.api.waitForProfileReady = waitForProfileReady; if (typeof rememberLabVisit === "function") this.api.rememberLabVisit = rememberLabVisit; if (typeof validFieldIntent === "function") this.api.validFieldIntent = validFieldIntent; if (typeof syncExternalProfileRecords === "function") this.api.syncExternalProfileRecords = syncExternalProfileRecords; if (typeof syncExternalProfilePreferences === "function") this.api.syncExternalProfilePreferences = syncExternalProfilePreferences; if (typeof batchProfileUpdates === "function") this.api.batchProfileUpdates = batchProfileUpdates; if (typeof beginTemporaryProfile === "function") Object.assign(this.api, { beginTemporaryProfile, isProfileReadUnavailable, isTemporaryProfile, resetUserData });', context);
     function advance(ms) {
         const end = now + ms;
         while (true) {
