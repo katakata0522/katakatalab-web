@@ -13,6 +13,7 @@ const baselineDist = process.env.SPACE_LAB_BASELINE_ROOT ? path.resolve(process.
 const artifactDir = path.resolve(process.env.SPACE_LAB_ARTIFACT_DIR || path.join(root, 'visual-guard-artifacts', 'space'));
 const VIEWPORTS = [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1440, height: 900 }];
 const PROFILE = 'wonder_school_profile_v2';
+const CURRENT_PROFILE = 'pikalab_profile_v1';
 const KEYS = { visited: 'pikalab_spacelab_visited', solved: 'pikalab_spacelab_solved_quizzes', muted: 'pikalab_spacelab_bgm_muted', read: 'pikalab_spacelab_read_secrets', badge: 'pikalab_badge_space-lab' };
 const PLANETS = [
     { id: 'sun', name: '太陽 (Sun)', answers: [['光球', '約5,500度'], ['何というガス', '水素とヘリウム'], ['黒点', '周りより温度が低い']] },
@@ -750,13 +751,36 @@ async function loadingAndStorageSuite() {
     await runCase('mute-persistence-and-shared-profile-preservation', async (page, record, current) => {
         assert.equal(await page.locator('#bgm-icon-off').isVisible(), true);
         await toggleMute(page); assert.equal(await page.locator('#bgm-icon-on').isVisible(), true);
+        // UIは即時、共有保存はWeb Locksの完了を待って別々に検証。
+        await page.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.isMuted === false, PROFILE);
         const profile = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), PROFILE);
         assert.equal(profile.isMuted, false); assert.equal(profile.darkMode, true); assert.deepEqual(profile.unrelatedLab, { keep: 'space-fixture', count: 17 });
         assert.equal((await storage(page)).muted, 'false'); record.savedProfile = profile;
         await ready(current, candidateUrl, { reload: true }); assert.equal(await page.locator('#bgm-icon-on').isVisible(), true);
         await toggleMute(page); assert.equal(await page.locator('#bgm-icon-off').isVisible(), true);
+        await page.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.isMuted === true, PROFILE);
         await ready(current, candidateUrl, { reload: true }); assert.equal(await page.locator('#bgm-icon-off').isVisible(), true);
     }, { storage: { [PROFILE]: JSON.stringify({ isMuted: true, darkMode: true, unrelatedLab: { keep: 'space-fixture', count: 17 } }) } });
+    const legacyRecord = JSON.stringify({ isMuted: false, volumeDb: -8, legacyOnly: 'keep' });
+    const canonicalRecord = { isMuted: true, volumeDb: -30, darkMode: true, visitEpochV1: '00000000-0000-4000-8000-000000000001',
+        badges: ['color-lab'], playCounts: { 'color-lab': 3 }, unrelatedLab: { keep: 17 } };
+    await runCase('mute-current-profile-preferred-and-legacy-preserved', async (page, record, current) => {
+        assert.equal(await page.locator('#bgm-icon-off').isVisible(), true);
+        await toggleMute(page); assert.equal(await page.locator('#bgm-icon-on').isVisible(), true);
+        await page.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.isMuted === false, CURRENT_PROFILE);
+        const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), CURRENT_PROFILE);
+        assert.equal(stored.isMuted, false); assert.equal(stored.volumeDb, canonicalRecord.volumeDb);
+        assert.equal(stored.darkMode, canonicalRecord.darkMode);
+        assert.deepEqual(stored.badges, canonicalRecord.badges); assert.deepEqual(stored.playCounts, canonicalRecord.playCounts);
+        assert.deepEqual(stored.unrelatedLab, canonicalRecord.unrelatedLab); assert.equal(stored.visitEpochV1, canonicalRecord.visitEpochV1);
+        assert.equal(await page.evaluate(key => localStorage.getItem(key), PROFILE), legacyRecord);
+        assert.equal((await storage(page)).muted, 'false'); record.savedProfile = stored;
+        await ready(current, candidateUrl, { reload: true }); assert.equal(await page.locator('#bgm-icon-on').isVisible(), true);
+        await toggleMute(page); assert.equal(await page.locator('#bgm-icon-off').isVisible(), true);
+        await page.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.isMuted === true, CURRENT_PROFILE);
+        await ready(current, candidateUrl, { reload: true }); assert.equal(await page.locator('#bgm-icon-off').isVisible(), true);
+        assert.equal(await page.evaluate(key => localStorage.getItem(key), PROFILE), legacyRecord);
+    }, { storage: { [CURRENT_PROFILE]: JSON.stringify(canonicalRecord), [PROFILE]: legacyRecord } });
 }
 async function toggleMute(page) {
     const before = await page.locator('#bgm-icon-off').isVisible(); await page.locator('#bgm-toggle-btn').click();
