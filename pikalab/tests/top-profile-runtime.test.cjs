@@ -248,3 +248,144 @@ test('設定だけを保存する場合は別タブで更新された訪問記�
     assert.equal(s.saveProfile(),true);
     assert.deepEqual(JSON.parse(s.data[s.STORAGE_KEY]),{...external,darkMode:true,textSize:'large'});
 });
+
+function sharedVisitProfiles() {
+    const seed = setup();
+    const C = seed.STORAGE_KEY;
+    const data = {[C]: JSON.stringify({name:'Existing', avatar:'face', loginCount:9, badges:[], playCounts:{'typing-dojo':7}, recentApps:[], isMuted:true, volumeDb:-28, futureRecord:{kept:true}})};
+    let writes=0, denyA=false, readA=0, betweenA=null, rejectARead=false;
+    const make = isA => setup({confirmReset:true,storage:{
+        getItem(key) {
+            if (isA && key === C) {
+                if (rejectARead) throw Error('denied');
+                if (betweenA && ++readA === 2) { data[C]=JSON.stringify(betweenA(JSON.parse(data[C])));betweenA=null; }
+            }
+            return data[key]??null;
+        },
+        setItem(key,value){if(isA&&denyA)throw Error('quota');writes++;data[key]=value;},
+        removeItem(key){delete data[key];}
+    }});
+    const a=make(true),b=make(false);
+    assert.equal(a.loadProfile(),true);assert.equal(b.loadProfile(),true);
+    const catalog=require('../js/app-data.json').apps;
+    const launch=(s,id)=>{const app=catalog.find(x=>x.id===id);assert.ok(app);s.launchApp(app.url,app.appName,app.id);};
+    return {a,b,data,C,raw:()=>JSON.parse(data[C]),writes:()=>writes,denyA:value=>{denyA=value;},rejectARead:value=>{rejectARead=value;},betweenA:fn=>{readA=0;betweenA=fn;},launch};
+}
+
+test('二つのTOPで別々のLabを開いても双方の訪問数・スタンプ・最新履歴を保つ', () => {
+    const x=sharedVisitProfiles();
+    const start=x.writes();
+    x.launch(x.a,'color-lab');
+    x.launch(x.b,'fraction-lab');
+    assert.deepEqual(x.raw().playCounts,{'typing-dojo':7,'color-lab':1,'fraction-lab':1});
+    assert.deepEqual(x.raw().badges,['color-lab','fraction-lab']);
+    assert.deepEqual(x.raw().recentApps.map(y=>y.id),['fraction-lab','color-lab']);
+    assert.equal(x.b.userProfile.playCounts['color-lab'],1);
+    x.launch(x.a,'color-lab');
+    assert.deepEqual(x.raw().playCounts,{'typing-dojo':7,'color-lab':2,'fraction-lab':1});
+    assert.deepEqual(x.raw().recentApps.map(y=>y.id),['color-lab','fraction-lab']);
+    assert.deepEqual(x.raw().futureRecord,{kept:true});
+    assert.equal(x.raw().loginCount,9);
+    assert.equal(x.writes()-start,3);
+});
+
+test('両タブが同じLabを開いた回数は加算し、スタンプは一つだけ', () => {
+    const x=sharedVisitProfiles();
+    x.launch(x.a,'color-lab');x.launch(x.b,'color-lab');x.launch(x.a,'color-lab');
+    assert.equal(x.raw().playCounts['color-lab'],3);
+    assert.deepEqual(x.raw().badges,['color-lab']);
+    assert.deepEqual(x.raw().recentApps.map(y=>y.id),['color-lab']);
+});
+
+test('直前の読取と保存の間に別タブの同じLab起動があっても差分だけを足す', () => {
+    const x=sharedVisitProfiles();
+    x.betweenA(raw=>({...raw,badges:['color-lab','fraction-lab'],playCounts:{...raw.playCounts,'color-lab':3,'fraction-lab':5},recentApps:[{id:'fraction-lab',name:'Fraction Lab',url:'fraction_lab/'}],name:'別タブ改名',isMuted:false,volumeDb:-8,custom:{field:42}}));
+    x.launch(x.a,'color-lab');
+    const s=x.raw();
+    assert.deepEqual(s.playCounts,{'typing-dojo':7,'color-lab':4,'fraction-lab':5});
+    assert.deepEqual(s.badges,['color-lab','fraction-lab']);
+    assert.deepEqual(s.recentApps.map(v=>v.id),['color-lab','fraction-lab']);
+    assert.equal(s.name,'別タブ改名');assert.equal(s.isMuted,false);assert.equal(s.volumeDb,-8);
+    assert.deepEqual(s.custom,{field:42});
+    assert.equal(x.a.userProfile.name,'別タブ改名');
+    assert.equal(x.a.userProfile.playCounts['fraction-lab'],5);
+});
+
+test('保存拒否中の訪問をローカルに保持し、再保存時に相手の記録と各操作を一度だけ足す', () => {
+    const x=sharedVisitProfiles();
+    x.denyA(true);x.launch(x.a,'color-lab');x.launch(x.a,'fraction-lab');
+    assert.equal(x.a.userProfile.playCounts['color-lab'],1);
+    assert.equal(x.a.userProfile.playCounts['fraction-lab'],1);
+    assert.equal(x.raw().playCounts['color-lab'],undefined);
+    x.launch(x.b,'color-lab');x.launch(x.b,'color-lab');
+    assert.equal(x.a.syncExternalProfileRecords(),false);
+    x.denyA(false);x.a.userProfile.darkMode=true;assert.equal(x.a.saveProfile(),true);
+    assert.deepEqual(x.raw().playCounts,{'typing-dojo':7,'color-lab':3,'fraction-lab':1});
+    assert.deepEqual(x.raw().recentApps.map(v=>v.id),['fraction-lab','color-lab']);
+    assert.deepEqual(x.raw().badges,['color-lab','fraction-lab']);
+    assert.equal(x.raw().darkMode,true);
+    assert.equal(x.a.saveProfile(),true);
+    assert.equal(x.raw().playCounts['color-lab'],3);
+});
+
+test('別タブの記録通知は書き込まず、その後の操作で同じ起動数を再加算しない', () => {
+    const x=sharedVisitProfiles();
+    x.launch(x.b,'color-lab');
+    const writes=x.writes();
+    assert.equal(x.a.syncExternalProfileRecords(),true);
+    assert.equal(x.a.userProfile.playCounts['color-lab'],1);
+    assert.equal(x.a.syncExternalProfileRecords(),false);
+    assert.equal(x.writes(),writes);
+    x.launch(x.a,'color-lab');
+    assert.equal(x.raw().playCounts['color-lab'],2);
+});
+
+test('未保存の前日チェックインは、別タブで保存した新しい日を戻さない', () => {
+    const x=sharedVisitProfiles();
+    const mission=x.a.getTodayMissionApp();
+    const expectedCount=(x.raw().playCounts[mission.app.id]||0)+1;
+    const later='2099-01-01';
+    x.denyA(true);x.launch(x.a,mission.app.id);
+    assert.equal(x.a.userProfile.lastMissionClearedDate,mission.dateStr);
+    x.data[x.C]=JSON.stringify({...x.raw(),lastMissionClearedDate:later});
+    x.denyA(false);assert.equal(x.a.saveProfile(),true);
+    assert.equal(x.raw().lastMissionClearedDate,later);
+    assert.equal(x.raw().playCounts[mission.app.id],expectedCount);
+});
+
+test('表示後の削除が確認されたら別のプロフィールが作られても保存・削除を行わない', () => {
+    const x=sharedVisitProfiles();
+    delete x.data[x.C];
+    assert.equal(x.a.syncExternalProfileRecords(),false);
+    const replacement=JSON.stringify({name:'New',loginCount:1,badges:[],playCounts:{}});
+    x.data[x.C]=replacement;
+    x.launch(x.a,'color-lab');
+    assert.equal(x.a.saveProfile(),false);
+    x.a.resetUserData();
+    assert.equal(x.data[x.C],replacement);
+    assert.equal(x.a.getReloadCount(),1);
+});
+
+test('最新の読込拒否・記録型破損を旧タブの訪問で上書きせず、復旧後1回だけ保存', () => {
+    const x=sharedVisitProfiles();
+    const original=x.data[x.C];
+    x.rejectARead(true);x.launch(x.a,'color-lab');
+    assert.equal(x.data[x.C],original);
+    x.rejectARead(false);
+    const corrupt=JSON.stringify({...x.raw(),playCounts:'invalid'});
+    x.data[x.C]=corrupt;
+    assert.equal(x.a.saveProfile(),false);assert.equal(x.data[x.C],corrupt);
+    x.data[x.C]=original;
+    assert.equal(x.a.saveProfile(),true);
+    assert.equal(x.raw().playCounts['color-lab'],1);
+    assert.equal(x.a.saveProfile(),true);
+    assert.equal(x.raw().playCounts['color-lab'],1);
+});
+
+test('プロフィール再読込も今の保存形式にない追加項目を保持する',()=>{
+    const x=sharedVisitProfiles();
+    assert.deepEqual(x.raw().futureRecord,{kept:true});
+    x.data[x.C]=JSON.stringify({...x.raw(),more:{value:'保存済み'}});
+    assert.equal(x.a.loadProfile(),true);
+    assert.deepEqual(x.raw().more,{value:'保存済み'});
+});

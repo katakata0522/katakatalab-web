@@ -12,12 +12,17 @@ let masterGainNode = null; // マスター音量ノード
 let isAudioStarted = false;
 let isMuted = false;
 let currentVolume = 0.1; // 0.0〜1.0 (初期値 -20dB = 0.1)
+let profileSoundSyncBound = false;
 let preMuteVolumeDb = -20; // ミュート解除時に復帰する音量デシベル値
 
 /**
  * 保存済み設定を復元する。画面表示だけではAudioContextを作成しない。
  */
 export function restoreAudioSettings() {
+    if (!profileSoundSyncBound && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        profileSoundSyncBound = true;
+        window.addEventListener('pikalab-profile-preferences-synced', restoreAudioSettings);
+    }
     isMuted = userProfile.isMuted;
     preMuteVolumeDb = userProfile.volumeDb;
     currentVolume = Math.pow(10, preMuteVolumeDb / 40);

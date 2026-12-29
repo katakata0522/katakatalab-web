@@ -1,5 +1,5 @@
 import { APP_DEFINITIONS, SHOW_AMAZON_ASSOCIATE_CARD, ALWAYS_VISIBLE_APPS, HERO_CONFIG, TIMING, GRID_TITLE_BY_CATEGORY, APP_MESSAGES, TAB_BUTTON_IDS } from './constants.js';
-import { userProfile, addBadge, recordRecentApp, saveProfile, batchProfileUpdates } from './profile.js';
+import { userProfile, addBadge, recordRecentApp, saveProfile, batchProfileUpdates, syncExternalProfileRecords, rememberLabVisit } from './profile.js';
 import { maybeCloseMenu } from './ui.js';
 import { startAudio, playSound } from './audio.js';
 
@@ -369,6 +369,10 @@ export function launchApp(filename, appName, appId) {
         });
 
     if (canLaunchUrl) {
+        // 別タブ通知が未到着でも最新の訪問スタンプや履歴を確認する。
+        syncExternalProfileRecords();
+        const missionInfo = getTodayMissionApp();
+        rememberLabVisit(appId, appName, filename, missionInfo && appId === missionInfo.app.id ? missionInfo.dateStr : '');
         batchProfileUpdates(() => {
             // 初回起動は「Lab訪問スタンプ」。学習完了や習熟を意味しない。
             if (appId && !userProfile.badges.includes(appId)) {
@@ -386,7 +390,6 @@ export function launchApp(filename, appName, appId) {
             }
 
             // デイリーLabチェックイン判定。対象Labを開いた事実だけを記録する。
-            const missionInfo = getTodayMissionApp();
             if (missionInfo && appId === missionInfo.app.id) {
                 const todayStr = missionInfo.dateStr;
                 if (userProfile.lastMissionClearedDate !== todayStr) {
