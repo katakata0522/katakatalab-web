@@ -57,7 +57,7 @@ const cases=[
     ['Fraction setting',fraction,'userSettings.darkMode=true;saveSettings("darkMode")',p=>assert.equal(p.darkMode,true)],
     ['Space mute',space,'State.isMuted=true;State.saveMute()',p=>assert.equal(p.isMuted,true)]
 ];
-for(const [name,src,action,check] of cases.filter(c=>c[0].startsWith('EduPlay'))) for(const order of ['TOP first','child first']){
+for(const [name,src,action,check] of cases.filter(c=>!c[0].startsWith('Space'))) for(const order of ['TOP first','child first']){
     test(name+' + actual TOP '+order+' preserve both updates and unrelated fields',async()=>{
         const f=fixture(),top=await startTop(f),child=f.child(src);
         let pending;
@@ -162,7 +162,7 @@ test('no generation on current profile: establish witness under lock and keep ra
     await f.drain();assert((await x).saved);assert((await y).saved);assert.equal(f.current().isMuted,false);assert.match(f.current().visitEpochV1,/^[\da-f-]{36}$/);
 });
 test('helper missing with native lock: child cannot fall back to unprotected canonical writes',async()=>{
-    for(const [,src,action] of cases.filter(c=>c[0].startsWith('EduPlay'))){const f=fixture(),c=f.child(src,false),before=f.data.get(CURRENT);await c.run(action);assert.equal(f.data.get(CURRENT),before);}
+    for(const [,src,action] of cases.filter(c=>!c[0].startsWith('Space'))){const f=fixture(),c=f.child(src,false),before=f.data.get(CURRENT);await c.run(action);assert.equal(f.data.get(CURRENT),before);}
 });
 test('child field validation matches actual TOP contract for valid and ordinary invalid values',async()=>{
     const f=fixture(),a=f.child(),top=await startTop(f);
@@ -178,6 +178,16 @@ test('EduPlay actual mute toggle does not overwrite latest volume; local button 
     await f.drain();await top.waitForProfileReady();
     assert.equal(f.current().isMuted,true);assert.equal(f.current().volumeDb,-12);
     assert.equal(a.run('EduSound.isOn'),false);
+});
+test('Fraction actual rapid theme and motion actions preserve both choices and do not roll back UI',async()=>{
+    const f=fixture(),c=f.child(fraction);
+    const a=c.run('userSettings.darkMode=true;saveSettings("darkMode")');
+    const b=c.run('userSettings.darkMode=false;saveSettings("darkMode")');
+    const d=c.run('userSettings.reduceMotion=true;saveSettings("reduceMotion")');
+    assert.equal(c.run('userSettings.darkMode'),false);assert.equal(c.run('userSettings.reduceMotion'),true);
+    await f.drain();assert(await a);assert(await b);assert(await d);
+    assert.equal(f.current().darkMode,false);assert.equal(f.current().reduceMotion,true);
+    assert.equal(c.run('userSettings.darkMode'),false);assert.equal(c.run('userSettings.reduceMotion'),true);
 });
 test('already earned badge is a no-op without a redundant lock, journal, or canonical write',async()=>{
     const p=initial();p.badges.push('eduplay');const f=fixture(p),a=f.child();
