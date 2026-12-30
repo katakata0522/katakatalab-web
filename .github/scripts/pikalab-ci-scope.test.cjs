@@ -534,7 +534,10 @@ test('全比較ジョブは単一の不変baselineを共有し、単独PikaLab�
         'Rootとの教育プライバシー統合検証は全素材を準備する');
     const refs = [...workflow.matchAll(/ref: (.*)/g)].map(match => match[1]);
     assert.equal(refs.length, 6);
-    for (const ref of refs) assert.equal(ref, '${{ needs.scope.outputs.baseline_sha }}');
+    // Space runs in the same scope job; use the exact same immutable resolver output.
+    assert.equal(refs.filter(ref => ref === '${{ steps.baseline.outputs.sha }}').length, 1);
+    assert.equal(refs.filter(ref => ref === '${{ needs.scope.outputs.baseline_sha }}').length, 5);
+    assert.match(jobs.scope, /name: Checkout Space Lab immutable baseline[\s\S]*?ref: \$\{\{ steps\.baseline\.outputs\.sha \}\}[\s\S]*?path: \.space-baseline/);
     for (const [name, body] of Object.entries(jobs).filter(([name, body]) => name !== 'scope' && body.includes('    container:'))) {
         const commands = [...body.matchAll(/run: (python3 scripts\/public-qa\/prepare\.py[^\n]*)/g)].map(match => match[1]);
         assert.equal(commands.length, 2, name);
@@ -690,4 +693,27 @@ test('KanjiとBookの同時追加は両方を一度ずつ登録し対象ラボ�
         assert.equal((registry.match(new RegExp(`'test:${lab}-e2e':`, 'g')) || []).length, 1);
         assert.equal((workflow.match(new RegExp(`npm run test:${lab}-e2e\\n`, 'g')) || []).length, 1);
     }
+});
+
+
+test('Space Labは同じscope素材を再検証し、実ブラウザ成功だけを専用必須ゲートへ伝える', () => {
+    const workflow = readWorkflow();
+    const jobs = workflowJobs(workflow);
+    const core = jobs.scope;
+    const step = name => core.split('      - name: ' + name + '\n')[1].split('      - name:')[0];
+    const names = ['Checkout Space Lab immutable baseline', 'Prepare Space Lab baseline from verified same-job dependencies',
+        'Build Space Lab immutable baseline', 'Run Space Lab browser E2E'];
+    for (const name of names) assert.match(step(name), /if: \$\{\{ steps\.scope\.outputs\.space == 'true' \}\}/);
+    assert.match(step(names[0]), /ref: \$\{\{ steps\.baseline\.outputs\.sha \}\}/);
+    assert.match(step(names[1]), /prepare\.py --root \.space-baseline --reuse-root \. --area pikalab/);
+    assert.match(step(names[2]), /cd \.space-baseline\/pikalab[\s\S]*npm install[\s\S]*npm run build:all/);
+    assert.ok(core.indexOf('npm run verify:build') < core.indexOf('id: space_e2e'));
+    assert.ok(core.indexOf('verify-playwright-runtime.cjs') < core.indexOf('id: space_e2e'));
+    assert.match(step(names[3]), /id: space_e2e[\s\S]*SPACE_LAB_BASELINE_ROOT=\.\.\/\.space-baseline\/pikalab\/dist npm run test:space-e2e/);
+    assert.doesNotMatch(step(names[3]), /continue-on-error|\|\|\s*true/);
+    assert.equal((workflow.match(/npm run test:space-e2e/g)||[]).length,1);
+    assert.match(core, /space_e2e_result: \$\{\{ steps\.space_e2e\.outcome \}\}/);
+    assert.match(jobs['space-browser'], /SPACE_E2E_RESULT: \$\{\{ needs\.scope\.outputs\.space_e2e_result \}\}/);
+    assert.match(jobs['space-browser'], /test "\$SPACE_E2E_RESULT" = success/);
+    assert.doesNotMatch(workflow, /actions\/upload-artifact@/);
 });

@@ -65,8 +65,9 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.60.0-noble@sha256:9bd26ad900bb5e0f4dee75839e957a89ae89c2b7ab1e76050e559790e946b948
       options: --ipc=host
-    timeout-minutes: 15
+    timeout-minutes: 25
     outputs:
+      space_e2e_result: ${{ steps.space_e2e.outcome }}
       baseline_sha: ${{ steps.baseline.outputs.sha }}
       full: ${{ steps.scope.outputs.full }}
       visual_directories: ${{ steps.scope.outputs.visual_directories }}
@@ -200,6 +201,37 @@ jobs:
           cd pikalab
           npm test
 
+      # 同じジョブ内で正規素材・実生成版を再利用する。公開artifactは作らない。
+      - name: Checkout Space Lab immutable baseline
+        if: ${{ steps.scope.outputs.space == 'true' }}
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ steps.baseline.outputs.sha }}
+          path: .space-baseline
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Prepare Space Lab baseline from verified same-job dependencies
+        if: ${{ steps.scope.outputs.space == 'true' }}
+        run: python3 scripts/public-qa/prepare.py --root .space-baseline --reuse-root . --area pikalab
+
+      - name: Build Space Lab immutable baseline
+        if: ${{ steps.scope.outputs.space == 'true' }}
+        run: |
+          set -euo pipefail
+          cd .space-baseline/pikalab
+          npm install --prefer-offline --no-audit --no-fund
+          npm run build:all
+
+      - name: Run Space Lab browser E2E
+        id: space_e2e
+        if: ${{ steps.scope.outputs.space == 'true' }}
+        env:
+          SPACE_LAB_SCREENSHOTS: ${{ env.PIKALAB_COLLECT_ALL_FAILURES == 'true' && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          cd pikalab
+          SPACE_LAB_BASELINE_ROOT=../.space-baseline/pikalab/dist npm run test:space-e2e
 
   validate:
     name: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && (matrix.group == 'all' && 'validate' || format('validate-{0}', matrix.group)) || 'Draft validate' }}
@@ -433,69 +465,14 @@ jobs:
     # 共有変更では必ず実行し、ラボ内だけの変更は該当E2Eを実行する。
     if: "${{ !cancelled() && needs.scope.result == 'success' && (github.event_name != 'pull_request' || !github.event.pull_request.draft) && needs.scope.outputs.space == 'true' }}"
     runs-on: ubuntu-24.04
-    # package-lockのPlaywrightと同版。ブラウザ・font・OS依存は公式の固定イメージで準備する。
-    container:
-      image: mcr.microsoft.com/playwright:v1.60.0-noble@sha256:9bd26ad900bb5e0f4dee75839e957a89ae89c2b7ab1e76050e559790e946b948
-      options: --ipc=host
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
-      - name: Checkout code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Prepare required command-line tools
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          test "$(git rev-parse --is-inside-work-tree)" = true
-          if ! ( command -v python3 >/dev/null ); then
-            apt-get update
-            apt-get install -y --no-install-recommends python3
-          fi
-      - name: Prepare CI dependencies without publishing media
-        run: python3 scripts/public-qa/prepare.py --area pikalab
-
-      - name: Checkout Space Lab baseline
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          ref: ${{ needs.scope.outputs.baseline_sha }}
-          path: .space-baseline
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Prepare CI dependencies without publishing media
-        run: python3 scripts/public-qa/prepare.py --root .space-baseline --reuse-root . --area pikalab
-
-      - name: Setup Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version-file: ".node-version"
-          cache: npm
-          cache-dependency-path: pikalab/package-lock.json
-      - name: Build actual candidate and baseline
-        run: |
-          set -euo pipefail
-          cd pikalab
-          npm install --prefer-offline --no-audit --no-fund
-          npm run build:all
-          npm run verify:build
-          git diff --exit-code -- . ':!package-lock.json'
-          cd ../.space-baseline/pikalab
-          npm install --prefer-offline --no-audit --no-fund
-          npm run build:all
-      - name: Install browser check dependencies
-        run: |
-          set -euo pipefail
-          cd pikalab
-          node ../.github/scripts/verify-playwright-runtime.cjs
-      - name: Run Space Lab browser E2E
+      - name: Require actual Space Lab browser success from the scope job
         env:
-          SPACE_LAB_SCREENSHOTS: ${{ env.PIKALAB_COLLECT_ALL_FAILURES == 'true' && '1' || '0' }}
+          SPACE_E2E_RESULT: ${{ needs.scope.outputs.space_e2e_result }}
         run: |
           set -euo pipefail
-          cd pikalab
-          SPACE_LAB_BASELINE_ROOT=../.space-baseline/pikalab/dist npm run test:space-e2e
+          test "$SPACE_E2E_RESULT" = success
 
   focus-browser:
     name: ${{ (github.event_name != 'pull_request' || !github.event.pull_request.draft) && 'focus-browser' || 'Draft focus-browser' }}
