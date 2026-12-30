@@ -43,3 +43,5 @@ self.PwaRuntime.configure({
 });
 
 // px/rem converter asset revision: b27260da7f19/21819ee16df6
+
+// moyamoya history-row asset revision: b82becf4b0f1/9c21cc29c9d0
