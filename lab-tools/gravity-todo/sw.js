@@ -1,5 +1,5 @@
 const APP_SHELL_CACHE_PREFIX = 'gravity-todo-app-v';
-const APP_SHELL_CACHE = 'gravity-todo-app-v30-gyro-race';
+const APP_SHELL_CACHE = 'gravity-todo-app-v31-sfx-startup';
 const APP_SHELL_URLS = [
   './',
   './index.html',
@@ -8,11 +8,11 @@ const APP_SHELL_URLS = [
   './icon.svg',
   './vendor/matter.min.js',
   './src/persistPolicy.js',
-  './src/main.js?v=20261225-gyro-race',
+  './src/main.js?v=20261226-sfx-startup',
   './src/taskText.js',
-  './src/PhysicsEngine.js?v=20261225-gyro-race',
+  './src/PhysicsEngine.js?v=20261226-sfx-startup',
   './src/ParticleSystem.js',
-  './src/SoundManager.js',
+  './src/SoundManager.js?v=20261226-sfx-startup',
   './src/StorageManager.js?v=20261213-save-conflict',
   './src/UIManager.js?v=20261121-task-controls',
   './src/TaskRenderer.js',

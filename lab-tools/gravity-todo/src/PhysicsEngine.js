@@ -3,7 +3,7 @@ import { StorageManager } from './StorageManager.js?v=20261213-save-conflict';
 import { UIManager } from './UIManager.js?v=20261121-task-controls';
 import { TaskRenderer } from './TaskRenderer.js';
 import { InteractionManager } from './InteractionManager.js';
-import { SoundManager } from './SoundManager.js';
+import { SoundManager } from './SoundManager.js?v=20261226-sfx-startup';
 import { SettingsManager } from './SettingsManager.js';
 import { TaskDetailPanel } from './TaskDetailPanel.js?v=20261121-task-controls';
 import { BGMManager } from './BGMManager.js';
