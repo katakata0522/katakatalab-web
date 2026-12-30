@@ -987,6 +987,8 @@ https://katakatalab.com/moyamoya-sorter/`;
       });
 
       // 9. 履歴管理（QuotaExceededError自己回復 & DocumentFragment描画）
+      // A rendered button belongs to the exact record shown, even after another tab changes the list.
+      const historyDeleteTargets = new WeakMap();
       function historyStatus(message) {
         const status = document.getElementById('historyStorageStatus');
         status.textContent = message; status.hidden = !message;
@@ -1009,12 +1011,13 @@ https://katakatalab.com/moyamoya-sorter/`;
           return false;
         }
       }
-      function deleteHistoryItem(id, index) {
+      function deleteHistoryItem(expected, index) {
         try {
           const history = getSafeHistory();
           if (historyReadBlocked) throw new Error('Unreadable history');
-          const target = Number.isInteger(index) && history[index]?.id === id ? index : history.findIndex(item => item.id === id);
-          if (target < 0) return;
+          const matches = item => item && item.id === expected.id && item.text === expected.text && item.action === expected.action && item.date === expected.date;
+          const target = Number.isInteger(index) && matches(history[index]) ? index : history.findIndex(matches);
+          if (target < 0) { renderHistory(); return; }
           history.splice(target, 1);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
           historyStatus(''); renderHistory(); announceA11y('履歴項目を削除しました');
@@ -1032,8 +1035,9 @@ https://katakatalab.com/moyamoya-sorter/`;
       });
       DOM.historyList.addEventListener('click', (e) => {
         const delBtn = e.target.closest('.history-del-btn');
-        if (!delBtn) return;
-        deleteHistoryItem(Number(delBtn.dataset.id), Number(delBtn.dataset.index));
+        const expected = delBtn && historyDeleteTargets.get(delBtn);
+        if (!expected) return;
+        deleteHistoryItem(expected, Number(delBtn.dataset.index));
       });
 
       function renderHistory() {
@@ -1074,6 +1078,7 @@ https://katakatalab.com/moyamoya-sorter/`;
             delBtn.title = 'この記録を削除';
             delBtn.dataset.id = String(item.id);
             delBtn.dataset.index = String(index);
+            historyDeleteTargets.set(delBtn, item);
             delBtn.setAttribute('aria-label', `${item.text} の記録を削除`);
             delBtn.textContent = '✕';
 
