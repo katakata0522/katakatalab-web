@@ -22,6 +22,9 @@ test('図版の広い余白とSVG A/Bラベル配置を確保する', () => {
 
 // 開いたままのタブを別のDOMで起動し、解答・解決・消去の公開ボタンと同じハンドラーを操作する。
 function startDetective(shared) {
+  const windowEvents = new Map(), documentEvents = new Map();
+  let activeElement = null;
+  let visibilityState = 'visible';
   class Element {
     constructor() {
       this.children = []; this.dataset = {}; this.attrs = new Map(); this.events = new Map();
@@ -37,7 +40,7 @@ function startDetective(shared) {
     addEventListener(type, listener) { this.events.set(type, listener); }
     trigger(type, event = {}) { this.events.get(type)?.(event); }
     scrollIntoView() {}
-    focus() {}
+    focus() { activeElement = this; }
   }
   const vm = require('node:vm');
   const cases = require('../cases.js');
@@ -51,9 +54,13 @@ function startDetective(shared) {
     document: {
       getElementById: get,
       createElement: () => new Element(),
-      createDocumentFragment: () => new Element()
+      createDocumentFragment: () => new Element(),
+      get activeElement() { return activeElement; },
+      get visibilityState() { return visibilityState; },
+      addEventListener: (type, listener) => documentEvents.set(type, listener)
     },
-    window: { matchMedia: () => ({ matches: true }), confirm: () => shared.confirm !== false },
+    window: { matchMedia: () => ({ matches: true }), confirm: () => shared.confirm !== false,
+      addEventListener: (type, listener) => windowEvents.set(type, listener) },
     localStorage: {
       getItem(key) {
         assert.equal(key, 'pikalab_experiment_detective_v2');
@@ -84,7 +91,29 @@ function startDetective(shared) {
       assert.equal(get('completionPanel').hidden, false);
     },
     clear() { get('clearProgress').trigger('click'); },
-    count() { return get('completedCount').textContent; }
+    count() { return get('completedCount').textContent; },
+    storage(key = 'pikalab_experiment_detective_v2', local = true) {
+      windowEvents.get('storage')?.({key,newValue:shared.raw,storageArea:local ? context.localStorage : {}});
+    },
+    focusWindow() { windowEvents.get('focus')?.(); },
+    visible(value = 'visible') {
+      visibilityState=value;
+      documentEvents.get('visibilitychange')?.();
+    },
+    select(id) {
+      const label = get('choiceGroup').children.find(item => item.children[0].value === id);
+      const radio = label.children[0]; radio.focus();
+      get('choiceGroup').trigger('change', {target:{value:id,matches:()=>true}});
+      return radio;
+    },
+    choices() { return get('choiceGroup').children; },
+    chapterFocus() { get('caseChapters').children[1].focus(); },
+    caseFocus() { get('caseNavigation').children[1].focus(); },
+    focused() { return activeElement; },
+    chapterButtons() { return get('caseChapters').children; },
+    caseButtons() { return get('caseNavigation').children; },
+    submit() { get('submitButton').trigger('click'); },
+    completionButton() { return get('nextCaseButton').innerHTML; }
   };
 }
 const readCompleted = shared => JSON.parse(shared.raw).completed;
@@ -190,4 +219,63 @@ test('保存済み記録がないときは保存が使えなくても画面内�
   assert.equal(tab.count(),'0 / 9');
   assert.equal(shared.raw,null);
   assert.equal(shared.writes,0);
+});
+
+test('外部の解決は通知で即表示し、書込みや調査中の選択・フォーカスを変えない', () => {
+  const shared={raw:null,writes:0},tab=startDetective(shared),other=startDetective(shared);
+  const chosen=tab.select(require('../cases.js').getCase('plant').steps[0].answer);
+  const choices=tab.choices(); other.solve('sugar');
+  const before=shared.raw; tab.storage();
+  assert.equal(tab.count(),'1 / 9'); assert.equal(tab.choices(),choices);assert.equal(tab.focused(),chosen);assert.equal(shared.raw,before);assert.equal(shared.writes,1);
+  tab.submit(); assert.equal(tab.focused().children.length,0);
+});
+test('外部表示更新で章・事件の操作位置を復元し、変更がなければ再描画しない', () => {
+  const shared={raw:null,writes:0},tab=startDetective(shared);
+  tab.chapterFocus();shared.raw=JSON.stringify({version:1,completed:['plant']});tab.storage();
+  assert.equal(tab.count(),'1 / 9');assert.equal(tab.focused(),tab.chapterButtons()[1]);
+  tab.caseFocus();shared.raw=JSON.stringify({version:1,completed:['plant','sugar']});tab.storage();
+  assert.equal(tab.count(),'2 / 9');assert.equal(tab.focused(),tab.caseButtons()[1]);
+  const focus=tab.focused();tab.storage();assert.equal(tab.focused(),focus);assert.equal(shared.writes,0);
+});
+test('外部通知を読み取れないときは表示・保留記録を維持し、再訪時に更新だけする', () => {
+  const shared={raw:JSON.stringify({version:1,completed:['plant']}),writes:0},tab=startDetective(shared);
+  shared.readFails=true;shared.raw=JSON.stringify({version:1,completed:['plant','sugar']});tab.storage();
+  assert.equal(tab.count(),'1 / 9');shared.readFails=false;tab.visible('hidden');assert.equal(tab.count(),'1 / 9');
+  tab.visible();assert.equal(tab.count(),'2 / 9');assert.equal(shared.writes,0);
+});
+test('他の保存キーや別の保存領域の通知は無視し、復帰時に正規の記録を読む', () => {
+  const shared={raw:null,writes:0},tab=startDetective(shared);shared.raw=JSON.stringify({version:1,completed:['plant']});
+  tab.storage('other-app');tab.storage(undefined,false);assert.equal(tab.count(),'0 / 9');
+  tab.focusWindow();assert.equal(tab.count(),'1 / 9');assert.equal(shared.writes,0);
+});
+test('未保存の解決を外部の追加と混ぜて表示し、外部通知からは保存しない', () => {
+  const shared={raw:null,writes:0,writeFails:true},tab=startDetective(shared);
+  tab.solve('plant');shared.writeFails=false;shared.raw=JSON.stringify({version:1,completed:['sugar']});tab.storage();
+  assert.equal(tab.count(),'2 / 9');assert.equal(shared.writes,0);
+  tab.solve('pendulum');assert.deepEqual(new Set(readCompleted(shared)),new Set(['plant','sugar','pendulum']));
+});
+test('明示的な外部消去後は旧解決を復活させず、通知のみでは保存しない', () => {
+  const shared={raw:JSON.stringify({version:1,completed:['plant']}),writes:0},tab=startDetective(shared);
+  shared.writeFails=true;tab.solve('sugar');shared.writeFails=false;
+  const before=tab.count();assert.equal(before,'2 / 9');
+  const other=startDetective(shared);other.clear();tab.storage();
+  assert.equal(tab.count(),'0 / 9');assert.deepEqual(readCompleted(shared),[]);assert.equal(shared.writes,1);
+  tab.solve('pendulum');assert.deepEqual(readCompleted(shared),['pendulum']);
+});
+test('保存が空だった場合の外部消去でも未保存の旧解決を振り戻さない', () => {
+  const shared={raw:null,writes:0,writeFails:true},tab=startDetective(shared);tab.solve('plant');assert.equal(tab.count(),'1 / 9');
+  shared.writeFails=false;const other=startDetective(shared);other.clear();tab.storage();
+  assert.equal(tab.count(),'0 / 9');assert.deepEqual(readCompleted(shared),[]);
+  tab.solve('sugar');assert.deepEqual(readCompleted(shared),['sugar']);
+});
+
+test('読取拒否中の外部消去の前の保留は復活させず、その後に解決した分を保持する', () => {
+  const shared={raw:null,writes:0,writeFails:true},tab=startDetective(shared);
+  tab.solve('plant');assert.equal(tab.count(),'1 / 9');
+  shared.readFails=true;shared.writeFails=false;shared.raw=JSON.stringify({version:1,completed:[]});tab.storage();
+  assert.equal(tab.count(),'1 / 9');assert.equal(shared.writes,0);
+  tab.solve('sugar');assert.equal(shared.writes,0);
+  shared.readFails=false;tab.focusWindow();
+  assert.equal(tab.count(),'1 / 9');
+  tab.solve('pendulum');assert.deepEqual(readCompleted(shared),['sugar','pendulum']);
 });
