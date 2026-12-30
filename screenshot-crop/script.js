@@ -844,6 +844,8 @@
     state.compareOriginal = false;
     updateBatchUI();
     updateCompareState();
+    updateEdgeControls();
+    updateEditState();
     setMessage(els.exportMessage, '');
     setMessage(els.uploadMessage, '画像を読み込んでいます…', 'info');
 
@@ -983,9 +985,11 @@
   }
 
   function updateEdgeControls() {
+    const ready = Boolean(state.image);
     els.edgeInputs.forEach((input) => {
       const active = Boolean(state.enabledEdges[input.dataset.edge]);
       input.checked = active;
+      input.disabled = !ready;
       input.closest('.edge-toggle')?.classList.toggle('is-active', active);
     });
 
@@ -995,7 +999,7 @@
       [els.cropLeft, 'left'],
       [els.cropRight, 'right'],
     ].forEach(([input, edge]) => {
-      const enabled = Boolean(state.enabledEdges[edge]);
+      const enabled = ready && Boolean(state.enabledEdges[edge]);
       input.disabled = !enabled;
       input.closest('.range-row')?.classList.toggle('is-disabled', !enabled);
     });

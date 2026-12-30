@@ -1249,14 +1249,20 @@ test('image activation never assigns a previous image or its edits to a pending 
     draggingEdge: 'top', redactionDraft: {start:{x:1}}, previewCache: {itemId:0,canvas:{}},
   };
   const noop = () => {};
-  const context = {state, console, els:{editorSection:{hidden:false},detectedLabel:{},fileInput:{focus:noop}},
+  const mockControl = edge => ({dataset:{edge}, disabled:false, checked:false, closest:()=>({classList:{toggle:noop}})});
+  const edges = ['top','bottom','left','right'];
+  const edgeInputs=edges.map(mockControl);
+  const ranges=edges.map(mockControl);
+  let editReady=true;
+  const context = {state, console, els:{editorSection:{hidden:false},detectedLabel:{},fileInput:{focus:noop},
+    edgeInputs, cropTop:ranges[0],cropBottom:ranges[1],cropLeft:ranges[2],cropRight:ranges[3]},
     document:{body:{classList:{add:noop}},getElementById:()=>null}, requestAnimationFrame:noop,
     decodeItem: item => new Promise(resolve => deferred.push({item,resolve})),
     computeAutoForItem(item,image){item.crop={top:2};item.width=image.naturalWidth;item.height=image.naturalHeight;},
     cloneCrop: x=>({...x}), cloneEdges:x=>({...x}), cloneRedactions:x=>x.map(r=>({...r})),
     defaultEdges:()=>({top:true}), deviceLabel:()=>'', updateBatchUI:noop,
     updateCompareState:noop, setMessage:noop, applyManualBatchAdjustment:noop, ensureThumbnail:noop,
-    configureRanges:noop, updateModeButtons:noop, updateEdgeControls:noop, updateEditState:noop,
+    configureRanges:noop, updateModeButtons:noop, updateEditState(){editReady=Boolean(state.image);},
     syncControls:noop, drawPreview:noop, updatePresetUI:noop, updateRedactionUI:noop,
     updateQuickActions:noop, scheduleThumbnailHydration:noop, scheduleNextItemPreparation:noop,
     scrollEditorIntoView:noop, removeItemAt:noop, markCurrentItemUnsaved:noop,
@@ -1265,6 +1271,7 @@ test('image activation never assigns a previous image or its edits to a pending 
   vm.createContext(context);
   vm.runInContext([
     block('function currentItem()', 'function createItem('),
+    block('function updateEdgeControls()', 'function isFrameActive()'),
     block('async function activateItem(', 'function storeCurrentItemState('),
     block('function storeCurrentItemState(', 'function syncStateFromCurrentItem('),
     block('function invalidatePreviewCache(', 'function getPreviewBase('),
@@ -1275,6 +1282,9 @@ test('image activation never assigns a previous image or its edits to a pending 
   ].join('\n'),context);
   const pending = context.activateItem(1);
   assert.equal(state.image,null);
+  assert.equal(editReady,false);
+  assert.ok(edgeInputs.every(input=>input.disabled));
+  assert.ok(ranges.every(input=>input.disabled));
   assert.equal(state.draggingEdge,'');
   assert.equal(state.redactionDraft,null);
   assert.equal(state.previewCache.canvas,null);
@@ -1298,6 +1308,10 @@ test('image activation never assigns a previous image or its edits to a pending 
   deferred[0].resolve(pictures[1]); await pending;
   assert.equal(state.image,pictures[2]);
   assert.equal(state.currentIndex,2);
+  assert.equal(editReady,true);
+  assert.ok(edgeInputs.every(input=>!input.disabled));
+  assert.equal(ranges[0].disabled,false);
+  assert.ok(ranges.slice(1).every(input=>input.disabled));
   const last=context.activateItem(1);
   context.resetEditor();
   deferred[3].resolve(pictures[1]); await last;

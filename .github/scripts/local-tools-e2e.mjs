@@ -1,4 +1,5 @@
 import {verifyEmphasisImageLoadOrder} from './emphasis-image-load-order-e2e.mjs';
+import {verifyScreenshotCropDecodeReady} from './screenshot-crop-decode-ready-e2e.mjs';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright');
 import os from 'node:os';
@@ -467,12 +468,12 @@ assert.equal(await page.locator('.batch-item[data-status="adjusted"]').count(),1
 
 // The most recent manual px adjustment is inherited by an untouched image of the same kind.
 await page.locator('#reviewNextButton').click();
-await page.waitForFunction(()=>document.querySelector('#batchProgress').textContent.includes('2枚目'));
+await page.waitForFunction(()=>document.querySelector('#batchProgress').textContent.includes('2枚目') && !document.querySelector('#cropTop').disabled && /切り取り位置.*保存/.test(document.querySelector('#readyHint').textContent));
 await page.locator('#advancedCropPanel > summary').click();
 await page.locator('#cropTop').evaluate(el=>{el.value='123';el.dispatchEvent(new Event('input',{bubbles:true}));});
 assert.equal(await page.locator('#cropTopValue').textContent(),'123px');
 await page.locator('.batch-item').nth(2).click();
-await page.waitForFunction(()=>document.querySelector('#batchProgress').textContent.includes('3枚目'));
+await page.waitForFunction(()=>document.querySelector('#batchProgress').textContent.includes('3枚目') && !document.querySelector('#cropTop').disabled && /切り取り位置.*保存/.test(document.querySelector('#readyHint').textContent));
 assert.equal(await page.locator('#cropTopValue').textContent(),'123px');
 assert.equal(await page.locator('#reviewNextButton').isVisible(),false);
 assert.match(await page.locator('#batchReviewText').textContent(),/全3枚を確認済み/);
@@ -482,7 +483,7 @@ assert.match(await page.locator('#readyHint').textContent(),/切り取り位置.
 await page.locator('#cropTop').evaluate(el=>{el.value='127';el.dispatchEvent(new Event('input',{bubbles:true}));});
 assert.equal(await page.locator('#cropTopValue').textContent(),'127px');
 await page.locator('.batch-item').nth(1).click();
-await page.waitForFunction(()=>document.querySelector('#batchProgress').textContent.includes('2枚目'));
+await page.waitForFunction(()=>document.querySelector('#batchProgress').textContent.includes('2枚目') && !document.querySelector('#cropTop').disabled && /切り取り位置.*保存/.test(document.querySelector('#readyHint').textContent));
 assert.equal(await page.locator('#cropTopValue').textContent(),'123px');
 
 // Save current image and explicitly advance to the next one.
@@ -490,7 +491,7 @@ const singleBatchDownloadPromise=page.waitForEvent('download');
 await page.locator(width<=390?'#quickSaveButton':'#saveButton').click();
 const singleBatchDownload=await singleBatchDownloadPromise;
 assert.match(singleBatchDownload.suggestedFilename(),/-safe\.(?:png|jpg|webp)$/);
-await page.waitForFunction(()=>document.querySelector('#batchProgress').textContent.includes('3枚目'));
+await page.waitForFunction(()=>document.querySelector('#batchProgress').textContent.includes('3枚目') && !document.querySelector('#cropTop').disabled && /切り取り位置.*保存/.test(document.querySelector('#readyHint').textContent));
 assert.equal(await page.locator('.batch-item').nth(1).evaluate(el=>el.classList.contains('is-saved')),true);
 
 // Multi-image export can also save normal image files without ZIP.
@@ -902,5 +903,6 @@ await analyticsPage.close();
 await verifyStickerBookKeyboardSurface(browser, base+'/lab-tools/kids-smile-land/');
 await verifyGravityStaleTabProtection(browser, base);
 await verifyEmphasisImageLoadOrder(browser, base);
+if (!given && process.env.ROOT_BROWSER_SCOPE !== 'home') await verifyScreenshotCropDecodeReady(browser, base);
 console.log(JSON.stringify({analyticsPrivacy:'PASS',analyticsToolEvents:'PASS',analyticsSearch:'PASS',analyticsContentProgress:'PASS'}));
 }finally{await browser.close();if(server)await new Promise(r=>server.close(r));}
