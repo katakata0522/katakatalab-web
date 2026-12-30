@@ -10,3 +10,17 @@ function el(){return {children:[],style:{},setAttribute(){},addEventListener(k,f
 for(const ids of [true,false])test('delete only selected subtask with '+(ids?'duplicate':'missing')+' IDs',()=>{const D=cls('TaskDetailPanel',{document:{createElement:el}}),d=Object.create(D.prototype);const tasks=[{text:'A',...(ids?{id:1}:{})},{text:'B',...(ids?{id:1}:{})}];Object.assign(d,{currentBody:{subTasks:tasks},listEl:el()});d._render();const del=d.listEl.children[0].children[2];del.click();assert.equal(tasks.length,1);assert.equal(tasks[0].text,'B');del.click();assert.equal(tasks.length,1)});
 test('stale detail controls cannot edit another or closed task',()=>{const D=cls('TaskDetailPanel',{document:{createElement:el}}),d=Object.create(D.prototype),a={subTasks:[{text:'A',done:false}]},b={subTasks:[{text:'B',done:false}]};Object.assign(d,{currentBody:a,listEl:el()});d._render();const row=d.listEl.children[0];d.currentBody=b;row.children[0].click();row.children[2].click();assert.equal(a.subTasks[0].done,false);assert.equal(b.subTasks.length,1);d.currentBody=null;row.children[2].click()});
 test('failed save queue recovers and snapshots are isolated',async()=>{const S=cls('StorageManager',{console:{warn(){}}});let calls=0;const values=[];S.writeStateRecord=async value=>{values.push(value);if(!calls++)throw Error('quota')};const input=[{text:'A',subTasks:[{text:'B',done:false}]}];const first=S.saveTasks(input);input[0].subTasks[0].done=true;const second=S.saveTasks(input);assert.equal((await first).ok,false);assert.equal((await second).ok,true);assert.equal(values[0][0].subTasks[0].done,false);assert.equal(values[1][0].subTasks[0].done,true)});
+
+for (const [stored, expected] of [[null,false],['0',false],['1',true]]) test('Gravity restores readable sound preference '+stored,()=>{
+  let writes=0; const S=cls('SoundManager',{localStorage:{getItem:()=>stored,setItem(){writes++}}});
+  const sound=new S(); assert.equal(sound.muted,expected);assert.equal(writes,0);
+});
+test('Gravity starts silently without overwriting an unreadable sound preference',async()=>{
+  let blocked=true, stored='1', writes=0, audioCalls=0;
+  const S=cls('SoundManager',{console:{warn(){}},localStorage:{getItem(){if(blocked)throw Error('read denied');return stored},setItem(k,v){writes++;stored=v}}});
+  const sound=new S(()=>{audioCalls++;return null});
+  assert.equal(sound.muted,true);assert.equal(writes,0);
+  await sound.playExplosion();await sound.playCracker(); assert.equal(audioCalls,0);
+  blocked=false;assert.equal(sound.toggleMuted(),false);assert.equal(stored,'0');assert.equal(writes,1);
+  assert.equal(sound.toggleMuted(),true);assert.equal(stored,'1');assert.equal(writes,2);
+});

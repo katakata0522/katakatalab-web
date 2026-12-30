@@ -1,4 +1,4 @@
-import { PhysicsEngine } from './PhysicsEngine.js?v=20261225-gyro-race';
+import { PhysicsEngine } from './PhysicsEngine.js?v=20261226-sfx-startup';
 import { SettingsManager } from './SettingsManager.js';
 import { normalizeTaskText } from './taskText.js';
 

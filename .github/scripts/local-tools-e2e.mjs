@@ -39,6 +39,49 @@ async function verifyGravityStaleTabProtection(browser, base) {
   } finally { await context.close(); }
 }
 
+async function verifyGravityUnreadableSoundPreference(browser, base) {
+  for (const width of [390, 1366]) {
+    const context = await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});
+    try {
+      await context.route('**/*', route => new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort());
+      await context.addInitScript(() => {
+        const key = 'gravity_todo_sfx_muted', get = Storage.prototype.getItem, set = Storage.prototype.setItem;
+        if (!sessionStorage.getItem('qa-sfx-seeded')) {
+          set.call(localStorage,key,'1'); set.call(sessionStorage,'qa-sfx-seeded','1');
+        }
+        window.qaSfx = {blocked:true,writes:0,stored:()=>get.call(localStorage,key)};
+        Storage.prototype.getItem = function(k) {
+          if (k === key && window.qaSfx.blocked) throw Error('QA SFX read denied');
+          return get.call(this,k);
+        };
+        Storage.prototype.setItem = function(k,v) {
+          if (k === key) window.qaSfx.writes++;
+          return set.call(this,k,v);
+        };
+      });
+      const page = await context.newPage(), errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.goto(base+'/lab-tools/gravity-todo/',{waitUntil:'load'});
+      const mute = page.locator('#sfx-mute-btn');
+      await page.waitForFunction(()=>document.querySelector('#sfx-mute-btn').getAttribute('aria-pressed')==='true');
+      assert.deepEqual(await page.evaluate(()=>[qaSfx.stored(),qaSfx.writes]),['1',0]);
+      await page.locator('#task-input').fill('回帰用タスク');
+      await page.waitForFunction(()=>!document.querySelector('#task-form button[type=submit]').disabled);
+      await page.locator('#task-input').press('Enter');
+      await page.waitForFunction(()=>document.querySelector('#task-count').textContent.trim()==='1'&&document.querySelector('#save-status').hidden);
+      await page.reload({waitUntil:'load'});
+      await page.waitForFunction(()=>document.querySelector('#task-count').textContent.trim()==='1');
+      assert.deepEqual(await page.evaluate(()=>[qaSfx.stored(),qaSfx.writes]),['1',0]);
+      await page.evaluate(()=>{qaSfx.blocked=false;});
+      await mute.click();
+      assert.equal(await mute.getAttribute('aria-pressed'),'false');
+      assert.deepEqual(await page.evaluate(()=>[qaSfx.stored(),qaSfx.writes]),['0',1]);
+      assert.deepEqual(errors,[]);
+      console.log(JSON.stringify({gravityUnreadableSoundPreference:'PASS',width,taskRestore:'PASS',silentStartup:'PASS'}));
+    } finally { await context.close(); }
+  }
+}
+
 async function verifyStickerBookKeyboardSurface(browser, url, setupContext) {
   for (const width of [390, 1366]) {
     const context = await browser.newContext({viewport: {width, height: 850}, serviceWorkers: 'block'});
@@ -902,6 +945,7 @@ assert.ok(contentEvents.some(entry=>entry[1]==='content_progress'&&entry[2]?.pro
 await analyticsPage.close();
 await verifyStickerBookKeyboardSurface(browser, base+'/lab-tools/kids-smile-land/');
 await verifyGravityStaleTabProtection(browser, base);
+await verifyGravityUnreadableSoundPreference(browser, base);
 await verifyEmphasisImageLoadOrder(browser, base);
 if (!given && process.env.ROOT_BROWSER_SCOPE !== 'home') await verifyScreenshotCropDecodeReady(browser, base);
 console.log(JSON.stringify({analyticsPrivacy:'PASS',analyticsToolEvents:'PASS',analyticsSearch:'PASS',analyticsContentProgress:'PASS'}));

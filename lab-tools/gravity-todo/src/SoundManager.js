@@ -6,7 +6,12 @@ export class SoundManager {
       return AudioContextClass ? new AudioContextClass() : null;
     });
     this.audioContext = null;
-    this.muted = localStorage.getItem('gravity_todo_sfx_muted') === '1';
+    // 読取不能でもTodoを起動し、保存済みの消音設定を推測して解除しない。
+    try {
+      this.muted = localStorage.getItem('gravity_todo_sfx_muted') === '1';
+    } catch {
+      this.muted = true;
+    }
   }
 
   setMuted(muted) {
