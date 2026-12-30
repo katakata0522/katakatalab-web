@@ -1,7 +1,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'qrcode-';
-const STATIC_CACHE = 'qrcode-static-v45';
+const STATIC_CACHE = 'qrcode-static-v46';
 const RUNTIME_CACHE = 'qrcode-runtime-v1';
 
 const STATIC_ASSETS = [
@@ -31,7 +31,7 @@ const STATIC_ASSETS = [
   './js/pwa.js?v=20261203-scope',
   '../pwa-update-client.js?v=20261201-1',
   './js/pro-config.js',
-  './js/details-ui.js',
+  './js/details-ui.js?v=20261226-details-guard',
   './manifest.webmanifest',
   './ogp.png',
   './THIRD_PARTY_NOTICES.txt',

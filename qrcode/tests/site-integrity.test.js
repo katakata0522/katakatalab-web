@@ -123,7 +123,7 @@ test('index.html はフッターに利用規約/プライバシーポリシー�
   assert.match(html, /href="\.\.\/contact\.html"/);
   assert.match(html, /href="guides\.html"/);
   assert.match(html, /href="pro-plan\.html"/);
-  assert.match(html, /<script src="js\/details-ui\.js" defer><\/script>/);
+  assert.match(html, /<script src="js\/details-ui\.js\?v=20261226-details-guard" defer><\/script>/);
 });
 
 test('index.html は詳細設定UIを含む', () => {
@@ -266,6 +266,9 @@ test('details-ui.js は開閉状態保存とFAQ一括開閉を実装している
   assert.match(detailsUi, /localStorage/);
   assert.match(detailsUi, /data-faq-open-all/);
   assert.match(detailsUi, /data-faq-close-all/);
+  const version = '20261226-details-guard';
+  for (const page of ['index.html','en/index.html','pro-plan.html']) assert.ok(read(page).includes('js/details-ui.js?v='+version),page);
+  assert.ok(read('sw.js').includes('./js/details-ui.js?v='+version));
 });
 
 test('日本語版・英語版は作業を保護する自動更新を読み込む', () => {
@@ -401,7 +404,7 @@ test('pro-plan はFAQ一括開閉ボタンを持つ', () => {
   assert.match(pro, /data-faq-close-all/);
   assert.match(pro, /data-details-id="pro-faq-price"/);
   assert.match(pro, /data-details-id="pro-faq-resend"/);
-  assert.match(pro, /<script src="js\/details-ui\.js" defer><\/script>/);
+  assert.match(pro, /<script src="js\/details-ui\.js\?v=20261226-details-guard" defer><\/script>/);
 });
 
 test('guides は人気テンプレート先頭にPro導線を配置している', () => {
