@@ -21,11 +21,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const loadStore = () => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return {};
+      if (raw === null) return {};
       const parsed = JSON.parse(raw);
-      return parsed && typeof parsed === 'object' ? parsed : {};
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
     } catch {
-      return {};
+      return null;
     }
   };
 
@@ -37,20 +37,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   };
 
-  const writeCurrentState = () => {
+  const writeCurrentState = (changedDetails) => {
     const store = loadStore();
-    const next = {};
-    detailsNodes.forEach((detail) => {
-      next[detail.dataset.detailsId] = detail.open;
+    // Keep all unreadable settings intact. Only an actual missing key starts a new store.
+    if (!store) return;
+    const current = Object.hasOwn(store, pathKey) ? store[pathKey] : null;
+    const next = current && typeof current === 'object' && !Array.isArray(current) ? { ...current } : {};
+    let changed = false;
+    changedDetails.forEach((detail) => {
+      const id = detail.dataset.detailsId;
+      if (next[id] !== detail.open) {
+        next[id] = detail.open;
+        changed = true;
+      }
     });
+    if (!changed) return;
     store[pathKey] = next;
     saveStore(store);
   };
 
   const restoreState = () => {
     const store = loadStore();
-    const pageState = store[pathKey];
-    if (!pageState || typeof pageState !== 'object') {
+    const pageState = store && Object.hasOwn(store, pathKey) ? store[pathKey] : null;
+    if (!pageState || typeof pageState !== 'object' || Array.isArray(pageState)) {
       return;
     }
     detailsNodes.forEach((detail) => {
@@ -74,18 +83,25 @@ document.addEventListener('DOMContentLoaded', () => {
     faqCloseAllBtn.disabled = allClosed;
   };
 
+  const observed = new WeakMap();
   const setFaqOpenState = (open) => {
     faqDetails.forEach((detail) => {
       detail.open = open;
+      observed.set(detail, detail.open);
     });
-    writeCurrentState();
+    // One deliberate bulk action, one write; its queued toggle events do not repeat it.
+    writeCurrentState(faqDetails);
     updateFaqButtons();
   };
 
   restoreState();
   detailsNodes.forEach((detail) => {
+    observed.set(detail, detail.open);
     detail.addEventListener('toggle', () => {
-      writeCurrentState();
+      if (observed.get(detail) !== detail.open) {
+        observed.set(detail, detail.open);
+        writeCurrentState([detail]);
+      }
       updateFaqButtons();
     });
   });
