@@ -136,6 +136,54 @@
     $('completedCount').textContent = `${state.solved.size} / ${lib.CASES.length}`;
     $('fileCount').textContent = String(lib.CASES.length).padStart(2, '0');
   }
+  // 別タブの解決・消去を表示へ反映するだけで、保存や調査中の解答を変更しない。
+  function syncSolvedProgress(resetObserved = false) {
+    const latest = readSolved();
+    if (!latest) {
+      // 実際の外部消去を受け取った場合だけ、その時点の保留分を取り消す。
+      // 表示は読取が回復するまで保持し、消去後にこの画面で解決した分は新たに記録する。
+      if (resetObserved) {
+        pendingSolved.clear();
+        savedSolved = new Set();
+      }
+      return;
+    }
+    if (resetObserved || [...savedSolved].some(id => !latest.has(id))) {
+      pendingSolved.clear();
+    }
+    latest.forEach(id => pendingSolved.delete(id));
+    savedSolved = latest;
+    const completed = new Set([...latest, ...pendingSolved]);
+    if (completed.size === state.solved.size && [...completed].every(id => state.solved.has(id))) return;
+    const focused = document.activeElement;
+    const chapter = focused?.dataset?.chapter;
+    const caseId = focused?.dataset?.caseId;
+    state.solved = completed;
+    renderNav();
+    if (chapter) {
+      const replacement = [...$('caseChapters').children].find(button => button.dataset.chapter === chapter);
+      replacement?.focus({ preventScroll: true });
+    } else if (caseId) {
+      const replacement = [...$('caseNavigation').children].find(button => button.dataset.caseId === caseId);
+      replacement?.focus({ preventScroll: true });
+    }
+    if (entry().finished) renderCompletion();
+  }
+  function onProgressStorage(event) {
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
+    try { if (event.storageArea !== localStorage) return; } catch (_) { return; }
+    // 通知の本文は表示データに使わない。空にした操作だけを識別し、現行値は読み直す。
+    let resetObserved = event.key === null || event.newValue === null;
+    if (!resetObserved) {
+      try {
+        const value = JSON.parse(event.newValue);
+        resetObserved = value && !Array.isArray(value) &&
+          (value.version === undefined || value.version === 1) &&
+          Array.isArray(value.completed) && value.completed.length === 0;
+      } catch (_) {}
+    }
+    syncSolvedProgress(Boolean(resetObserved));
+  }
   function renderCaseHeader() {
     const item = activeCase(); const progress = entry();
     $('caseOrdinal').textContent = ` / 事件 ${item.order}`;
@@ -359,6 +407,11 @@
     closeHelp(); goToCase(lib.CASES[0].id);
   });
   render();
+  window.addEventListener('storage', onProgressStorage);
+  window.addEventListener('focus', () => syncSolvedProgress());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncSolvedProgress();
+  });
 
   function sceneSvg(type, repaired) {
     const baseStart = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" preserveAspectRatio="xMidYMid meet" role="img" aria-label="実験AとBの模式図。結果ではなく実験の条件を表しています。"><defs><linearGradient id="tableGr" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d0b89a"/><stop offset="1" stop-color="#bda788"/></linearGradient><linearGradient id="glassGr" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff" stop-opacity=".75"/><stop offset="1" stop-color="#ffffff" stop-opacity=".2"/></linearGradient></defs><rect x="36" y="62" width="244" height="184" rx="20" fill="#ffffff" opacity=".18"/><rect x="360" y="62" width="244" height="184" rx="20" fill="#ffffff" opacity=".18"/><path d="M0 266h640v54H0z" fill="#ddcebc" opacity=".56"/><path d="M10 271h620" stroke="#c3b59e" stroke-width="3" stroke-linecap="round"/><path d="M320 32v214" stroke="#c8c0bd" stroke-dasharray="6 9" stroke-width="2" opacity=".88"/><rect x="52" y="28" width="58" height="30" rx="12" fill="#fffdf8" stroke="#e1d8c7" stroke-width="2"/><text x="81" y="48" text-anchor="middle" font-size="18" font-family="sans-serif" font-weight="900" fill="#6555a4">A</text><rect x="376" y="28" width="58" height="30" rx="12" fill="#fffdf8" stroke="#e1d8c7" stroke-width="2"/><text x="405" y="48" text-anchor="middle" font-size="18" font-family="sans-serif" font-weight="900" fill="#6555a4">B</text><circle cx="320" cy="18" r="4" fill="#ffbc65"/>`;

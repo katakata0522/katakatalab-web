@@ -110,7 +110,8 @@ function pwaPrecacheAssets() {
     'focus_studio/manifest.json', 'space_lab/manifest.json', 'science_maker/manifest.json',
     'science_maker/script.js', 'science_maker/script-core.js', 'science_maker/summer-support.js',
     'science_maker/topics.js', 'js/qrcode.min.js', 'eduplay/common.js', 'js/shared-profile-write.js',
-    'fraction_lab/script.js', 'fraction_lab/concept-evolution.js'
+    'fraction_lab/script.js', 'fraction_lab/concept-evolution.js',
+    'science_maker/fair_experiment/app.js', 'science_maker/fair_experiment/cases.js'
   ];
   return {
     name: 'pikalab-pwa-precache-assets',
